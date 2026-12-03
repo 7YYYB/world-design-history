@@ -46,7 +46,22 @@ window.PORTFOLIO = {
       solution: 'Crafted 8 self-contained 3D rooms with hand-painted procedural textures, soft contact shadows, interactive cat toys, and custom Web Audio music.',
       tags: ['3D Web Game', 'Three.js', 'Procedural Audio']
     },
-    { id: 'data-notebook', title: 'Data Notebook', meta: 'Data platform · Analytics · Apr 2025', subtitle: 'Interactive data analysis platform', image: 'assets/frame-03.jpg', color: '#c09a70', category: 'case', description: 'A notebook for thinking with data. An expressive space where exploration, code, and visual stories come together.', challenge: 'Moving between spreadsheets, code editors, and charts interrupts the process of understanding data.', solution: 'An integrated canvas brings analysis and visualization into the same context. Every interaction is designed to keep the next question close.', tags: ['Data visualization', 'Interface design', 'Creative engineering'] },
+    {
+      id: 'ascii-glyph-field',
+      title: 'ASCII Glyph Field',
+      meta: 'WebGL2 Generative Art / Interactive / 2026',
+      subtitle: '阳光花丛生物字符场 / Cat, Puppy & Butterfly Meadow',
+      image: 'assets/frame-03-ascii.png?v=20261203e',
+      color: '#76d8e8',
+      category: 'case',
+      appUrl: 'ascii/index.html',
+      actionLabel: 'OPEN ART',
+      cursorLabel: 'OPEN ↗',
+      description: 'A single-file WebGL2 generative ASCII glyph field opening in a sunlit wildflower meadow where a silver cat, golden puppy, and glowing butterfly chase, roll, sunbathe, and nap together, plus click-to-morph transitions across 10 bioluminescent creatures.',
+      challenge: 'Rendering 3D bioluminescent particle creatures, dynamic flower habitats, and separable Gaussian bloom through a fine 5x7 monospace glyph-field post-process shader at 60fps with zero external dependencies.',
+      solution: 'Built a multi-pass WebGL2 pipeline with procedural creature point clouds, multi-actor meadow choreography, low-pass smoothed HUD tracking, and interactive cursor following.',
+      tags: ['WebGL2 Shaders', 'ASCII Glyph Art', 'Interactive Meadow']
+    },
     { id: 'sunburst', title: 'Crimson Sunburst Preloader', meta: 'Pro · Preloader', image: 'assets/frame-04.jpg', color: '#bb3221', category: 'pro', effect: 'sunburst' },
     { id: 'porcelain', title: 'Porcelain Recipe Hero', meta: 'Pro · Hero', image: 'assets/frame-05.jpg', color: '#d4c8b5', category: 'pro', effect: 'porcelain' },
     { id: 'eclipse', title: 'Crimson Eclipse Landing', meta: 'Pro · Landing page', image: 'assets/frame-06.jpg', color: '#d3482f', category: 'pro', effect: 'eclipse' },

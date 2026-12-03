@@ -929,7 +929,124 @@ html.weather-fog .focus-vignette {
   bottom: 20px;
   transform: translateX(-50%);
   z-index: 24;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   max-width: calc(100vw - 24px);
+}
+
+/* Regional FM Radio Tuner Strip */
+.radio-tuner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 31px;
+  padding: 2px 6px 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(22px) saturate(110%);
+  -webkit-backdrop-filter: blur(22px) saturate(110%);
+  box-shadow: var(--shadow-glass);
+  max-width: min(370px, calc(100vw - 28px));
+}
+
+.radio-station-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  cursor: pointer;
+  min-width: 0;
+  padding: 2px 4px;
+}
+
+.radio-signal-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  flex-shrink: 0;
+  position: relative;
+  transition: background-color 0.25s ease;
+}
+
+.radio-signal-dot.is-tuning {
+  background: #f2c572;
+  animation: radarRing 1s ease-out infinite;
+}
+
+.radio-signal-dot.is-playing {
+  background: #5fd39b;
+}
+
+.radio-signal-dot.is-playing::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid #5fd39b;
+  opacity: 0.55;
+  animation: radarRing 2.1s ease-out infinite;
+}
+
+.radio-fm-tag {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.radio-station-name {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+
+.radio-status-tag {
+  font-family: var(--font-mono);
+  font-size: 0.59rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.radio-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.radio-next-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.radio-next-btn:hover {
+  background: var(--glass-hover);
+  color: var(--ink);
 }
 
 .micro-dock {
@@ -1077,6 +1194,43 @@ html.weather-fog .focus-vignette {
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--border-strong);
 }
 
+/* Radio Garden-Style Regional Broadcast Tower Beacons */
+.radio-beacon-dot {
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.radio-beacon-core {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #5fd39b;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 12px rgba(95, 211, 155, 0.55);
+  position: relative;
+  transition: transform 0.25s var(--ease);
+}
+
+.radio-beacon-core::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1.2px solid #5fd39b;
+  opacity: 0.55;
+  animation: userPulse 2.2s var(--ease) infinite;
+}
+
+.radio-beacon-dot:hover .radio-beacon-core,
+.radio-beacon-dot.is-tuned .radio-beacon-core {
+  transform: scale(1.42);
+}
+
 /* Back to Portfolio Pill */
 .back-home-pill {
   position: fixed;
@@ -1122,7 +1276,7 @@ html.weather-fog .focus-vignette {
 .status-toast {
   position: fixed;
   left: 50%;
-  bottom: 66px;
+  bottom: 106px;
   transform: translateX(-50%);
   z-index: 40;
   padding: 6px 13px;
@@ -1183,6 +1337,11 @@ html.weather-fog .focus-vignette {
 
   .micro-dock-wrap {
     bottom: 14px;
+    gap: 6px;
+  }
+
+  .radio-station-name {
+    max-width: 132px;
   }
 
   .dock-btn {
@@ -1205,7 +1364,7 @@ html.weather-fog .focus-vignette {
 
   .back-home-pill {
     left: 14px;
-    bottom: 58px;
+    bottom: 92px;
     height: 30px;
     padding: 0 10px;
     font-size: 0.68rem;

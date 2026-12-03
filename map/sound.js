@@ -9,6 +9,7 @@ window.TopoSound = (function () {
   var ctx = null;
   var enabled = true;
   var running = false;
+  var radioActive = false;
   var currentWeather = "clear";
   var currentZone = "land";
 
@@ -73,7 +74,7 @@ window.TopoSound = (function () {
     noiseBuffer = createPinkNoiseBuffer(ctx);
 
     masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(enabled ? 0.22 : 0.0001, ctx.currentTime);
+    masterGain.gain.setValueAtTime(enabled ? (radioActive ? 0.055 : 0.22) : 0.0001, ctx.currentTime);
     masterGain.connect(ctx.destination);
 
     // 1. Weather ambience bed
@@ -247,7 +248,7 @@ window.TopoSound = (function () {
     if (enabled) {
       ensureActive();
       if (masterGain && ctx) {
-        masterGain.gain.setTargetAtTime(0.22, ctx.currentTime, 0.14);
+        masterGain.gain.setTargetAtTime(radioActive ? 0.055 : 0.22, ctx.currentTime, 0.14);
         running = ctx.state === "running";
       }
     } else {
@@ -257,6 +258,13 @@ window.TopoSound = (function () {
       }
     }
     emitState();
+  }
+
+  function setRadioActive(active) {
+    radioActive = Boolean(active);
+    if (masterGain && ctx && enabled) {
+      masterGain.gain.setTargetAtTime(radioActive ? 0.055 : 0.22, ctx.currentTime, 0.28);
+    }
   }
 
   function isEnabled() {
@@ -457,8 +465,54 @@ window.TopoSound = (function () {
     });
   }
 
+  // Authentic subtle analog FM radio static sweep on region/station tuning
+  function playTuningSweep(durationSec) {
+    var c = ensureActive();
+    if (!c || c.state !== "running" || !noiseBuffer) return;
+    var dur = Math.max(0.22, Math.min(0.75, durationSec || 0.45));
+    var t = c.currentTime;
+
+    var src = c.createBufferSource();
+    src.buffer = noiseBuffer;
+    src.loop = true;
+
+    var bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.setValueAtTime(2.6, t);
+    bp.frequency.setValueAtTime(480, t);
+    bp.frequency.exponentialRampToValueAtTime(2400, t + dur * 0.48);
+    bp.frequency.exponentialRampToValueAtTime(660, t + dur);
+
+    var g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.11, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(c.destination);
+    src.start(t);
+    src.stop(t + dur + 0.03);
+
+    // Faint brief FM carrier heterodyne whistle
+    var osc = c.createOscillator();
+    var og = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1620, t);
+    osc.frequency.exponentialRampToValueAtTime(980, t + dur * 0.6);
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.linearRampToValueAtTime(0.012, t + dur * 0.18);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.65);
+
+    osc.connect(og);
+    og.connect(c.destination);
+    osc.start(t);
+    osc.stop(t + dur * 0.68);
+  }
+
   return {
     setEnabled: setEnabled,
+    setRadioActive: setRadioActive,
     isEnabled: isEnabled,
     isRunning: isRunning,
     unlock: unlock,
@@ -467,6 +521,7 @@ window.TopoSound = (function () {
     onPanSpeed: onPanSpeed,
     onPoiLock: onPoiLock,
     playThunder: playThunder,
+    playTuningSweep: playTuningSweep,
     tick: tick,
     themeSwitch: themeSwitch,
     morph3D: morph3D,

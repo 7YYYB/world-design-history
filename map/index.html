@@ -14,8 +14,9 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.1.0/dist/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261203d" />
 </head>
 <body>
   <!-- z-index 0: Procedural Subtle Topographic Backdrop Before Tiles Settle -->
@@ -214,9 +215,25 @@
   <a class="back-home-pill" href="../index.html#/" title="返回主页" aria-label="返回主页">← 返回</a>
 
   <!-- ======================================================================
-       z-index 24: BOTTOM-CENTER ULTRA-SLIM MICRO DOCK
+       z-index 24: BOTTOM-CENTER FM RADIO TUNER + ULTRA-SLIM MICRO DOCK
        ====================================================================== -->
-  <nav class="micro-dock-wrap" aria-label="地图主控栏">
+  <nav class="micro-dock-wrap" aria-label="地图与电台主控栏">
+    <div class="radio-tuner-pill" id="radioTunerPill">
+      <button class="radio-station-btn" id="radioStationBtn" type="button" title="点击收听 / 暂停当前地区实时广播电台">
+        <span class="radio-signal-dot" id="radioSignalDot" aria-hidden="true"></span>
+        <span class="radio-fm-tag">FM</span>
+        <span class="radio-station-name" id="radioStationName">正在搜寻当地频段...</span>
+        <span class="radio-status-tag" id="radioStatusTag">待机</span>
+      </button>
+      <span class="radio-divider" aria-hidden="true"></span>
+      <button class="radio-next-btn" id="radioNextBtn" type="button" title="切换到当前地区下一台广播" aria-label="切换下一台广播">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M13 8A5 5 0 1 1 11.4 4.4M13 2.5V5.2H10.3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>换台</span>
+      </button>
+    </div>
+
     <div class="micro-dock">
       <button class="dock-btn" id="locateBtn" type="button" title="复位到我的实时地理位置">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -251,25 +268,26 @@
         <span>黑 / 白</span>
       </button>
 
-      <button class="dock-btn is-active" id="soundBtn" type="button" aria-pressed="true" title="开关气象与空间感知声景">
+      <button class="dock-btn is-active" id="soundBtn" type="button" aria-pressed="true" title="开关当地无线广播与空间声景">
         <span class="eq-bars" id="soundEq" aria-hidden="true">
           <span></span><span></span><span></span>
         </span>
-        <span id="labelSoundBtn">声景</span>
+        <span id="labelSoundBtn">电台</span>
       </button>
     </div>
   </nav>
 
   <!-- Minimal Bottom-Right Attribution -->
   <div class="micro-credit" aria-hidden="true">
-    OSM / Open-Meteo / AWS Terrain
+    OSM / Open-Meteo / Radio Browser
   </div>
 
   <!-- Ephemeral Status Toast -->
   <div class="status-toast" id="statusToast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./sound.js"></script>
-  <script src="./weather.js"></script>
-  <script src="./app.js"></script>
+  <script src="./sound.js?v=20261203d"></script>
+  <script src="./weather.js?v=20261203d"></script>
+  <script src="./radio.js?v=20261203d"></script>
+  <script src="./app.js?v=20261203d"></script>
 </body>
 </html>

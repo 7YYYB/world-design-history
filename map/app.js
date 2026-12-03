@@ -108,6 +108,7 @@
       source: "实况同步"
     },
     lastWeatherCoords: null,
+    lastRadioCoords: null,
     nearbyOpen: false,
     nearbyFilter: "all",
     spatialDots: [],
@@ -131,6 +132,7 @@
 
   var userMarker = null;
   var dotMarkers = []; // { key, item, marker, el }
+  var radioMarkers = []; // { url, marker, el }
   var toastTimer = null;
   var searchCtrl = null;
   var panIdleTimer = null;
@@ -199,31 +201,37 @@
       return {
         bg: "#f4f3ef",
         landcover: "#ecebe6",
-        landuseCommercial: "#f8dce5",
-        landuseEducation: "#f8eeca",
-        landuseHospital: "#fadfd0",
-        landuseResidential: "#eae4f7",
-        landuseIndustrial: "#dce4f4",
-        park: "#d4eedf",
-        water: "#d2e7f7",
-        waterLine: "#96bce0",
+        wood: "#cdebd8",
+        grass: "#dff3e6",
+        landuseCommercial: "#f9dce6",
+        landuseEducation: "#f9f0cc",
+        landuseHospital: "#fbe0d2",
+        landuseResidential: "#ece7f8",
+        landuseIndustrial: "#e0e7f5",
+        park: "#d3eedf",
+        parkLine: "#a6d6bc",
+        water: "#cde5f7",
+        waterLine: "#8fb7dc",
+        aeroway: "#dedcd6",
         hillShadow: "#cfcec7",
         hillHighlight: "#ffffff",
-        contourMinor: "rgba(18, 19, 22, 0.16)",
-        contourMajor: "rgba(18, 19, 22, 0.38)",
-        contourLabel: "#4b4e54",
-        roadMinor: "#cecdc6",
-        roadSecondary: "#aeb0b5",
-        roadPrimary: "#6f7278",
-        roadMotorway: "#323438",
-        bldgLow: "#f6e7bf",
-        bldgMid: "#e2daf4",
-        bldgHigh: "#f7d3df",
-        bldgTower: "#cce4f7",
-        bldgHospital: "#fadac8",
-        bldgPark: "#d2eedd",
-        buildingStroke: "#8e9299",
-        labelText: "#16171a",
+        contourMinor: "rgba(18, 19, 22, 0.14)",
+        contourMajor: "rgba(18, 19, 22, 0.34)",
+        contourLabel: "#565a62",
+        roadMinor: "#d5d3cc",
+        roadSecondary: "#b2b4ba",
+        roadPrimaryCasing: "#dbd9d2",
+        roadPrimary: "#757880",
+        roadMotorway: "#34373d",
+        railBase: "#9a95b8",
+        railTick: "#f4f3ef",
+        bldgShadow: "rgba(32, 36, 44, 0.085)",
+        bldgBase: "rgba(255, 253, 249, 0.68)",
+        bldgMid: "rgba(226, 218, 244, 0.86)",
+        bldgHigh: "rgba(247, 211, 223, 0.88)",
+        bldgTower: "rgba(202, 228, 248, 0.90)",
+        buildingStroke: "#93969e",
+        labelText: "#1a1b1f",
         labelHalo: "#f4f3ef"
       };
     }
@@ -231,29 +239,35 @@
     return {
       bg: "#08090a",
       landcover: "#0b0c0e",
-      landuseCommercial: "#2a1b22",
-      landuseEducation: "#292518",
-      landuseHospital: "#2d1f19",
-      landuseResidential: "#201c2d",
-      landuseIndustrial: "#19202e",
-      park: "#182d24",
-      water: "#112233",
+      wood: "#142a21",
+      grass: "#10211a",
+      landuseCommercial: "#2b1c24",
+      landuseEducation: "#2a2518",
+      landuseHospital: "#2e1f19",
+      landuseResidential: "#1e1b2b",
+      landuseIndustrial: "#181f2d",
+      park: "#162d23",
+      parkLine: "#28503e",
+      water: "#0f2031",
       waterLine: "#3b5f80",
+      aeroway: "#1a1d24",
       hillShadow: "#000000",
       hillHighlight: "#3a3f49",
-      contourMinor: "rgba(255, 255, 255, 0.15)",
-      contourMajor: "rgba(255, 255, 255, 0.36)",
-      contourLabel: "#b4bac4",
+      contourMinor: "rgba(255, 255, 255, 0.14)",
+      contourMajor: "rgba(255, 255, 255, 0.32)",
+      contourLabel: "#aeb4be",
       roadMinor: "#22262e",
-      roadSecondary: "#373d4a",
-      roadPrimary: "#626b7d",
-      roadMotorway: "#96a0b4",
-      bldgLow: "#423a24",
-      bldgMid: "#302845",
-      bldgHigh: "#472936",
-      bldgTower: "#233c52",
-      bldgHospital: "#4a3023",
-      bldgPark: "#203d30",
+      roadSecondary: "#383f4d",
+      roadPrimaryCasing: "#181b22",
+      roadPrimary: "#667084",
+      roadMotorway: "#9da7bc",
+      railBase: "#6b648f",
+      railTick: "#12141a",
+      bldgShadow: "rgba(0, 0, 0, 0.42)",
+      bldgBase: "rgba(25, 29, 37, 0.78)",
+      bldgMid: "rgba(49, 41, 72, 0.88)",
+      bldgHigh: "rgba(74, 42, 56, 0.90)",
+      bldgTower: "rgba(35, 62, 86, 0.92)",
       buildingStroke: "#4d5566",
       labelText: "#e2e4ea",
       labelHalo: "#08090a"
@@ -270,21 +284,16 @@
       "residential", p.landuseResidential,
       ["industrial", "railway", "cemetery", "stadium"], p.landuseIndustrial,
       ["park", "grass", "pitch", "playground"], p.park,
-      p.landcover
+      "rgba(0, 0, 0, 0)"
     ];
   }
 
   function buildBuildingColorExpr(p) {
-    var h = ["coalesce", ["get", "render_height"], ["get", "height"], 14];
-    var bClass = ["coalesce", ["get", "class"], ["get", "subclass"], ""];
+    var h = ["coalesce", ["get", "render_height"], ["get", "height"], 5];
     return [
       "case",
-      ["==", bClass, "hospital"], p.bldgHospital,
-      ["in", bClass, ["literal", ["school", "university", "college"]]], p.bldgLow,
-      ["in", bClass, ["literal", ["commercial", "retail"]]], p.bldgHigh,
-      ["in", bClass, ["literal", ["park", "greenhouse"]]], p.bldgPark,
-      ["<=", h, 12], p.bldgLow,
-      ["<=", h, 28], p.bldgMid,
+      ["<=", h, 14], p.bldgBase,
+      ["<=", h, 32], p.bldgMid,
       ["<=", h, 75], p.bldgHigh,
       p.bldgTower
     ];
@@ -338,7 +347,23 @@
         type: "fill",
         source: "openmaptiles",
         "source-layer": "landcover",
-        paint: { "fill-color": p.landcover, "fill-opacity": 0.62 }
+        paint: { "fill-color": p.landcover, "fill-opacity": 0.45 }
+      },
+      {
+        id: "landcover-wood",
+        type: "fill",
+        source: "openmaptiles",
+        "source-layer": "landcover",
+        filter: ["==", ["get", "class"], "wood"],
+        paint: { "fill-color": p.wood, "fill-opacity": 0.65 }
+      },
+      {
+        id: "landcover-grass",
+        type: "fill",
+        source: "openmaptiles",
+        "source-layer": "landcover",
+        filter: ["in", ["get", "class"], ["literal", ["grass", "wetland", "farmland"]]],
+        paint: { "fill-color": p.grass, "fill-opacity": 0.55 }
       },
       {
         id: "landuse-macaron",
@@ -347,7 +372,7 @@
         "source-layer": "landuse",
         paint: {
           "fill-color": buildLanduseColorExpr(p),
-          "fill-opacity": state.theme === "light" ? 0.48 : 0.55
+          "fill-opacity": state.theme === "light" ? 0.46 : 0.52
         }
       },
       {
@@ -355,7 +380,23 @@
         type: "fill",
         source: "openmaptiles",
         "source-layer": "park",
-        paint: { "fill-color": p.park, "fill-opacity": 0.78 }
+        paint: { "fill-color": p.park, "fill-opacity": 0.72 }
+      },
+      {
+        id: "park-outline",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "park",
+        minzoom: 12,
+        paint: { "line-color": p.parkLine, "line-width": 0.85, "line-opacity": 0.7 }
+      },
+      {
+        id: "aeroway-lines",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "aeroway",
+        minzoom: 11,
+        paint: { "line-color": p.aeroway, "line-width": 2.2 }
       },
       {
         id: "hillshade-relief",
@@ -461,6 +502,19 @@
         }
       },
       {
+        id: "roads-primary-casing",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        minzoom: 13,
+        filter: ["in", ["get", "class"], ["literal", ["primary", "trunk"]]],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": p.roadPrimaryCasing,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 13, 3.2, 16, 6.4]
+        }
+      },
+      {
         id: "roads-primary",
         type: "line",
         source: "openmaptiles",
@@ -485,6 +539,44 @@
         }
       },
       {
+        id: "transit-rail-base",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        minzoom: 10.5,
+        filter: ["in", ["get", "class"], ["literal", ["rail", "transit"]]],
+        paint: {
+          "line-color": p.railBase,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 16, 2.5],
+          "line-opacity": 0.78
+        }
+      },
+      {
+        id: "transit-rail-ticks",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        minzoom: 11.5,
+        filter: ["in", ["get", "class"], ["literal", ["rail", "transit"]]],
+        paint: {
+          "line-color": p.railTick,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.7, 16, 1.4],
+          "line-dasharray": [3, 3]
+        }
+      },
+      // Subtle 2D architectural drop shadow for crisp figure-ground depth
+      {
+        id: "building-shadow",
+        type: "fill",
+        source: "openmaptiles",
+        "source-layer": "building",
+        minzoom: 13,
+        paint: {
+          "fill-color": p.bldgShadow,
+          "fill-translate": [2.8, 2.8]
+        }
+      },
+      {
         id: "building-footprint",
         type: "fill",
         source: "openmaptiles",
@@ -492,7 +584,7 @@
         minzoom: 12.5,
         paint: {
           "fill-color": buildBuildingColorExpr(p),
-          "fill-opacity": state.theme === "light" ? 0.80 : 0.76
+          "fill-opacity": 1
         }
       },
       // Dedicated crisp solid architectural outline linework for top-down view
@@ -525,14 +617,32 @@
         }
       },
       {
+        id: "water-labels",
+        type: "symbol",
+        source: "openmaptiles",
+        "source-layer": "water_name",
+        minzoom: 11,
+        layout: {
+          "text-field": ["coalesce", ["get", "name:zh"], ["get", "name:zh-Hans"], ["get", "name:latin"], ["get", "name"]],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": 10.5
+        },
+        paint: {
+          "text-color": p.waterLine,
+          "text-halo-color": p.labelHalo,
+          "text-halo-width": 1.6,
+          "text-opacity": 0.82
+        }
+      },
+      {
         id: "road-labels",
         type: "symbol",
         source: "openmaptiles",
         "source-layer": "transportation_name",
-        minzoom: 14.5,
+        minzoom: 14.2,
         layout: {
           "symbol-placement": "line",
-          "text-field": ["coalesce", ["get", "name:zh"], ["get", "name:latin"], ["get", "name"]],
+          "text-field": ["coalesce", ["get", "name:zh"], ["get", "name:zh-Hans"], ["get", "name:latin"], ["get", "name"]],
           "text-font": ["Noto Sans Regular"],
           "text-size": 10
         },
@@ -540,7 +650,7 @@
           "text-color": p.labelText,
           "text-halo-color": p.labelHalo,
           "text-halo-width": 1.6,
-          "text-opacity": 0.58
+          "text-opacity": 0.62
         }
       },
       {
@@ -550,7 +660,7 @@
         "source-layer": "place",
         minzoom: 8,
         layout: {
-          "text-field": ["coalesce", ["get", "name:zh"], ["get", "name:latin"], ["get", "name"]],
+          "text-field": ["coalesce", ["get", "name:zh"], ["get", "name:zh-Hans"], ["get", "name:latin"], ["get", "name"]],
           "text-font": ["Noto Sans Regular"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 9, 10, 14, 12.5]
         },
@@ -558,7 +668,7 @@
           "text-color": p.labelText,
           "text-halo-color": p.labelHalo,
           "text-halo-width": 1.8,
-          "text-opacity": 0.72
+          "text-opacity": 0.74
         }
       },
       {
@@ -669,6 +779,23 @@
   /* ------------------------------------------------------------------------
      Ambient Spatial Beacon Dots ("中心准星即选择器" Targets)
      ------------------------------------------------------------------------ */
+  function isCleanPoiName(name) {
+    if (!name) return false;
+    var low = name.toLowerCase();
+    var noisyEn = [
+      "prison", "jail", "detention", "procuratorate", "congress", "committee",
+      "bureau", "ministry", "administration", "tribunal", "police", "court"
+    ];
+    for (var i = 0; i < noisyEn.length; i++) {
+      if (low.indexOf(noisyEn[i]) !== -1) return false;
+    }
+    var noisyZh = ["监狱", "看守所", "检察院", "政府办公", "委员会", "管理局", "公安局"];
+    for (var j = 0; j < noisyZh.length; j++) {
+      if (name.indexOf(noisyZh[j]) !== -1) return false;
+    }
+    return true;
+  }
+
   function querySpatialDots(centerLng, centerLat) {
     var out = [];
     var seen = {};
@@ -677,8 +804,8 @@
       var feats = map.queryRenderedFeatures({ layers: ["poi-query-layer"] }) || [];
       feats.forEach(function (f) {
         var props = f.properties || {};
-        var name = props["name:zh"] || props["name:latin"] || props.name;
-        if (!name || seen[name]) return;
+        var name = props["name:zh"] || props["name:zh-Hans"] || props["name:latin"] || props.name;
+        if (!isCleanPoiName(name) || seen[name]) return;
         var coords = f.geometry && f.geometry.coordinates;
         if (!coords || coords.length < 2) return;
 
@@ -977,7 +1104,55 @@
       .addTo(map);
   }
 
-  function reverseGeocode(lng, lat, fallbackTitle) {
+  function clearRadioBeacons() {
+    radioMarkers.forEach(function (r) { r.marker.remove(); });
+    radioMarkers = [];
+  }
+
+  function renderRadioBeacons() {
+    clearRadioBeacons();
+    if (!map || !window.TopoRadio) return;
+    var stations = window.TopoRadio.getRegionStations();
+    var stState = window.TopoRadio.getState();
+    var activeUrl = stState.station ? stState.station.url : "";
+
+    stations.forEach(function (st) {
+      if (typeof st.lat !== "number" || typeof st.lng !== "number") return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "radio-beacon-dot" + (st.url === activeUrl ? " is-tuned" : "");
+      btn.title = "FM 电台: " + st.name;
+      btn.setAttribute("aria-label", "收听电台 " + st.name);
+      btn.innerHTML = '<span class="radio-beacon-core"></span>';
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        window.TopoRadio.tuneToStation(st);
+        map.flyTo({ center: [st.lng, st.lat], zoom: Math.max(map.getZoom(), 14.5), duration: 900 });
+      });
+
+      var m = new maplibregl.Marker({ element: btn, anchor: "center" })
+        .setLngLat([st.lng, st.lat])
+        .addTo(map);
+      radioMarkers.push({ url: st.url, marker: m, el: btn });
+    });
+  }
+
+  function syncRadioForCoords(lat, lng, placeInfo, force) {
+    if (!window.TopoRadio) return;
+    if (
+      !force &&
+      state.lastRadioCoords &&
+      haversineMeters(state.lastRadioCoords.lng, state.lastRadioCoords.lat, lng, lat) < 22000
+    ) {
+      return;
+    }
+    state.lastRadioCoords = { lng: lng, lat: lat };
+    window.TopoRadio.tuneToRegion(lat, lng, placeInfo).then(function () {
+      renderRadioBeacons();
+    });
+  }
+
+  function reverseGeocode(lng, lat, fallbackTitle, alsoTuneRadio) {
     var url =
       "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
       encodeURIComponent(lat) +
@@ -999,6 +1174,14 @@
           state.anchorName = label;
           if (els.placeName) els.placeName.textContent = label;
           inspectCenterCrosshair();
+        }
+        if (alsoTuneRadio) {
+          syncRadioForCoords(lat, lng, {
+            city: addr.city || addr.town || addr.municipality || "",
+            state: addr.state || "",
+            countryCode: (addr.country_code || "").toUpperCase(),
+            label: label || fallbackTitle
+          }, true);
         }
       })
       .catch(function () {});
@@ -1026,8 +1209,9 @@
 
         state.anchorName = "我的位置";
         if (els.placeName) els.placeName.textContent = "我的位置";
-        reverseGeocode(lng, lat, "我的位置");
+        reverseGeocode(lng, lat, "我的位置", true);
         syncWeatherForCoords(lat, lng, true);
+        syncRadioForCoords(lat, lng, { label: "我的位置" }, true);
 
         if (map) {
           map.flyTo({
@@ -1085,6 +1269,7 @@
     if (els.placeName) els.placeName.textContent = p.name;
     updatePresetActiveUI();
     syncWeatherForCoords(p.lat, p.lng, true);
+    syncRadioForCoords(p.lat, p.lng, { label: p.name }, true);
 
     map.flyTo({
       center: [p.lng, p.lat],
@@ -1128,11 +1313,15 @@
 
     if (map.getLayer("background")) map.setPaintProperty("background", "background-color", p.bg);
     if (map.getLayer("landcover")) map.setPaintProperty("landcover", "fill-color", p.landcover);
+    if (map.getLayer("landcover-wood")) map.setPaintProperty("landcover-wood", "fill-color", p.wood);
+    if (map.getLayer("landcover-grass")) map.setPaintProperty("landcover-grass", "fill-color", p.grass);
     if (map.getLayer("landuse-macaron")) {
       map.setPaintProperty("landuse-macaron", "fill-color", buildLanduseColorExpr(p));
-      map.setPaintProperty("landuse-macaron", "fill-opacity", state.theme === "light" ? 0.48 : 0.55);
+      map.setPaintProperty("landuse-macaron", "fill-opacity", state.theme === "light" ? 0.46 : 0.52);
     }
     if (map.getLayer("park")) map.setPaintProperty("park", "fill-color", p.park);
+    if (map.getLayer("park-outline")) map.setPaintProperty("park-outline", "line-color", p.parkLine);
+    if (map.getLayer("aeroway-lines")) map.setPaintProperty("aeroway-lines", "line-color", p.aeroway);
     if (map.getLayer("hillshade-relief")) {
       map.setPaintProperty("hillshade-relief", "hillshade-shadow-color", p.hillShadow);
       map.setPaintProperty("hillshade-relief", "hillshade-highlight-color", p.hillHighlight);
@@ -1142,6 +1331,10 @@
     if (map.getLayer("water")) map.setPaintProperty("water", "fill-color", p.water);
     if (map.getLayer("water-outline")) map.setPaintProperty("water-outline", "line-color", p.waterLine);
     if (map.getLayer("waterway")) map.setPaintProperty("waterway", "line-color", p.waterLine);
+    if (map.getLayer("water-labels")) {
+      map.setPaintProperty("water-labels", "text-color", p.waterLine);
+      map.setPaintProperty("water-labels", "text-halo-color", p.labelHalo);
+    }
 
     if (map.getLayer("contours-minor")) map.setPaintProperty("contours-minor", "line-color", p.contourMinor);
     if (map.getLayer("contours-major")) map.setPaintProperty("contours-major", "line-color", p.contourMajor);
@@ -1152,12 +1345,16 @@
 
     if (map.getLayer("roads-minor")) map.setPaintProperty("roads-minor", "line-color", p.roadMinor);
     if (map.getLayer("roads-secondary")) map.setPaintProperty("roads-secondary", "line-color", p.roadSecondary);
+    if (map.getLayer("roads-primary-casing")) map.setPaintProperty("roads-primary-casing", "line-color", p.roadPrimaryCasing);
     if (map.getLayer("roads-primary")) map.setPaintProperty("roads-primary", "line-color", p.roadPrimary);
     if (map.getLayer("roads-motorway")) map.setPaintProperty("roads-motorway", "line-color", p.roadMotorway);
+    if (map.getLayer("transit-rail-base")) map.setPaintProperty("transit-rail-base", "line-color", p.railBase);
+    if (map.getLayer("transit-rail-ticks")) map.setPaintProperty("transit-rail-ticks", "line-color", p.railTick);
 
+    if (map.getLayer("building-shadow")) map.setPaintProperty("building-shadow", "fill-color", p.bldgShadow);
     if (map.getLayer("building-footprint")) {
       map.setPaintProperty("building-footprint", "fill-color", buildBuildingColorExpr(p));
-      map.setPaintProperty("building-footprint", "fill-opacity", state.theme === "light" ? 0.80 : 0.76);
+      map.setPaintProperty("building-footprint", "fill-opacity", 1);
     }
     if (map.getLayer("building-outline-line")) map.setPaintProperty("building-outline-line", "line-color", p.buildingStroke);
 
@@ -1209,6 +1406,7 @@
       updatePresetActiveUI();
       if (els.placeName) els.placeName.textContent = state.anchorName;
       syncWeatherForCoords(lat, lng, true);
+      reverseGeocode(lng, lat, state.anchorName, true);
       map.flyTo({ center: [lng, lat], zoom: 15.2, pitch: state.is3D ? 44 : 0, duration: 1350 });
       window.TopoSound.radarPing();
       return;
@@ -1252,6 +1450,8 @@
             if (els.placeName) els.placeName.textContent = shortName;
             closeAllPopovers();
             syncWeatherForCoords(lat, lng, true);
+            syncRadioForCoords(lat, lng, { label: shortName }, true);
+            reverseGeocode(lng, lat, shortName, true);
             map.flyTo({ center: [lng, lat], zoom: 15.2, pitch: state.is3D ? 44 : 0, duration: 1400 });
             window.TopoSound.radarPing();
           });
@@ -1272,11 +1472,41 @@
 
   function updateSoundUI() {
     if (!els.soundBtn || !els.soundEq) return;
-    var enabled = window.TopoSound.isEnabled();
-    var live = window.TopoSound.isRunning();
+    var soundOn = window.TopoSound.isEnabled();
+    var radioOn = window.TopoRadio ? window.TopoRadio.isEnabled() : false;
+    var enabled = soundOn || radioOn;
+    var radioPlaying = window.TopoRadio ? window.TopoRadio.isPlaying() : false;
+    var live = (soundOn && window.TopoSound.isRunning()) || radioPlaying;
     els.soundBtn.classList.toggle("is-active", enabled);
     els.soundBtn.setAttribute("aria-pressed", String(enabled));
     els.soundEq.classList.toggle("is-live", live);
+  }
+
+  function updateRadioUI(rs) {
+    if (!rs) return;
+    if (els.radioSignalDot) {
+      els.radioSignalDot.classList.toggle("is-tuning", rs.status === "tuning");
+      els.radioSignalDot.classList.toggle("is-playing", rs.status === "playing");
+    }
+    if (els.radioStationName) {
+      var stName = rs.station ? rs.station.name : "正在搜寻当地频段...";
+      els.radioStationName.textContent = stName + (rs.regionLabel ? " / " + rs.regionLabel : "");
+    }
+    if (els.radioStatusTag) {
+      var tagMap = {
+        idle: "搜寻中",
+        ready: "点击收听",
+        tuning: "调频中",
+        playing: "直播中",
+        paused: "已静音"
+      };
+      els.radioStatusTag.textContent = tagMap[rs.status] || "待机";
+    }
+    var activeUrl = rs.station ? rs.station.url : "";
+    radioMarkers.forEach(function (entry) {
+      entry.el.classList.toggle("is-tuned", entry.url === activeUrl);
+    });
+    updateSoundUI();
   }
 
   function initUI() {
@@ -1314,6 +1544,11 @@
       themeBtn: $("themeBtn"),
       soundBtn: $("soundBtn"),
       soundEq: $("soundEq"),
+      radioStationBtn: $("radioStationBtn"),
+      radioNextBtn: $("radioNextBtn"),
+      radioSignalDot: $("radioSignalDot"),
+      radioStationName: $("radioStationName"),
+      radioStatusTag: $("radioStatusTag"),
       toast: $("statusToast")
     };
 
@@ -1422,12 +1657,34 @@
     });
 
     els.soundBtn.addEventListener("click", function () {
-      var next = !window.TopoSound.isEnabled();
+      var next = !(window.TopoSound.isEnabled() || (window.TopoRadio && window.TopoRadio.isEnabled()));
       window.TopoSound.setEnabled(next);
+      if (window.TopoRadio) {
+        if (next) window.TopoRadio.unlockAndPlay();
+        else window.TopoRadio.setEnabled(false);
+      }
       if (next) window.TopoSound.tick();
       updateSoundUI();
-      showToast(next ? "气象与空间感知声景已开启" : "声景已静音", 1800);
+      showToast(next ? "当地实时广播与空间声景已开启" : "电台与声景已静音", 1800);
     });
+
+    if (els.radioStationBtn) {
+      els.radioStationBtn.addEventListener("click", function () {
+        if (!window.TopoRadio) return;
+        window.TopoRadio.toggle();
+      });
+    }
+
+    if (els.radioNextBtn) {
+      els.radioNextBtn.addEventListener("click", function () {
+        if (!window.TopoRadio) return;
+        window.TopoRadio.nextStation();
+      });
+    }
+
+    if (window.TopoRadio) {
+      window.TopoRadio.onStateChange(updateRadioUI);
+    }
 
     window.addEventListener("toposound:state", updateSoundUI);
 
@@ -1577,6 +1834,7 @@
       map.on("load", function () {
         updateTelemetry();
         syncWeatherForCoords(start.lat, start.lng, true);
+        syncRadioForCoords(start.lat, start.lng, { label: start.name }, true);
         requestGeolocation(false);
         setTimeout(function () {
           refreshSpatialDots();
@@ -1613,6 +1871,14 @@
       map.on("moveend", function () {
         if (els.centerReticle) els.centerReticle.classList.remove("is-panning");
         inspectCenterCrosshair();
+        var curCenter = map.getCenter();
+        if (
+          !state.lastRadioCoords ||
+          haversineMeters(state.lastRadioCoords.lng, state.lastRadioCoords.lat, curCenter.lng, curCenter.lat) >= 22000
+        ) {
+          reverseGeocode(curCenter.lng, curCenter.lat, state.anchorName, true);
+          syncWeatherForCoords(curCenter.lat, curCenter.lng, true);
+        }
         clearTimeout(dotRefreshTimer);
         dotRefreshTimer = setTimeout(function () {
           refreshSpatialDots();

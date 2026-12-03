@@ -1,0 +1,80 @@
+/* ==========================================================================
+   CHRONICA — World Design History Editorial Design System Tokens
+   Aesthetic DNA: Neo-Classical Chiaroscuro × Precision Obsidian Dark UI
+   ========================================================================== */
+
+:root {
+  /* Core Obsidian Void & Warm Dark Surfaces */
+  --bg-void: #060504;
+  --bg-obsidian: #0a0908;
+  --bg-studio: #0d0c0b;
+  --bg-panel: #12100e;
+  --bg-card: #161412;
+  --bg-card-elevated: #1c1916;
+  --bg-glass: rgba(14, 13, 11, 0.72);
+  --bg-glass-strong: rgba(11, 10, 9, 0.88);
+
+  /* Signature Warm Champagne / Alabaster Peach Accents (Qredible DNA) */
+  --accent-champagne: #f5cba7;
+  --accent-peach: #f2c094;
+  --accent-amber: #d4a373;
+  --accent-bronze: #9e734e;
+  --accent-ivory: #faf5ee;
+  --accent-champagne-soft: rgba(245, 203, 167, 0.14);
+  --accent-champagne-glow: rgba(245, 203, 167, 0.28);
+  --accent-champagne-faint: rgba(245, 203, 167, 0.06);
+
+  /* Muted Classical Museum Pigments (Restrained Semantic Accents) */
+  --pigment-sage: #7ea895;
+  --pigment-terracotta: #c87d65;
+  --pigment-indigo: #5b7399;
+  --pigment-ochre: #cfa06b;
+
+  /* Ink & Typography Hierarchy */
+  --text-primary: #f7f3ec;
+  --text-secondary: #a89f96;
+  --text-muted: #706860;
+  --text-dim: #4c4640;
+  --text-on-accent: #13110f;
+
+  /* Hairline Borders & Specular Highlights */
+  --border-subtle: rgba(255, 244, 232, 0.075);
+  --border-medium: rgba(255, 244, 232, 0.13);
+  --border-accent: rgba(245, 203, 167, 0.34);
+  --border-accent-strong: rgba(245, 203, 167, 0.62);
+  --specular-top: inset 0 1px 0 rgba(255, 248, 240, 0.08);
+
+  /* Typography Families */
+  --font-serif: "Instrument Serif", "Cormorant Garamond", "Noto Serif SC", "Songti SC", Georgia, serif;
+  --font-serif-cn: "Noto Serif SC", "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-studio: 0 40px 120px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(255, 244, 232, 0.08);
+  --shadow-card: 0 24px 64px rgba(0, 0, 0, 0.65);
+  --shadow-glow-sm: 0 0 24px rgba(245, 203, 167, 0.16);
+  --shadow-glow-md: 0 0 48px rgba(245, 203, 167, 0.22);
+
+  /* Fluid Motion Curves (No Jarring Bounce) */
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-tactile: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-fast: 180ms;
+  --duration-base: 380ms;
+  --duration-slow: 720ms;
+  --duration-cinematic: 1100ms;
+
+  /* Layout Metrics */
+  --container-max: 1240px;
+  --studio-max: 1180px;
+  --nav-height: 68px;
+}

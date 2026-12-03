@@ -207,10 +207,10 @@
       bldgHigh: "rgba(74, 42, 56, 0.90)",
       bldgTower: "rgba(35, 62, 86, 0.92)",
       // Solid sculpted obsidian architectural tones for 2.5D nocturnal maquette
-      extrudeBase: "#222834",
-      extrudeMid: "#363f58",
-      extrudeHigh: "#563f53",
-      extrudeTower: "#3c6888",
+      extrudeBase: "#2b3344",
+      extrudeMid: "#404d6c",
+      extrudeHigh: "#684d64",
+      extrudeTower: "#4c80a6",
       buildingStroke: "#4d5566",
       labelText: "#e2e4ea",
       labelHalo: "#08090a"
@@ -242,12 +242,12 @@
     ];
   }
 
-  // Type-safe varied height fallback so cities with untagged OSM heights still sculpt a varied skyline
+  // OpenFreeMap tags unknown buildings with 5m; give them sculptural varied heights (12m..41m)
   function buildResolvedHeightRawExpr() {
     var known = ["to-number", ["coalesce", ["get", "render_height"], ["get", "height"], 0], 0];
     var idNum = ["abs", ["to-number", ["id"], 7]];
-    var variedFallback = ["+", 10, ["*", ["%", idNum, 7], 3.5]];
-    return ["case", [">", known, 0], known, variedFallback];
+    var variedFallback = ["+", 12, ["*", ["%", idNum, 7], 4.8]];
+    return ["case", [">", known, 6], ["*", known, 1.15], variedFallback];
   }
 
   function buildExtrusionHeightExpr() {
@@ -258,9 +258,9 @@
     var h = buildResolvedHeightRawExpr();
     return [
       "case",
-      ["<=", h, 15], p.extrudeBase,
+      ["<=", h, 17], p.extrudeBase,
       ["<=", h, 28], p.extrudeMid,
-      ["<=", h, 72], p.extrudeHigh,
+      ["<=", h, 46], p.extrudeHigh,
       p.extrudeTower
     ];
   }

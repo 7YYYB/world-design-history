@@ -29,11 +29,11 @@ window.TopoCulture = (function () {
       keywords: ["郑州", "金水", "郑东", "河南", "洛阳", "开封", "二七", "管城", "中原区", "zhengzhou", "henan", "honan"],
       landmarks: [
         { name: "河南博物院", cat: "heritage", catLabel: "中原风物", lng: 113.6719, lat: 34.7885, story: "金水区文博坐标 / 贾湖骨笛与莲鹤方壶所在" },
-        { name: "千玺广场 (大玉米)", cat: "heritage", catLabel: "中原风物", lng: 113.7313, lat: 34.7736, story: "280m 灵感取自嵩岳寺塔 / 郑东如意湖天际线核心" },
+        { name: "千玺广场 (大玉米)", cat: "heritage", catLabel: "中原风物", lng: 113.7235, lat: 34.7755, story: "280m 灵感取自嵩岳寺塔 / 郑东如意湖天际线核心" },
         { name: "二七纪念塔", cat: "heritage", catLabel: "中原风物", lng: 113.6665, lat: 34.7524, story: "1971年双身并联塔身 / 老郑州城市精神原点" },
         { name: "郑州商代都城遗址", cat: "heritage", catLabel: "中原风物", lng: 113.6889, lat: 34.7491, story: "3600年前早商王都夯土城垣 / 商都文脉起点" },
         { name: "中原福塔", cat: "heritage", catLabel: "中原风物", lng: 113.7336, lat: 34.7254, story: "388m 全钢结构电视塔 / 俯瞰郑州平原全貌" },
-        { name: "如意湖文化广场", cat: "park", catLabel: "公园绿地", lng: 113.7294, lat: 34.7749, story: "郑东生态水核 / 城市会客厅与夜跑滨水环道" },
+        { name: "如意湖文化广场", cat: "park", catLabel: "公园绿地", lng: 113.7218, lat: 34.7736, story: "郑东生态水核 / 城市会客厅与夜跑滨水环道" },
         { name: "紫荆山公园", cat: "park", catLabel: "公园绿地", lng: 113.6815, lat: 34.7634, story: "金水河畔老城绿肺 / 四季荷塘与晨练烟火" },
         { name: "郑州记忆油化厂创意园", cat: "culture", catLabel: "人文街区", lng: 113.6556, lat: 34.7785, story: "1952年红砖老厂房 / 工业记忆与中原夜风味" },
         { name: "人民公园", cat: "park", catLabel: "公园绿地", lng: 113.6584, lat: 34.7595, story: "金水河穿园而过 / 老郑州绿荫与胡同记忆" },
@@ -471,13 +471,13 @@ window.TopoCulture = (function () {
       localTime: localTime,
       elevationDeg: Math.round(elevDeg),
       azimuth: 222,
-      polar: 44,
-      lightColorDark: "#c6dcf6",
+      polar: 46,
+      lightColorDark: "#dcebff",
       lightColorLight: "#eef2f8",
-      lightIntensityDark: 0.62,
-      lightIntensityLight: 0.52,
-      horizonDark: "rgba(18, 25, 38, 0.54)",
-      horizonLight: "rgba(228, 231, 238, 0.54)"
+      lightIntensityDark: 0.78,
+      lightIntensityLight: 0.54,
+      horizonDark: "rgba(18, 25, 38, 0.42)",
+      horizonLight: "rgba(228, 231, 238, 0.52)"
     };
   }
 

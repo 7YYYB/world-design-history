@@ -30,7 +30,22 @@ window.PORTFOLIO = {
       solution: 'Built with MapLibre GL JS, real elevation contours, radial optical corner defocus, Open-Meteo live atmospheric canvas effects, and procedural terrain audio.',
       tags: ['Interactive Cartography', 'WebGL / MapLibre', 'Procedural Audio']
     },
-    { id: 'quantumpdf', title: 'QuantumPDF Chat App', meta: 'RAG application · AI · Jun 2025', subtitle: 'PDF intelligence assistant with RAG', image: 'assets/frame-02.jpg', color: '#7a8e9a', category: 'case', description: 'From a stack of documents to a conversation. An approachable interface for exploring information and finding the answers that matter.', challenge: 'Long documents hide useful information behind pages of detail. Finding an answer should feel as natural as asking a question.', solution: 'A document-first conversation interface keeps the source beside every answer. Clear hierarchy and contextual citations make information easier to explore.', tags: ['Interaction design', 'Document intelligence', 'Web development'] },
+    {
+      id: 'catomino',
+      title: 'Catomino 吸猫小屋',
+      meta: '3D Cozy Puzzle / Three.js / 2026',
+      subtitle: '3D 治愈系吸猫益智与自由撸猫小屋 / 8 Themed Rooms & Sandbox',
+      image: 'assets/frame-02-catomino.png',
+      color: '#d08d42',
+      category: 'case',
+      appUrl: 'catomino/index.html',
+      actionLabel: 'PLAY GAME',
+      cursorLabel: 'PLAY ↗',
+      description: 'A cozy 3D cat-tiling puzzle and interactive cat sandbox built with Three.js, featuring 8 handcrafted themed rooms, live day-to-night lighting, perspective switching, and procedural audio.',
+      challenge: 'Blending tactile puzzle solving with unhurried, cozy room exploration directly in the browser with zero heavy external dependencies.',
+      solution: 'Crafted 8 self-contained 3D rooms with hand-painted procedural textures, soft contact shadows, interactive cat toys, and custom Web Audio music.',
+      tags: ['3D Web Game', 'Three.js', 'Procedural Audio']
+    },
     { id: 'data-notebook', title: 'Data Notebook', meta: 'Data platform · Analytics · Apr 2025', subtitle: 'Interactive data analysis platform', image: 'assets/frame-03.jpg', color: '#c09a70', category: 'case', description: 'A notebook for thinking with data. An expressive space where exploration, code, and visual stories come together.', challenge: 'Moving between spreadsheets, code editors, and charts interrupts the process of understanding data.', solution: 'An integrated canvas brings analysis and visualization into the same context. Every interaction is designed to keep the next question close.', tags: ['Data visualization', 'Interface design', 'Creative engineering'] },
     { id: 'sunburst', title: 'Crimson Sunburst Preloader', meta: 'Pro · Preloader', image: 'assets/frame-04.jpg', color: '#bb3221', category: 'pro', effect: 'sunburst' },
     { id: 'porcelain', title: 'Porcelain Recipe Hero', meta: 'Pro · Hero', image: 'assets/frame-05.jpg', color: '#d4c8b5', category: 'pro', effect: 'porcelain' },

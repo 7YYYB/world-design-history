@@ -602,11 +602,11 @@
       if (state.user) {
         photoBtn.title = '附带修改截图 (自动压缩 <= 1MB)';
         photoBtn.classList.remove('is-locked');
-        inputEl.placeholder = '输入意见，可点右侧 [图] 附截图，Enter 发送...';
+        inputEl.placeholder = '输入意见，点 [图] 可附截图...';
       } else {
         photoBtn.title = '登录后可附带修改截图';
         photoBtn.classList.add('is-locked');
-        inputEl.placeholder = '游客直接输入意见按 Enter (限 2 条/分)...';
+        inputEl.placeholder = '输入意见按 Enter (限2条/分)...';
       }
     }
 

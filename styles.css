@@ -201,6 +201,8 @@ body.on-zen-hero .page-progress{opacity:0}
   position:relative;
   display:flex;
   flex-direction:column;
+  justify-content:flex-end;
+  min-height:276px;
   gap:5px;
   background:transparent;
   font-family:'MinecraftEN','MinecraftZH',ui-monospace,monospace;
@@ -211,9 +213,9 @@ body.on-zen-hero .page-progress{opacity:0}
 }
 
 .mc-chat-log{
-  height:252px;
+  max-height:242px;
   overflow-y:auto;
-  padding:6px 10px 6px 0;
+  padding:5px 10px 5px 0;
   display:flex;
   flex-direction:column;
   gap:2px;
@@ -223,7 +225,7 @@ body.on-zen-hero .page-progress{opacity:0}
 }
 
 .mc-line:first-child{
-  margin-top:auto;
+  margin-top:0;
 }
 
 .mc-line{

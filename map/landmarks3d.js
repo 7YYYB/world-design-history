@@ -767,7 +767,7 @@ window.TopoLandmarks3D = (function () {
       var pt = map.project([lm.lng, lm.lat]);
       if (pt.x < -80 || pt.x > w + 80 || pt.y < -80 || pt.y > h + 80) continue;
 
-      var pad = Math.max(14, Math.min(44, Math.round(lm.radius * 0.55)));
+      var pad = Math.max(10, Math.min(28, Math.round(lm.radius * 0.42)));
       var box = [
         [pt.x - pad, pt.y - pad],
         [pt.x + pad, pt.y + pad]
@@ -779,14 +779,17 @@ window.TopoLandmarks3D = (function () {
 
       for (var j = 0; j < feats.length; j++) {
         var f = feats[j];
-        if (f && f.id !== undefined && f.id !== null) {
-          try {
-            map.setFeatureState(
-              { source: "openmaptiles", sourceLayer: "building", id: f.id },
-              { hideLandmarkOsm: true }
-            );
-          } catch (_) {}
-        }
+        // Guard against shared id=0 in CARTO tiles so surrounding city buildings are never flattened
+        if (!f || typeof f.id !== "number" || f.id <= 10) continue;
+        var props = f.properties || {};
+        var fh = Number(props.render_height || props.height || 0);
+        if (lm.height >= 120 && fh > 0 && fh < 45) continue;
+        try {
+          map.setFeatureState(
+            { source: "openmaptiles", sourceLayer: "building", id: f.id },
+            { hideLandmarkOsm: true }
+          );
+        } catch (_) {}
       }
     }
   }

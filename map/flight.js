@@ -431,15 +431,15 @@ window.TopoFlight = (function () {
 
     function frame(now) {
       if (activeFlight !== flightState) return;
-      var rawT = Math.min(1, (now - t0) / durationMs);
+      var rawT = Math.max(0, Math.min(1, (now - t0) / durationMs));
       var eased = easeInOutCubic(rawT);
 
       // Interpolate position along sampled great-circle path
-      var exactIdx = eased * samples;
-      var idx0 = Math.min(samples - 1, Math.floor(exactIdx));
-      var frac = exactIdx - idx0;
-      var p0 = arcPts[idx0];
-      var p1 = arcPts[Math.min(samples, idx0 + 1)];
+      var exactIdx = Math.max(0, Math.min(samples, eased * samples));
+      var idx0 = Math.max(0, Math.min(samples - 1, Math.floor(exactIdx)));
+      var frac = Math.max(0, Math.min(1, exactIdx - idx0));
+      var p0 = arcPts[idx0] || from;
+      var p1 = arcPts[Math.min(samples, idx0 + 1)] || to;
       var curLng = p0[0] + (p1[0] - p0[0]) * frac;
       var curLat = p0[1] + (p1[1] - p0[1]) * frac;
 

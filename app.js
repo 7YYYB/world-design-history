@@ -105,13 +105,6 @@
     </footer>`;
   }
 
-  let currentZenPreset = (() => {
-    const s = new URLSearchParams(location.search).get('style');
-    if (s === '2' || s === 'cyan' || s === 'transcendence-cyan') return 'transcendence-cyan';
-    if (s === '3' || s === 'gold' || s === 'transcendence-gold') return 'transcendence-gold';
-    return 'obsidian';
-  })();
-
   function renderHome() {
     const marquee = '<span>Interactive Map</span><b>/</b><span>3D Puzzle</span><b>/</b><span>WebGL2 Glyph Art</span><b>/</b><span>Experiments</span><b>/</b>';
     main.innerHTML = `<section class="zen-hero" id="zenHero" aria-label="QILULU">
@@ -119,13 +112,6 @@
         <a href="#/" class="zen-code-brand" aria-label="QILULU">
           <span class="zen-code-prefix">&gt;_</span><span class="zen-code-name">QILULU</span><span class="zen-code-caret" aria-hidden="true"></span>
         </a>
-        <div class="zen-style-switch" role="group" aria-label="切换禅雅塔视觉风格">
-          <button type="button" data-zen-preset="obsidian" class="${currentZenPreset === 'obsidian' ? 'is-active' : ''}">01 曜石禅</button>
-          <span class="zen-sw-sep">/</span>
-          <button type="button" data-zen-preset="transcendence-cyan" class="${currentZenPreset === 'transcendence-cyan' ? 'is-active' : ''}">02 蓝青圣</button>
-          <span class="zen-sw-sep">/</span>
-          <button type="button" data-zen-preset="transcendence-gold" class="${currentZenPreset === 'transcendence-gold' ? 'is-active' : ''}">03 金光圣</button>
-        </div>
         <button type="button" class="zen-scroll-cue" id="zenScrollCue" aria-label="Scroll to works">
           <span class="zen-scroll-line"></span>
         </button>
@@ -208,7 +194,7 @@
     } else {
       currentPage = 'work';
       renderHome();
-      window.ZenyattaGlyphHero?.mount($('#zenGlyphCanvas'), currentZenPreset);
+      window.ZenyattaGlyphHero?.mount($('#zenGlyphCanvas'));
     }
     document.title = currentPage === 'work' ? config.name : `${currentPage === 'fun' ? 'Experimentos' : currentPage === 'about' ? 'About' : 'Selected work'} — ${config.name}`;
     $$('[data-nav]').forEach(link => {
@@ -393,11 +379,6 @@
     const target = event.target.closest('button,a');
     if (!target) return;
     if (target.matches('[data-preview]')) openPreview(target.dataset.preview);
-    else if (target.matches('[data-zen-preset]')) {
-      currentZenPreset = target.dataset.zenPreset;
-      window.ZenyattaGlyphHero?.setPreset(currentZenPreset);
-      $$('[data-zen-preset]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.zenPreset === currentZenPreset));
-    }
     else if (target.matches('#zenScrollCue')) {
       const works = $('#works') || $('.marquee');
       if (works) works.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });

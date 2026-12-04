@@ -1,51 +1,51 @@
 /* ==========================================================================
-   TOPOGRAPHICA II — Top-Down Planar Solid-Line Cartography +
-   60fps Sculptural Architectural Maquette 2.5D + Regional Heritage +
-   Real-Time Solar Phase + Strict Local FM Broadcast
+   TOPOGRAPHICA II — Minimalist Swiss Cartography + 60fps Sculptural 2.5D +
+   Minecraft /tp Command Bar + 3D Parallax Photo Lightbox +
+   Global Country/Province 2-Level Explorer + Fast Local FM Broadcast
    ========================================================================== */
 
 (function () {
   "use strict";
 
-  var PRESETS = {};
-  if (window.TopoCulture && Array.isArray(window.TopoCulture.REGIONS)) {
-    window.TopoCulture.REGIONS.forEach(function (reg) {
-      PRESETS[reg.id] = reg;
-    });
-  }
-
   var state = {
     theme: "dark",
-    is3D: false, // Default: pure top-down 2D planar map
-    terrainMode: "auto", // "auto" (mountain regions only) | "on" | "off"
-    activePresetId: "hk",
+    is3D: false,
     anchorName: "香港 中环",
-    activeRegion: PRESETS.hk || null,
+    currentAdmin: {
+      country: "中国",
+      countryCode: "HK",
+      state: "香港",
+      city: "香港",
+      detailName: "中环",
+      label: "香港 中环"
+    },
+    activeRegion: null,
     solarInfo: null,
     userLocation: null,
-    weatherOverride: "live", // "live" | "clear" | "cloudy" | "rain" | "snow" | "fog" | "storm"
+    weatherOverride: "live",
     liveWeather: {
       mode: "clear",
-      label: "同步中",
+      label: "同步",
       temp: "--",
       humidity: 60,
       windSpeed: 8,
-      windDir: 45,
-      source: "实况同步"
+      windDir: 45
     },
+    aqiInfo: { aqi: null, pm25: null, elevation: null },
+    naturePhotos: [],
+    activeReticlePhoto: null,
+    quakes: [],
     lastWeatherCoords: null,
     lastRadioCoords: null,
     lastBiosphereCoords: null,
-    audioMode: "fm", // "fm" | "birds" | "harp"
-    harpDialPct: 50,
-    aqiInfo: { aqi: null, pm25: null, elevation: null },
-    naturePhotos: [],
-    quakes: [],
+    lastGeocodeCoords: null,
     nearbyOpen: false,
     nearbyFilter: "all",
+    selectedPlace: null,
     spatialDots: [],
     lockedDotKey: null,
-    soundEnabled: true
+    cmdResults: [],
+    cmdSelectedIdx: -1
   };
 
   var map = null;
@@ -63,18 +63,31 @@
   };
 
   var userMarker = null;
-  var dotMarkers = []; // { key, item, marker, el }
-  var radioMarkers = []; // { url, marker, el }
+  var dotMarkers = [];
+  var radioMarkers = [];
   var issMarker = null;
   var quakeMarkers = [];
   var issTimer = null;
   var toastTimer = null;
   var searchCtrl = null;
+  var geocodeCtrl = null;
   var panIdleTimer = null;
   var dotRefreshTimer = null;
-  var lastMovePos = null;
-  var lastMoveTime = 0;
+  var geocodeTimer = null;
   var els = {};
+
+  // 3D Photo Lightbox spring state
+  var lightbox = {
+    open: false,
+    rafId: null,
+    curRX: 0,
+    curRY: 0,
+    targetRX: 0,
+    targetRY: 0,
+    glareX: 50,
+    glareY: 50,
+    lastTriggerEl: null
+  };
 
   function $(id) {
     return document.getElementById(id);
@@ -87,7 +100,15 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       els.toast.hidden = true;
-    }, duration || 2800);
+    }, duration || 2600);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   /* ------------------------------------------------------------------------
@@ -113,7 +134,8 @@
 
   function formatDistance(meters) {
     if (meters < 1000) return Math.round(meters) + " m";
-    return (meters / 1000).toFixed(2) + " km";
+    if (meters < 100000) return (meters / 1000).toFixed(1) + " km";
+    return Math.round(meters / 1000) + " km";
   }
 
   function compassDirection(lng1, lat1, lng2, lat2) {
@@ -125,14 +147,6 @@
     var deg = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
     var dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     return dirs[Math.round(deg / 45) % 8];
-  }
-
-  function hexToRgba(hex, alpha) {
-    var h = String(hex || "#6cc0df").replace("#", "");
-    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-    var num = parseInt(h, 16);
-    if (isNaN(num)) return "rgba(108, 192, 223, " + alpha + ")";
-    return "rgba(" + ((num >> 16) & 255) + ", " + ((num >> 8) & 255) + ", " + (num & 255) + ", " + alpha + ")";
   }
 
   /* ------------------------------------------------------------------------
@@ -172,7 +186,6 @@
         bldgMid: "rgba(226, 218, 244, 0.88)",
         bldgHigh: "rgba(247, 211, 223, 0.90)",
         bldgTower: "rgba(202, 228, 248, 0.92)",
-        // Solid architectural plaster maquette tones for 2.5D sculptural mode
         extrudeBase: "#faf8f3",
         extrudeMid: "#e7e1f2",
         extrudeHigh: "#f1d5df",
@@ -215,7 +228,6 @@
       bldgMid: "rgba(49, 41, 72, 0.88)",
       bldgHigh: "rgba(74, 42, 56, 0.90)",
       bldgTower: "rgba(35, 62, 86, 0.92)",
-      // Solid sculpted obsidian architectural tones for 2.5D nocturnal maquette
       extrudeBase: "#2b3344",
       extrudeMid: "#404d6c",
       extrudeHigh: "#684d64",
@@ -251,7 +263,6 @@
     ];
   }
 
-  // OpenFreeMap tags unknown buildings with 5m; give them sculptural varied heights (12m..41m)
   function buildResolvedHeightRawExpr() {
     var known = ["to-number", ["coalesce", ["get", "render_height"], ["get", "height"], 0], 0];
     var idNum = ["abs", ["to-number", ["id"], 7]];
@@ -317,62 +328,13 @@
 
     var layers = [
       { id: "background", type: "background", paint: { "background-color": p.bg } },
-      {
-        id: "landcover",
-        type: "fill",
-        source: "openmaptiles",
-        "source-layer": "landcover",
-        paint: { "fill-color": p.landcover, "fill-opacity": 0.45 }
-      },
-      {
-        id: "landcover-wood",
-        type: "fill",
-        source: "openmaptiles",
-        "source-layer": "landcover",
-        filter: ["==", ["get", "class"], "wood"],
-        paint: { "fill-color": p.wood, "fill-opacity": 0.65 }
-      },
-      {
-        id: "landcover-grass",
-        type: "fill",
-        source: "openmaptiles",
-        "source-layer": "landcover",
-        filter: ["in", ["get", "class"], ["literal", ["grass", "wetland", "farmland"]]],
-        paint: { "fill-color": p.grass, "fill-opacity": 0.55 }
-      },
-      {
-        id: "landuse-macaron",
-        type: "fill",
-        source: "openmaptiles",
-        "source-layer": "landuse",
-        paint: {
-          "fill-color": buildLanduseColorExpr(p),
-          "fill-opacity": state.theme === "light" ? 0.46 : 0.52
-        }
-      },
-      {
-        id: "park",
-        type: "fill",
-        source: "openmaptiles",
-        "source-layer": "park",
-        paint: { "fill-color": p.park, "fill-opacity": 0.72 }
-      },
-      {
-        id: "park-outline",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "park",
-        minzoom: 12,
-        paint: { "line-color": p.parkLine, "line-width": 0.85, "line-opacity": 0.7 }
-      },
-      {
-        id: "aeroway-lines",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "aeroway",
-        minzoom: 11,
-        paint: { "line-color": p.aeroway, "line-width": 2.2 }
-      },
+      { id: "landcover", type: "fill", source: "openmaptiles", "source-layer": "landcover", paint: { "fill-color": p.landcover, "fill-opacity": 0.45 } },
+      { id: "landcover-wood", type: "fill", source: "openmaptiles", "source-layer": "landcover", filter: ["==", ["get", "class"], "wood"], paint: { "fill-color": p.wood, "fill-opacity": 0.65 } },
+      { id: "landcover-grass", type: "fill", source: "openmaptiles", "source-layer": "landcover", filter: ["in", ["get", "class"], ["literal", ["grass", "wetland", "farmland"]]], paint: { "fill-color": p.grass, "fill-opacity": 0.55 } },
+      { id: "landuse-macaron", type: "fill", source: "openmaptiles", "source-layer": "landuse", paint: { "fill-color": buildLanduseColorExpr(p), "fill-opacity": state.theme === "light" ? 0.46 : 0.52 } },
+      { id: "park", type: "fill", source: "openmaptiles", "source-layer": "park", paint: { "fill-color": p.park, "fill-opacity": 0.72 } },
+      { id: "park-outline", type: "line", source: "openmaptiles", "source-layer": "park", minzoom: 12, paint: { "line-color": p.parkLine, "line-width": 0.85, "line-opacity": 0.7 } },
+      { id: "aeroway-lines", type: "line", source: "openmaptiles", "source-layer": "aeroway", minzoom: 11, paint: { "line-color": p.aeroway, "line-width": 2.2 } },
       {
         id: "hillshade-relief",
         type: "hillshade",
@@ -384,50 +346,15 @@
           "hillshade-exaggeration": state.theme === "dark" ? 0.34 : 0.18
         }
       },
-      {
-        id: "water",
-        type: "fill",
-        source: "openmaptiles",
-        "source-layer": "water",
-        paint: { "fill-color": p.water }
-      },
-      {
-        id: "water-outline",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "water",
-        paint: { "line-color": p.waterLine, "line-width": 1.1 }
-      },
-      {
-        id: "waterway",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "waterway",
-        paint: {
-          "line-color": p.waterLine,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.7, 15, 1.6]
-        }
-      }
+      { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": p.water } },
+      { id: "water-outline", type: "line", source: "openmaptiles", "source-layer": "water", paint: { "line-color": p.waterLine, "line-width": 1.1 } },
+      { id: "waterway", type: "line", source: "openmaptiles", "source-layer": "waterway", paint: { "line-color": p.waterLine, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.7, 15, 1.6] } }
     ];
 
     if (contoursAvailable && demSource) {
       layers.push(
-        {
-          id: "contours-minor",
-          type: "line",
-          source: "contours",
-          "source-layer": "contours",
-          filter: ["==", ["get", "level"], 0],
-          paint: { "line-color": p.contourMinor, "line-width": 0.65 }
-        },
-        {
-          id: "contours-major",
-          type: "line",
-          source: "contours",
-          "source-layer": "contours",
-          filter: ["==", ["get", "level"], 1],
-          paint: { "line-color": p.contourMajor, "line-width": 1.1 }
-        },
+        { id: "contours-minor", type: "line", source: "contours", "source-layer": "contours", filter: ["==", ["get", "level"], 0], paint: { "line-color": p.contourMinor, "line-width": 0.65 } },
+        { id: "contours-major", type: "line", source: "contours", "source-layer": "contours", filter: ["==", ["get", "level"], 1], paint: { "line-color": p.contourMajor, "line-width": 1.1 } },
         {
           id: "contours-label",
           type: "symbol",
@@ -435,149 +362,23 @@
           "source-layer": "contours",
           minzoom: 13,
           filter: ["==", ["get", "level"], 1],
-          layout: {
-            "symbol-placement": "line",
-            "text-field": ["concat", ["to-string", ["get", "ele"]], "m"],
-            "text-font": ["Noto Sans Regular"],
-            "text-size": 9,
-            "symbol-spacing": 340
-          },
-          paint: {
-            "text-color": p.contourLabel,
-            "text-halo-color": p.bg,
-            "text-halo-width": 1.2
-          }
+          layout: { "symbol-placement": "line", "text-field": ["concat", ["to-string", ["get", "ele"]], "m"], "text-font": ["Noto Sans Regular"], "text-size": 9, "symbol-spacing": 340 },
+          paint: { "text-color": p.contourLabel, "text-halo-color": p.bg, "text-halo-width": 1.2 }
         }
       );
     }
 
     layers.push(
-      {
-        id: "roads-minor",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "transportation",
-        filter: ["in", ["get", "class"], ["literal", ["minor", "service", "path", "track", "pedestrian"]]],
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": p.roadMinor,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.5, 16, 1.5]
-        }
-      },
-      {
-        id: "roads-secondary",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "transportation",
-        filter: ["in", ["get", "class"], ["literal", ["secondary", "tertiary"]]],
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": p.roadSecondary,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 16, 2.5]
-        }
-      },
-      {
-        id: "roads-primary-casing",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "transportation",
-        minzoom: 13,
-        filter: ["in", ["get", "class"], ["literal", ["primary", "trunk"]]],
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": p.roadPrimaryCasing,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 13, 3.2, 16, 6.4]
-        }
-      },
-      {
-        id: "roads-primary",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "transportation",
-        filter: ["in", ["get", "class"], ["literal", ["primary", "trunk"]]],
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": p.roadPrimary,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.0, 16, 3.4]
-        }
-      },
-      {
-        id: "roads-motorway",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "transportation",
-        filter: ["==", ["get", "class"], "motorway"],
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": p.roadMotorway,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.1, 16, 4.2]
-        }
-      },
-      {
-        id: "transit-rail-base",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "transportation",
-        minzoom: 10.5,
-        filter: ["in", ["get", "class"], ["literal", ["rail", "transit"]]],
-        paint: {
-          "line-color": p.railBase,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 16, 2.5],
-          "line-opacity": 0.78
-        }
-      },
-      {
-        id: "transit-rail-ticks",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "transportation",
-        minzoom: 11.5,
-        filter: ["in", ["get", "class"], ["literal", ["rail", "transit"]]],
-        paint: {
-          "line-color": p.railTick,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.7, 16, 1.4],
-          "line-dasharray": [3, 3]
-        }
-      },
-      // 2D architectural drop shadow (automatically hidden in 2.5D to prevent z-fighting)
-      {
-        id: "building-shadow",
-        type: "fill",
-        source: "openmaptiles",
-        "source-layer": "building",
-        minzoom: 13,
-        layout: { visibility: state.is3D ? "none" : "visible" },
-        paint: {
-          "fill-color": p.bldgShadow,
-          "fill-translate": [2.8, 2.8]
-        }
-      },
-      {
-        id: "building-footprint",
-        type: "fill",
-        source: "openmaptiles",
-        "source-layer": "building",
-        minzoom: 12.5,
-        paint: {
-          "fill-color": buildBuildingColorExpr(p),
-          "fill-opacity": state.is3D ? 0.32 : 1
-        }
-      },
-      // Crisp 2D outline linework (automatically hidden in 2.5D for clean maquette base)
-      {
-        id: "building-outline-line",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "building",
-        minzoom: 13,
-        layout: { visibility: state.is3D ? "none" : "visible" },
-        paint: {
-          "line-color": p.buildingStroke,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.55, 16, 1.05],
-          "line-opacity": 0.92
-        }
-      },
-      // Solid opaque architectural maquette 2.5D volume layer
+      { id: "roads-minor", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ["minor", "service", "path", "track", "pedestrian"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": p.roadMinor, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.5, 16, 1.5] } },
+      { id: "roads-secondary", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ["secondary", "tertiary"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": p.roadSecondary, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 16, 2.5] } },
+      { id: "roads-primary-casing", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 13, filter: ["in", ["get", "class"], ["literal", ["primary", "trunk"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": p.roadPrimaryCasing, "line-width": ["interpolate", ["linear"], ["zoom"], 13, 3.2, 16, 6.4] } },
+      { id: "roads-primary", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ["primary", "trunk"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": p.roadPrimary, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.0, 16, 3.4] } },
+      { id: "roads-motorway", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["==", ["get", "class"], "motorway"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": p.roadMotorway, "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.1, 16, 4.2] } },
+      { id: "transit-rail-base", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 10.5, filter: ["in", ["get", "class"], ["literal", ["rail", "transit"]]], paint: { "line-color": p.railBase, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 16, 2.5], "line-opacity": 0.78 } },
+      { id: "transit-rail-ticks", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 11.5, filter: ["in", ["get", "class"], ["literal", ["rail", "transit"]]], paint: { "line-color": p.railTick, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.7, 16, 1.4], "line-dasharray": [3, 3] } },
+      { id: "building-shadow", type: "fill", source: "openmaptiles", "source-layer": "building", minzoom: 13, layout: { visibility: state.is3D ? "none" : "visible" }, paint: { "fill-color": p.bldgShadow, "fill-translate": [2.8, 2.8] } },
+      { id: "building-footprint", type: "fill", source: "openmaptiles", "source-layer": "building", minzoom: 12.5, paint: { "fill-color": buildBuildingColorExpr(p), "fill-opacity": state.is3D ? 0.32 : 1 } },
+      { id: "building-outline-line", type: "line", source: "openmaptiles", "source-layer": "building", minzoom: 13, layout: { visibility: state.is3D ? "none" : "visible" }, paint: { "line-color": p.buildingStroke, "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.55, 16, 1.05], "line-opacity": 0.92 } },
       {
         id: "building-3d",
         type: "fill-extrusion",
@@ -593,69 +394,10 @@
           "fill-extrusion-vertical-gradient": true
         }
       },
-      {
-        id: "water-labels",
-        type: "symbol",
-        source: "openmaptiles",
-        "source-layer": "water_name",
-        minzoom: 11,
-        layout: {
-          "text-field": ["coalesce", ["get", "name:zh"], ["get", "name:zh-Hans"], ["get", "name:latin"], ["get", "name"]],
-          "text-font": ["Noto Sans Regular"],
-          "text-size": 10.5
-        },
-        paint: {
-          "text-color": p.waterLine,
-          "text-halo-color": p.labelHalo,
-          "text-halo-width": 1.6,
-          "text-opacity": 0.82
-        }
-      },
-      {
-        id: "road-labels",
-        type: "symbol",
-        source: "openmaptiles",
-        "source-layer": "transportation_name",
-        minzoom: 14.2,
-        layout: {
-          "symbol-placement": "line",
-          "text-field": ["coalesce", ["get", "name:zh"], ["get", "name:zh-Hans"], ["get", "name:latin"], ["get", "name"]],
-          "text-font": ["Noto Sans Regular"],
-          "text-size": 10
-        },
-        paint: {
-          "text-color": p.labelText,
-          "text-halo-color": p.labelHalo,
-          "text-halo-width": 1.6,
-          "text-opacity": 0.62
-        }
-      },
-      {
-        id: "place-labels",
-        type: "symbol",
-        source: "openmaptiles",
-        "source-layer": "place",
-        minzoom: 8,
-        layout: {
-          "text-field": ["coalesce", ["get", "name:zh"], ["get", "name:zh-Hans"], ["get", "name:latin"], ["get", "name"]],
-          "text-font": ["Noto Sans Regular"],
-          "text-size": ["interpolate", ["linear"], ["zoom"], 9, 10, 14, 12.5]
-        },
-        paint: {
-          "text-color": p.labelText,
-          "text-halo-color": p.labelHalo,
-          "text-halo-width": 1.8,
-          "text-opacity": 0.74
-        }
-      },
-      {
-        id: "poi-query-layer",
-        type: "circle",
-        source: "openmaptiles",
-        "source-layer": "poi",
-        minzoom: 12,
-        paint: { "circle-radius": 2, "circle-opacity": 0 }
-      }
+      { id: "water-labels", type: "symbol", source: "openmaptiles", "source-layer": "water_name", minzoom: 11, layout: { "text-field": ["coalesce", ["get", "name:zh"], ["get", "name:zh-Hans"], ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": 10.5 }, paint: { "text-color": p.waterLine, "text-halo-color": p.labelHalo, "text-halo-width": 1.6, "text-opacity": 0.82 } },
+      { id: "road-labels", type: "symbol", source: "openmaptiles", "source-layer": "transportation_name", minzoom: 14.2, layout: { "symbol-placement": "line", "text-field": ["coalesce", ["get", "name:zh"], ["get", "name:zh-Hans"], ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": 10 }, paint: { "text-color": p.labelText, "text-halo-color": p.labelHalo, "text-halo-width": 1.6, "text-opacity": 0.62 } },
+      { id: "place-labels", type: "symbol", source: "openmaptiles", "source-layer": "place", minzoom: 8, layout: { "text-field": ["coalesce", ["get", "name:zh"], ["get", "name:zh-Hans"], ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 9, 10, 14, 12.5] }, paint: { "text-color": p.labelText, "text-halo-color": p.labelHalo, "text-halo-width": 1.8, "text-opacity": 0.74 } },
+      { id: "poi-query-layer", type: "circle", source: "openmaptiles", "source-layer": "poi", minzoom: 12, paint: { "circle-radius": 2, "circle-opacity": 0 } }
     );
 
     return {
@@ -667,19 +409,129 @@
   }
 
   /* ------------------------------------------------------------------------
-     Regional Cultural Palette, Heritage Card & Real-Time Solar Lighting
+     Silky 3D Parallax Photo Lightbox (FLIP Open/Close + Blurred Edge + Mouse Tilt)
      ------------------------------------------------------------------------ */
-  function applyRegionalAccentCSS() {
-    var reg = state.activeRegion;
-    if (!reg) return;
-    var isDark = state.theme === "dark";
-    var accent = isDark ? (reg.accentDark || "#6cc0df") : (reg.accentLight || "#2c7fa0");
-    var accent2 = isDark ? (reg.accentDark2 || "#8ce0c5") : (reg.accentLight2 || "#3b8f79");
-    document.documentElement.style.setProperty("--region-accent", accent);
-    document.documentElement.style.setProperty("--region-accent-2", accent2);
-    document.documentElement.style.setProperty("--region-glow", hexToRgba(accent, isDark ? 0.42 : 0.28));
+  function startLightboxTiltLoop() {
+    cancelAnimationFrame(lightbox.rafId);
+    function tick() {
+      if (!lightbox.open) return;
+      lightbox.curRX += (lightbox.targetRX - lightbox.curRX) * 0.095;
+      lightbox.curRY += (lightbox.targetRY - lightbox.curRY) * 0.095;
+      if (els.lightboxCard) {
+        els.lightboxCard.style.transform =
+          "rotateX(" + lightbox.curRX.toFixed(2) + "deg) rotateY(" + lightbox.curRY.toFixed(2) + "deg)";
+      }
+      if (els.lightboxGlare) {
+        els.lightboxGlare.style.background =
+          "radial-gradient(circle at " + lightbox.glareX.toFixed(1) + "% " + lightbox.glareY.toFixed(1) + "%, rgba(255,255,255,0.22), transparent 56%)";
+      }
+      lightbox.rafId = requestAnimationFrame(tick);
+    }
+    lightbox.rafId = requestAnimationFrame(tick);
   }
 
+  function openPhotoLightbox(photo, triggerEl) {
+    if (!photo || !els.photoLightbox || !els.lightboxCard) return;
+    lightbox.lastTriggerEl = triggerEl || null;
+    lightbox.open = true;
+    lightbox.curRX = 0;
+    lightbox.curRY = 0;
+    lightbox.targetRX = 0;
+    lightbox.targetRY = 0;
+
+    // Show thumb instantly while upgrading smoothly to high-res photo
+    if (els.lightboxImg) {
+      els.lightboxImg.alt = photo.name || "当地实拍";
+      els.lightboxImg.src = photo.thumbUrl || photo.largeUrl;
+      if (photo.largeUrl && photo.largeUrl !== photo.thumbUrl) {
+        var hi = new Image();
+        hi.onload = function () {
+          if (lightbox.open && els.lightboxImg) els.lightboxImg.src = photo.largeUrl;
+        };
+        hi.src = photo.largeUrl;
+      }
+    }
+    if (els.lightboxHalo) {
+      els.lightboxHalo.style.backgroundImage = 'url("' + (photo.thumbUrl || photo.largeUrl) + '")';
+    }
+    if (els.lightboxTitle) els.lightboxTitle.textContent = photo.name || "当地实拍";
+    if (els.lightboxSub) {
+      var parts = [];
+      if (photo.latin && photo.latin !== photo.name) parts.push(photo.latin);
+      if (photo.observedOn) parts.push(photo.observedOn);
+      els.lightboxSub.textContent = parts.join("  ");
+    }
+    if (els.lightboxSource) {
+      els.lightboxSource.href = photo.sourceUrl || "https://www.inaturalist.org/";
+      els.lightboxSource.textContent = "来源 " + (photo.sourceLabel || "iNaturalist") + " ↗";
+    }
+
+    els.photoLightbox.hidden = false;
+    els.photoLightbox.classList.remove("is-open");
+
+    // Compute FLIP start offset from thumbnail rect for silky organic expansion
+    var dx = 0;
+    var dy = 24;
+    var startScale = 0.22;
+    if (triggerEl && typeof triggerEl.getBoundingClientRect === "function") {
+      var rect = triggerEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        dx = rect.left + rect.width / 2 - window.innerWidth / 2;
+        dy = rect.top + rect.height / 2 - window.innerHeight / 2;
+        startScale = 0.16;
+      }
+    }
+
+    els.lightboxCard.style.transition = "none";
+    els.lightboxCard.style.opacity = "0";
+    els.lightboxCard.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(" + startScale + ")";
+
+    // Trigger reflow then animate smoothly to center
+    void els.lightboxCard.offsetWidth;
+    els.photoLightbox.classList.add("is-open");
+    els.lightboxCard.style.transition = "transform 0.46s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.32s ease";
+    els.lightboxCard.style.opacity = "1";
+    els.lightboxCard.style.transform = "translate3d(0,0,0) scale(1)";
+
+    setTimeout(function () {
+      if (!lightbox.open) return;
+      els.lightboxCard.style.transition = "opacity 0.28s ease";
+      startLightboxTiltLoop();
+    }, 470);
+  }
+
+  function closePhotoLightbox() {
+    if (!lightbox.open || !els.photoLightbox || !els.lightboxCard) return;
+    lightbox.open = false;
+    cancelAnimationFrame(lightbox.rafId);
+
+    var dx = 0;
+    var dy = 18;
+    var endScale = 0.84;
+    if (lightbox.lastTriggerEl && document.body.contains(lightbox.lastTriggerEl)) {
+      var rect = lightbox.lastTriggerEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        dx = rect.left + rect.width / 2 - window.innerWidth / 2;
+        dy = rect.top + rect.height / 2 - window.innerHeight / 2;
+        endScale = 0.2;
+      }
+    }
+
+    els.lightboxCard.style.transition = "transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.26s ease";
+    els.lightboxCard.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(" + endScale + ")";
+    els.lightboxCard.style.opacity = "0";
+    els.photoLightbox.classList.remove("is-open");
+
+    setTimeout(function () {
+      if (!lightbox.open && els.photoLightbox) {
+        els.photoLightbox.hidden = true;
+      }
+    }, 330);
+  }
+
+  /* ------------------------------------------------------------------------
+     Regional Culture, Real-Time Solar Lighting & Biosphere Sync
+     ------------------------------------------------------------------------ */
   function applySolarLighting() {
     if (!state.solarInfo) return;
     var isDark = state.theme === "dark";
@@ -696,46 +548,6 @@
     } catch (_) {}
   }
 
-  function renderHeritageCard() {
-    var reg = state.activeRegion;
-    if (!reg) return;
-    if (els.regionCultureTag) els.regionCultureTag.textContent = reg.regionTag || reg.name;
-    if (els.heritageCardTag) els.heritageCardTag.textContent = reg.regionTag || reg.name;
-    if (els.paletteNameText) els.paletteNameText.textContent = reg.paletteName || "测绘青 / 银灰";
-    if (els.heritageEpithet) els.heritageEpithet.textContent = reg.epithet || "";
-
-    if (els.heritageChips) {
-      var list = Array.isArray(reg.landmarks) ? reg.landmarks.slice(0, 6) : [];
-      if (!list.length) {
-        els.heritageChips.innerHTML = "";
-        els.heritageChips.hidden = true;
-      } else {
-        els.heritageChips.hidden = false;
-        els.heritageChips.innerHTML = list
-          .map(function (lm, idx) {
-            return '<button class="heritage-chip" type="button" data-lm-idx="' + idx + '">' + lm.name + "</button>";
-          })
-          .join("");
-        els.heritageChips.querySelectorAll("[data-lm-idx]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var lm = list[Number(btn.getAttribute("data-lm-idx"))];
-            if (!lm || !map) return;
-            closeAllPopovers();
-            map.flyTo({
-              center: [lm.lng, lm.lat],
-              zoom: Math.max(map.getZoom(), 15.8),
-              pitch: state.is3D ? 52 : 0,
-              duration: 950,
-              essential: true
-            });
-            window.TopoSound.onPoiLock("landmark");
-            if (lm.story) showToast(lm.name + " / " + lm.story, 3400);
-          });
-        });
-      }
-    }
-  }
-
   function syncCultureAndSolar(lat, lng, placeInfo) {
     if (!window.TopoCulture) return;
     state.activeRegion = window.TopoCulture.resolveRegion(lat, lng, placeInfo);
@@ -748,39 +560,11 @@
       weatherCanvasCtrl.setSolarPhase(state.solarInfo.phase);
     }
 
-    applyRegionalAccentCSS();
-    renderHeritageCard();
-    renderSameLatitudeTwins(lat, lng);
     applySolarLighting();
     if (state.is3D) syncTerrainForState();
-  }
-
-  function renderSameLatitudeTwins(lat, lng) {
-    if (!els.sameLatChips || !window.TopoBiosphere) return;
-    var twins = window.TopoBiosphere.getSameLatitudeTwins(lat, lng);
-    els.sameLatChips.innerHTML = twins
-      .map(function (c, i) {
-        return '<button class="portal-twin-chip" type="button" data-twin-idx="' + i + '" title="同纬度直飞对比当地天气与昼夜">' + c.name + "</button>";
-      })
-      .join("");
-    els.sameLatChips.querySelectorAll("[data-twin-idx]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var c = twins[Number(btn.getAttribute("data-twin-idx"))];
-        if (!c || !map) return;
-        closeAllPopovers();
-        state.activePresetId = "twin";
-        state.anchorName = c.name;
-        if (els.placeName) els.placeName.textContent = c.name;
-        updatePresetActiveUI();
-        syncCultureAndSolar(c.lat, c.lng, { city: c.name, label: c.name });
-        syncWeatherForCoords(c.lat, c.lng, true);
-        syncBiosphereForCoords(c.lat, c.lng, true);
-        reverseGeocode(c.lng, c.lat, c.name, true);
-        map.flyTo({ center: [c.lng, c.lat], zoom: 14.8, pitch: state.is3D ? 52 : 0, duration: 1500, essential: true });
-        window.TopoSound.radarPing();
-        showToast("同纬度漫游至「" + c.name + "」", 2400);
-      });
-    });
+    if (state.nearbyOpen && !state.selectedPlace) {
+      renderNearbySheet();
+    }
   }
 
   function syncBiosphereForCoords(lat, lng, force) {
@@ -788,18 +572,15 @@
     if (
       !force &&
       state.lastBiosphereCoords &&
-      haversineMeters(state.lastBiosphereCoords.lng, state.lastBiosphereCoords.lat, lng, lat) < 18000
+      haversineMeters(state.lastBiosphereCoords.lng, state.lastBiosphereCoords.lat, lng, lat) < 15000
     ) {
       return;
     }
     state.lastBiosphereCoords = { lng: lng, lat: lat };
 
-    window.TopoBiosphere.fetchLocalBirds(lat, lng).then(function () {
-      if (state.audioMode === "birds") refreshAudioBarUI();
-    });
-
     window.TopoBiosphere.fetchLocalNaturePhoto(lat, lng).then(function (photos) {
       state.naturePhotos = photos || [];
+      inspectCenterCrosshair();
     });
 
     window.TopoBiosphere.fetchAirQuality(lat, lng).then(function (info) {
@@ -819,7 +600,6 @@
   function syncScaleDrivenLayers() {
     if (!map) return;
     var z = map.getZoom();
-    // Scale-gated global earthquakes: ONLY bloom when zoomed out to continental/country scale (z <= 7.5)
     if (z <= 7.5 && state.quakes.length) {
       if (!quakeMarkers.length) {
         state.quakes.forEach(function (q) {
@@ -831,7 +611,7 @@
           btn.innerHTML = '<span class="quake-pulse-core"></span>';
           btn.addEventListener("click", function (e) {
             e.stopPropagation();
-            showToast("地震脉动 M " + q.mag + " / 震深 " + q.depthKm + "km / " + q.timeAgo, 3400);
+            showToast("地震脉动 M " + q.mag + " / 震深 " + q.depthKm + "km / " + q.timeAgo, 3200);
           });
           var mk = new maplibregl.Marker({ element: btn, anchor: "center" })
             .setLngLat([q.lng, q.lat])
@@ -856,7 +636,7 @@
       btn.addEventListener("click", function (e) {
         e.stopPropagation();
         var latest = window.TopoBiosphere && window.TopoBiosphere.getCachedISS ? window.TopoBiosphere.getCachedISS() : iss;
-        showToast("ISS 国际空间站 / 高度 " + latest.altitudeKm + " km / " + latest.velocityKmh + " km/h", 3400);
+        showToast("ISS 国际空间站 / 高度 " + latest.altitudeKm + " km / " + latest.velocityKmh + " km/h", 3200);
       });
       issMarker = new maplibregl.Marker({ element: btn, anchor: "center" })
         .setLngLat([iss.lng, iss.lat])
@@ -883,7 +663,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Weather Integration (Live Sync + Manual Override)
+     Weather Integration
      ------------------------------------------------------------------------ */
   function getEffectiveWeatherMode() {
     return state.weatherOverride === "live" ? state.liveWeather.mode : state.weatherOverride;
@@ -900,14 +680,10 @@
     if (els.weatherLabel) els.weatherLabel.textContent = labelText;
     if (els.weatherMeta) {
       var aqiPart = state.aqiInfo && typeof state.aqiInfo.aqi === "number" ? "  AQI " + state.aqiInfo.aqi : "";
-      els.weatherMeta.textContent =
-        "风 " + state.liveWeather.windSpeed + " km/h  湿度 " + state.liveWeather.humidity + "%" + aqiPart;
-    }
-    if (els.weatherSourceTag) {
-      els.weatherSourceTag.textContent = isLive ? state.liveWeather.source : "预览 " + labelText;
+      els.weatherMeta.textContent = "风 " + state.liveWeather.windSpeed + " km/h  湿 " + state.liveWeather.humidity + "%" + aqiPart;
     }
 
-    document.querySelectorAll(".weather-mode-btn").forEach(function (btn) {
+    document.querySelectorAll(".weather-seg").forEach(function (btn) {
       btn.classList.toggle("is-active", btn.getAttribute("data-weather") === state.weatherOverride);
     });
 
@@ -917,7 +693,6 @@
         windSpeed: state.liveWeather.windSpeed
       });
     }
-    window.TopoSound.setWeather(mode);
   }
 
   function syncWeatherForCoords(lat, lng, force) {
@@ -945,12 +720,8 @@
     var z = map.getZoom();
     var bearing = map.getBearing();
 
-    if (els.coordReadout) {
-      els.coordReadout.textContent = formatCoords(c.lng, c.lat);
-    }
-    if (els.compassNeedle) {
-      els.compassNeedle.style.transform = "rotate(" + (-bearing).toFixed(1) + "deg)";
-    }
+    if (els.coordReadout) els.coordReadout.textContent = formatCoords(c.lng, c.lat);
+    if (els.compassNeedle) els.compassNeedle.style.transform = "rotate(" + (-bearing).toFixed(1) + "deg)";
 
     var metersPerPx = (156543.03392 * Math.cos((c.lat * Math.PI) / 180)) / Math.pow(2, z);
     var targetPx = 58;
@@ -965,21 +736,16 @@
     }
     var widthPx = Math.max(26, Math.min(88, chosen / metersPerPx));
     if (els.scaleLine) els.scaleLine.style.width = widthPx.toFixed(0) + "px";
-    if (els.scaleReadout) {
-      els.scaleReadout.textContent = chosen >= 1000 ? chosen / 1000 + " km" : chosen + " m";
-    }
+    if (els.scaleReadout) els.scaleReadout.textContent = chosen >= 1000 ? chosen / 1000 + " km" : chosen + " m";
   }
 
   /* ------------------------------------------------------------------------
-     Ambient Spatial & Heritage Beacon Dots
+     Global 2-Level Regional Landmarks & Culture Explorer ("周边")
      ------------------------------------------------------------------------ */
   function isCleanPoiName(name) {
     if (!name) return false;
     var low = name.toLowerCase();
-    var noisyEn = [
-      "prison", "jail", "detention", "procuratorate", "congress", "committee",
-      "bureau", "ministry", "administration", "tribunal", "police", "court"
-    ];
+    var noisyEn = ["prison", "jail", "detention", "procuratorate", "congress", "committee", "bureau", "ministry", "administration", "tribunal", "police", "court"];
     for (var i = 0; i < noisyEn.length; i++) {
       if (low.indexOf(noisyEn[i]) !== -1) return false;
     }
@@ -991,34 +757,35 @@
   }
 
   function querySpatialDots(centerLng, centerLat) {
-    var heritageOut = [];
+    var curatedOut = [];
     var osmOut = [];
     var seen = {};
 
-    // 1. Always inject curated regional heritage landmarks when within 25km of the active region
+    // 1. Always populate with the current country/province's curated iconic architecture & culture
     var reg = state.activeRegion;
-    if (reg && Array.isArray(reg.landmarks) && reg.landmarks.length) {
-      var viewCenter = map ? map.getCenter() : { lng: centerLng, lat: centerLat };
-      if (haversineMeters(viewCenter.lng, viewCenter.lat, reg.lng, reg.lat) < 28000) {
-        reg.landmarks.forEach(function (lm) {
-          if (seen[lm.name]) return;
-          seen[lm.name] = true;
-          heritageOut.push({
-            key: lm.name + "@" + lm.lng.toFixed(4),
-            name: lm.name,
-            cat: lm.cat || "heritage",
-            catLabel: lm.catLabel || "地方风物",
-            story: lm.story || "",
-            lng: lm.lng,
-            lat: lm.lat,
-            dist: haversineMeters(centerLng, centerLat, lm.lng, lm.lat),
-            dir: compassDirection(centerLng, centerLat, lm.lng, lm.lat)
-          });
+    if (reg && Array.isArray(reg.places)) {
+      reg.places.forEach(function (pl) {
+        if (seen[pl.name]) return;
+        seen[pl.name] = true;
+        curatedOut.push({
+          key: pl.name + "@" + pl.lng.toFixed(4),
+          name: pl.name,
+          cat: pl.cat || "landmark",
+          catLabel: pl.catLabel || "知名地标",
+          city: pl.city || reg.title || "",
+          summary: pl.summary || "",
+          detail: pl.detail || pl.summary || "",
+          subspots: pl.subspots || [],
+          isCurated: true,
+          lng: pl.lng,
+          lat: pl.lat,
+          dist: haversineMeters(centerLng, centerLat, pl.lng, pl.lat),
+          dir: compassDirection(centerLng, centerLat, pl.lng, pl.lat)
         });
-      }
+      });
     }
 
-    // 2. Supplement with clean rendered OSM POIs
+    // 2. Supplement with clean rendered OSM POIs in current viewport
     if (map && map.getLayer("poi-query-layer")) {
       var feats = map.queryRenderedFeatures({ layers: ["poi-query-layer"] }) || [];
       feats.forEach(function (f) {
@@ -1036,10 +803,10 @@
           catLabel = "交通节点";
         } else if (cls.indexOf("park") !== -1 || cls.indexOf("garden") !== -1 || cls.indexOf("pitch") !== -1) {
           cat = "park";
-          catLabel = "公园绿地";
+          catLabel = "公园自然";
         } else if (cls.indexOf("cafe") !== -1 || cls.indexOf("library") !== -1 || cls.indexOf("museum") !== -1 || cls.indexOf("school") !== -1 || cls.indexOf("art") !== -1) {
           cat = "culture";
-          catLabel = "咖啡人文";
+          catLabel = "人文空间";
         }
 
         seen[name] = true;
@@ -1048,7 +815,11 @@
           name: name,
           cat: cat,
           catLabel: catLabel,
-          story: "",
+          city: (state.currentAdmin && state.currentAdmin.city) || "",
+          summary: catLabel + " / 当前视区周边",
+          detail: "位于当前视区附近的「" + name + "」，属于" + catLabel + "节点。点击下方视角可近距离查看建筑轮廓与周边街网。",
+          subspots: [],
+          isCurated: false,
           lng: coords[0],
           lat: coords[1],
           dist: haversineMeters(centerLng, centerLat, coords[0], coords[1]),
@@ -1057,9 +828,9 @@
       });
     }
 
-    heritageOut.sort(function (a, b) { return a.dist - b.dist; });
+    curatedOut.sort(function (a, b) { return a.dist - b.dist; });
     osmOut.sort(function (a, b) { return a.dist - b.dist; });
-    return heritageOut.concat(osmOut).slice(0, 16);
+    return curatedOut.concat(osmOut).slice(0, 18);
   }
 
   function clearDotMarkers() {
@@ -1071,18 +842,17 @@
     if (!map) return;
     var c = map.getCenter();
     var ref = state.userLocation || c;
-    state.spatialDots = querySpatialDots(ref.lng, ref.lat);
+    state.spatialDots = querySpatialDots(c.lng, c.lat);
 
+    // Only draw dot markers on map for spots within 35km of current center so global zoom stays spotless
     clearDotMarkers();
     state.spatialDots.forEach(function (item) {
+      if (haversineMeters(c.lng, c.lat, item.lng, item.lat) > 35000) return;
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className =
-        "spatial-dot" +
-        (item.cat === "heritage" ? " is-heritage" : "") +
-        (item.key === state.lockedDotKey ? " is-targeted" : "");
+      btn.className = "spatial-dot" + (item.key === state.lockedDotKey ? " is-targeted" : "");
       btn.setAttribute("data-cat", item.cat);
-      btn.title = item.story ? item.name + " / " + item.story : item.name;
+      btn.title = item.name;
       btn.setAttribute("aria-label", item.name);
       btn.innerHTML = '<span class="spatial-dot-core"></span>';
       btn.addEventListener("click", function (e) {
@@ -1090,13 +860,11 @@
         closeAllPopovers();
         map.flyTo({
           center: [item.lng, item.lat],
-          zoom: Math.max(map.getZoom(), 15.8),
+          zoom: Math.max(map.getZoom(), 15.6),
           pitch: state.is3D ? 52 : 0,
           duration: 850,
           essential: true
         });
-        window.TopoSound.onPoiLock(item.cat === "heritage" ? "landmark" : item.cat);
-        if (item.story) showToast(item.name + " / " + item.story, 3200);
       });
 
       var m = new maplibregl.Marker({ element: btn, anchor: "center" })
@@ -1105,34 +873,129 @@
       dotMarkers.push({ key: item.key, item: item, marker: m, el: btn });
     });
 
-    if (state.nearbyOpen) renderNearbySheet();
+    if (state.nearbyOpen && !state.selectedPlace) {
+      renderNearbySheet();
+    }
+  }
+
+  function closeNearbyDetail() {
+    state.selectedPlace = null;
+    if (els.nearbyBackBtn) els.nearbyBackBtn.hidden = true;
+    if (els.nearbyFilters) els.nearbyFilters.hidden = false;
+    if (els.nearbyList) els.nearbyList.hidden = false;
+    if (els.nearbyDetail) els.nearbyDetail.hidden = true;
+    renderNearbySheet();
+  }
+
+  function openNearbyDetail(item) {
+    if (!item || !els.nearbyDetail) return;
+    state.selectedPlace = item;
+    if (els.nearbyBackBtn) els.nearbyBackBtn.hidden = false;
+    if (els.nearbyFilters) els.nearbyFilters.hidden = true;
+    if (els.nearbyList) els.nearbyList.hidden = true;
+    els.nearbyDetail.hidden = false;
+
+    if (els.nearbyTitle) els.nearbyTitle.textContent = item.name;
+
+    var subHtml = "";
+    if (item.subspots && item.subspots.length) {
+      subHtml =
+        '<div class="detail-sub-label">细分看点</div>' +
+        '<div class="detail-subspots">' +
+          item.subspots
+            .map(function (s, idx) {
+              return (
+                '<button class="subspot-btn" type="button" data-sub-idx="' + idx + '">' +
+                  "<span>" + escapeHtml(s.name) + "</span>" +
+                  '<span style="color:var(--ink-dim);font-family:var(--font-mono);font-size:0.62rem;">飞抵 ↗</span>' +
+                "</button>"
+              );
+            })
+            .join("") +
+        "</div>";
+    }
+
+    var photoHtml = "";
+    if (state.naturePhotos.length) {
+      var p = state.naturePhotos[0];
+      photoHtml =
+        '<div class="detail-sub-label">周边实拍风物</div>' +
+        '<button class="detail-photo-card" type="button" id="detailPhotoBtn">' +
+          '<img src="' + escapeHtml(p.thumbUrl) + '" alt="' + escapeHtml(p.name) + '" />' +
+          '<span style="min-width:0;">' +
+            '<div style="font-size:0.74rem;font-weight:500;">' + escapeHtml(p.name) + "</div>" +
+            '<div style="font-size:0.62rem;color:var(--ink-muted);margin-top:2px;">点击展开 3D 大图与来源</div>' +
+          "</span>" +
+        "</button>";
+    }
+
+    els.nearbyDetail.innerHTML =
+      '<div class="detail-kicker">' +
+        "<span>" + escapeHtml(item.catLabel) + "</span>" +
+        (item.city ? "<span>/</span><span>" + escapeHtml(item.city) + "</span>" : "") +
+        "<span>/</span><span>" + escapeHtml(formatDistance(item.dist) + " " + item.dir) + "</span>" +
+      "</div>" +
+      '<div class="detail-heading">' + escapeHtml(item.name) + "</div>" +
+      '<p class="detail-body">' + escapeHtml(item.detail || item.summary) + "</p>" +
+      '<div class="detail-coords">' + escapeHtml(formatCoords(item.lng, item.lat)) + "</div>" +
+      subHtml +
+      photoHtml;
+
+    els.nearbyDetail.querySelectorAll("[data-sub-idx]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var sub = item.subspots[Number(btn.getAttribute("data-sub-idx"))];
+        if (!sub || !map) return;
+        map.flyTo({
+          center: [sub.lng, sub.lat],
+          zoom: 16.2,
+          pitch: state.is3D ? 52 : 0,
+          duration: 900,
+          essential: true
+        });
+      });
+    });
+
+    var detailPhotoBtn = $("detailPhotoBtn");
+    if (detailPhotoBtn && state.naturePhotos.length) {
+      detailPhotoBtn.addEventListener("click", function () {
+        openPhotoLightbox(state.naturePhotos[0], detailPhotoBtn);
+      });
+    }
   }
 
   function renderNearbySheet() {
     if (!els.nearbyList) return;
+    var regionTitle =
+      (state.activeRegion && state.activeRegion.title) ||
+      (state.currentAdmin && (state.currentAdmin.state || state.currentAdmin.country)) ||
+      "周边";
+    if (els.nearbyTitle && !state.selectedPlace) {
+      els.nearbyTitle.textContent = regionTitle + " / 建筑与人文";
+    }
+
     var list = state.nearbyFilter === "all"
       ? state.spatialDots
       : state.spatialDots.filter(function (d) { return d.cat === state.nearbyFilter; });
 
     if (!list.length) {
-      els.nearbyList.innerHTML = '<div style="padding:22px 12px; text-align:center; font-size:0.75rem; color:var(--ink-muted);">当前分类暂无空间信标</div>';
+      els.nearbyList.innerHTML = '<div style="padding:22px 12px; text-align:center; font-size:0.74rem; color:var(--ink-muted);">该分类暂无记录，可切换「全部」查看</div>';
       return;
     }
 
     els.nearbyList.innerHTML = list
       .map(function (item) {
         var active = item.key === state.lockedDotKey ? " is-active" : "";
-        var subLine = item.story ? item.catLabel + " / " + item.story : item.catLabel + " / " + item.dir;
+        var subLine = item.summary || (item.catLabel + (item.city ? " / " + item.city : ""));
         return (
-          '<button class="nearby-item' + active + '" type="button" data-cat="' + item.cat + '" data-dot-key="' + item.key.replace(/"/g, "&quot;") + '">' +
+          '<button class="nearby-item' + active + '" type="button" data-cat="' + item.cat + '" data-dot-key="' + escapeHtml(item.key) + '">' +
             '<span class="nearby-item-left">' +
               '<span class="nearby-dot-badge"></span>' +
               '<span style="min-width:0;">' +
-                '<div class="nearby-name">' + item.name + "</div>" +
-                '<div class="nearby-cat">' + subLine + "</div>" +
+                '<div class="nearby-name">' + escapeHtml(item.name) + "</div>" +
+                '<div class="nearby-cat">' + escapeHtml(subLine) + "</div>" +
               "</span>" +
             "</span>" +
-            '<span class="nearby-dist">' + formatDistance(item.dist) + "</span>" +
+            '<span class="nearby-dist">' + escapeHtml(formatDistance(item.dist)) + "</span>" +
           "</button>"
         );
       })
@@ -1143,21 +1006,20 @@
         var key = btn.getAttribute("data-dot-key");
         var found = state.spatialDots.find(function (d) { return d.key === key; });
         if (!found || !map) return;
+        openNearbyDetail(found);
         map.flyTo({
           center: [found.lng, found.lat],
-          zoom: Math.max(map.getZoom(), 15.8),
+          zoom: Math.max(map.getZoom(), 15.6),
           pitch: state.is3D ? 52 : 0,
-          duration: 850,
+          duration: 1050,
           essential: true
         });
-        window.TopoSound.onPoiLock(found.cat === "heritage" ? "landmark" : found.cat);
-        if (found.story) showToast(found.name + " / " + found.story, 3200);
       });
     });
   }
 
   /* ------------------------------------------------------------------------
-     Center Crosshair Selector Inspection & Spatial Sound Linkage
+     Center Crosshair Inspection & Clickable Photo Reticle
      ------------------------------------------------------------------------ */
   function setReticleStory(storyText) {
     if (!els.reticleStory) return;
@@ -1170,13 +1032,17 @@
     }
   }
 
-  function setReticleThumb(url) {
-    if (!els.reticleThumb) return;
-    if (url) {
-      if (els.reticleThumb.src !== url) els.reticleThumb.src = url;
-      els.reticleThumb.hidden = false;
+  function setReticlePhoto(photoObj) {
+    state.activeReticlePhoto = photoObj || null;
+    if (!els.reticleThumbBtn || !els.reticleThumb || !els.reticleReadout) return;
+    if (photoObj && photoObj.thumbUrl) {
+      if (els.reticleThumb.src !== photoObj.thumbUrl) els.reticleThumb.src = photoObj.thumbUrl;
+      els.reticleThumb.alt = photoObj.name || "当地实拍";
+      els.reticleThumbBtn.hidden = false;
+      els.reticleReadout.classList.add("has-photo");
     } else {
-      els.reticleThumb.hidden = true;
+      els.reticleThumbBtn.hidden = true;
+      els.reticleReadout.classList.remove("has-photo");
     }
   }
 
@@ -1190,7 +1056,6 @@
       [pt.x + 14, pt.y + 14]
     ];
 
-    // 1. Priority lock: nearest heritage or spatial beacon inside crosshair circle (~30px radius)
     var bestDot = null;
     var bestPx = 30;
     dotMarkers.forEach(function (entry) {
@@ -1203,17 +1068,12 @@
     });
 
     if (bestDot) {
-      if (state.lockedDotKey !== bestDot.key) {
-        state.lockedDotKey = bestDot.key;
-        window.TopoSound.onPoiLock(bestDot.cat === "heritage" ? "landmark" : bestDot.cat);
-        if (state.nearbyOpen) renderNearbySheet();
-      }
+      state.lockedDotKey = bestDot.key;
       dotMarkers.forEach(function (entry) {
         entry.el.classList.toggle("is-targeted", entry.key === bestDot.key);
       });
       els.centerReticle.classList.add("is-locked");
       if (els.zoneDot) els.zoneDot.setAttribute("data-zone", bestDot.cat);
-      window.TopoSound.setZone(bestDot.cat === "park" ? "park" : "building");
       if (els.reticlePrimary) els.reticlePrimary.textContent = bestDot.name;
       if (els.reticleSecondary) {
         var refLoc = state.userLocation || c;
@@ -1222,16 +1082,9 @@
           : formatCoords(bestDot.lng, bestDot.lat);
         els.reticleSecondary.textContent = bestDot.catLabel + "  " + distLabel;
       }
-      setReticleStory(bestDot.story || "");
-      var dotNature = (bestDot.cat === "park" && state.naturePhotos.length) ? state.naturePhotos[0] : null;
-      setReticleThumb(dotNature ? dotNature.thumbUrl : "");
-      if (window.TopoBiosphere) {
-        window.TopoBiosphere.setParkAmbientBird(state.audioMode === "fm" && bestDot.cat === "park" && window.TopoSound.isEnabled());
-      }
-      if (state.audioMode === "harp" && window.TopoSound.playBuildingHarp) {
-        state.harpDialPct = window.TopoSound.playBuildingHarp(bestDot.cat === "park" ? "park" : "heritage", 120);
-        if (els.radioDialNeedle) els.radioDialNeedle.style.left = state.harpDialPct + "%";
-      }
+      var dotPhoto = (bestDot.cat === "park" && state.naturePhotos.length) ? state.naturePhotos[0] : null;
+      setReticlePhoto(dotPhoto);
+      setReticleStory(dotPhoto ? "点击看图 / " + dotPhoto.name : (bestDot.summary || ""));
       return;
     }
 
@@ -1240,12 +1093,10 @@
       dotMarkers.forEach(function (entry) {
         entry.el.classList.remove("is-targeted");
       });
-      if (state.nearbyOpen) renderNearbySheet();
     }
     setReticleStory("");
-    setReticleThumb("");
+    setReticlePhoto(null);
 
-    // 2. Inspect rendered vector features directly beneath center crosshair
     var queryLayers = [
       "poi-query-layer",
       state.is3D ? "building-3d" : "building-footprint",
@@ -1263,16 +1114,20 @@
     var feats = queryLayers.length ? map.queryRenderedFeatures(box, { layers: queryLayers }) : [];
     var zone = "land";
     var zoneLabel = "城市基底";
-    var primaryText = state.anchorName + " 中心视区";
+    var primaryText = state.anchorName;
     var lockedFeature = false;
     var buildingHeight = 0;
+    var placeUnderCursor = "";
 
     for (var i = 0; i < feats.length; i++) {
       var f = feats[i];
       var lid = f.layer && f.layer.id;
       var props = f.properties || {};
-      var fname = props["name:zh"] || props["name:latin"] || props.name;
+      var fname = props["name:zh"] || props["name:zh-Hans"] || props["name:latin"] || props.name;
 
+      if (lid === "place-labels" && fname) {
+        placeUnderCursor = fname;
+      }
       if (lid === "poi-query-layer" && fname && isCleanPoiName(fname)) {
         zone = "building";
         zoneLabel = "地标节点";
@@ -1284,9 +1139,7 @@
         zone = "building";
         buildingHeight = Math.round(Number(props.render_height || props.height || 0));
         zoneLabel = buildingHeight > 0 ? "建筑高度 " + buildingHeight + "m" : "建筑体块";
-        primaryText = fname
-          ? fname + (buildingHeight ? " " + buildingHeight + "m" : "")
-          : (state.is3D ? "沙盘建筑体块" : "建筑平面体块") + (buildingHeight ? " " + buildingHeight + "m" : "");
+        primaryText = fname ? fname + (buildingHeight ? " " + buildingHeight + "m" : "") : "建筑体块" + (buildingHeight ? " " + buildingHeight + "m" : "");
         lockedFeature = true;
         break;
       }
@@ -1299,7 +1152,7 @@
       }
       if (lid === "park" && !lockedFeature) {
         zone = "park";
-        zoneLabel = "公园绿地";
+        zoneLabel = "公园自然";
         primaryText = fname || "城市绿地";
         lockedFeature = true;
         break;
@@ -1320,23 +1173,24 @@
       }
     }
 
+    // Immediate zero-latency village/neighborhood reflection in top-left HUD when crosshair hits a place label
+    if (placeUnderCursor && els.placeName && state.currentAdmin) {
+      var prefix = state.currentAdmin.city || state.currentAdmin.state || "";
+      var instantLabel = prefix && placeUnderCursor.indexOf(prefix) === -1 && prefix.indexOf(placeUnderCursor) === -1
+        ? prefix + " " + placeUnderCursor
+        : placeUnderCursor;
+      els.placeName.textContent = instantLabel;
+    }
+
     els.centerReticle.classList.toggle("is-locked", lockedFeature);
     if (els.zoneDot) els.zoneDot.setAttribute("data-zone", zone);
-    window.TopoSound.setZone(zone, { height: buildingHeight });
 
-    // Subtle real local wildlife thumbnail & ambient birdsong when resting on parks/waterways
+    // Show clickable local real-world photo on green/water zones
     var isGreenZone = zone === "park" || zone === "water";
     if (isGreenZone && state.naturePhotos.length) {
       var pick = state.naturePhotos[0];
-      setReticleThumb(pick.thumbUrl);
-      setReticleStory("当地实拍风物 / " + pick.name);
-    }
-    if (window.TopoBiosphere) {
-      window.TopoBiosphere.setParkAmbientBird(state.audioMode === "fm" && isGreenZone && window.TopoSound.isEnabled());
-    }
-    if (state.audioMode === "harp" && window.TopoSound.playBuildingHarp) {
-      state.harpDialPct = window.TopoSound.playBuildingHarp(zone, buildingHeight || (zone === "building" ? 24 : 10));
-      if (els.radioDialNeedle) els.radioDialNeedle.style.left = state.harpDialPct + "%";
+      setReticlePhoto(pick);
+      setReticleStory("当地实拍 / " + pick.name + "（点击看图）");
     }
 
     if (els.reticlePrimary) els.reticlePrimary.textContent = primaryText;
@@ -1350,7 +1204,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     User Radar Marker, Geolocation, Radio Beacons & Reverse Geocoding
+     Fast Photon-First Reverse Geocoding (~730ms) & Radio Synchronization
      ------------------------------------------------------------------------ */
   function syncUserMarker() {
     if (!map || !state.userLocation) return;
@@ -1401,7 +1255,7 @@
     if (
       !force &&
       state.lastRadioCoords &&
-      haversineMeters(state.lastRadioCoords.lng, state.lastRadioCoords.lat, lng, lat) < 22000
+      haversineMeters(state.lastRadioCoords.lng, state.lastRadioCoords.lat, lng, lat) < 12000
     ) {
       return;
     }
@@ -1411,101 +1265,158 @@
     });
   }
 
-  function reverseGeocode(lng, lat, fallbackTitle, alsoTuneRadio) {
-    var url =
-      "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
-      encodeURIComponent(lat) +
-      "&lon=" +
-      encodeURIComponent(lng) +
-      "&accept-language=zh-CN,en";
+  function buildPreciseLabel(parts) {
+    var out = [];
+    parts.forEach(function (p) {
+      var s = String(p || "").trim();
+      if (!s) return;
+      for (var i = 0; i < out.length; i++) {
+        if (out[i] === s || out[i].indexOf(s) !== -1 || s.indexOf(out[i]) !== -1) {
+          if (s.length > out[i].length) out[i] = s;
+          return;
+        }
+      }
+      out.push(s);
+    });
+    return out.slice(0, 2).join(" ");
+  }
 
-    fetch(url)
+  function applyResolvedAdmin(lng, lat, admin, alsoTuneRadio) {
+    state.currentAdmin = admin;
+    if (admin.label) {
+      state.anchorName = admin.label;
+      if (els.placeName) els.placeName.textContent = admin.label;
+    }
+    syncCultureAndSolar(lat, lng, admin);
+    refreshSpatialDots();
+    inspectCenterCrosshair();
+    if (alsoTuneRadio) {
+      syncRadioForCoords(lat, lng, admin, true);
+    }
+  }
+
+  function reverseGeocode(lng, lat, fallbackTitle, alsoTuneRadio) {
+    if (geocodeCtrl) geocodeCtrl.abort();
+    geocodeCtrl = new AbortController();
+    state.lastGeocodeCoords = { lng: lng, lat: lat };
+
+    var photonUrl =
+      "https://photon.komoot.io/reverse?lat=" +
+      encodeURIComponent(lat.toFixed(5)) +
+      "&lon=" +
+      encodeURIComponent(lng.toFixed(5));
+
+    var t = setTimeout(function () {
+      if (geocodeCtrl) geocodeCtrl.abort();
+    }, 2800);
+
+    fetch(photonUrl, { signal: geocodeCtrl.signal })
       .then(function (r) {
-        if (!r.ok) throw new Error("Nominatim HTTP " + r.status);
+        clearTimeout(t);
+        if (!r.ok) throw new Error("Photon HTTP " + r.status);
         return r.json();
       })
-      .then(function (data) {
-        var addr = data.address || {};
-        var city = addr.city || addr.town || addr.municipality || addr.state || addr.country || "";
-        var district = addr.suburb || addr.district || addr.neighbourhood || addr.road || "";
-        var label = city && district ? city + " " + district : city || district || fallbackTitle;
-        var placePayload = {
-          city: addr.city || addr.town || addr.municipality || "",
-          state: addr.state || "",
-          countryCode: (addr.country_code || "").toUpperCase(),
-          label: label || fallbackTitle
-        };
-        if (label) {
-          state.anchorName = label;
-          if (els.placeName) els.placeName.textContent = label;
-        }
-        syncCultureAndSolar(lat, lng, placePayload);
-        refreshSpatialDots();
-        inspectCenterCrosshair();
-        if (alsoTuneRadio) {
-          syncRadioForCoords(lat, lng, placePayload, true);
-        }
+      .then(function (fc) {
+        var feat = fc && fc.features && fc.features[0];
+        var p = (feat && feat.properties) || {};
+        var city = p.city || p.county || p.state || "";
+        var detail = p.name || p.district || p.locality || p.street || "";
+        var label = buildPreciseLabel([city || p.country, detail]) || fallbackTitle || formatCoords(lng, lat);
+
+        applyResolvedAdmin(lng, lat, {
+          country: p.country || "",
+          countryCode: (p.countrycode || "").toUpperCase(),
+          state: p.state || "",
+          city: p.city || p.county || "",
+          detailName: detail,
+          label: label
+        }, alsoTuneRadio);
       })
-      .catch(function () {});
+      .catch(function () {
+        clearTimeout(t);
+        // Silent fallback to Nominatim if Photon fails
+        var nomUrl =
+          "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
+          encodeURIComponent(lat.toFixed(5)) +
+          "&lon=" +
+          encodeURIComponent(lng.toFixed(5)) +
+          "&accept-language=zh-CN,en";
+        fetch(nomUrl)
+          .then(function (r) { if (!r.ok) throw new Error("HTTP"); return r.json(); })
+          .then(function (data) {
+            var a = data.address || {};
+            var city = a.city || a.county || a.town || a.state || a.country || "";
+            var detail = a.village || a.hamlet || a.suburb || a.neighbourhood || a.road || "";
+            var label = buildPreciseLabel([city, detail]) || fallbackTitle;
+            applyResolvedAdmin(lng, lat, {
+              country: a.country || "",
+              countryCode: (a.country_code || "").toUpperCase(),
+              state: a.state || "",
+              city: a.city || a.county || a.town || "",
+              detailName: detail,
+              label: label
+            }, alsoTuneRadio);
+          })
+          .catch(function () {});
+      });
+  }
+
+  function teleportTo(lng, lat, label, zoom, extraAdmin) {
+    if (!map) return;
+    closeAllPopovers();
+    state.selectedPlace = null;
+    if (els.nearbyDetail && !els.nearbyDetail.hidden) closeNearbyDetail();
+
+    var title = label || formatCoords(lng, lat);
+    state.anchorName = title;
+    if (els.placeName) els.placeName.textContent = title;
+
+    var payload = Object.assign({ label: title }, extraAdmin || {});
+    syncCultureAndSolar(lat, lng, payload);
+    syncWeatherForCoords(lat, lng, true);
+    syncBiosphereForCoords(lat, lng, true);
+    // Instant coordinate-first radio tune, refined immediately by Photon reverseGeocode
+    syncRadioForCoords(lat, lng, payload, true);
+    reverseGeocode(lng, lat, title, true);
+
+    map.flyTo({
+      center: [lng, lat],
+      zoom: typeof zoom === "number" ? zoom : (state.is3D ? 15.4 : 15.2),
+      pitch: state.is3D && (typeof zoom !== "number" || zoom >= 12) ? 52 : 0,
+      bearing: state.is3D && (typeof zoom !== "number" || zoom >= 12) ? -20 : 0,
+      duration: 1350,
+      essential: true
+    });
   }
 
   function requestGeolocation(isManualReset) {
     if (!navigator.geolocation) {
       if (isManualReset) {
-        flyToPreset(state.activePresetId === "gps" ? "zz" : state.activePresetId);
-        showToast("浏览器不支持定位，已复位默认城市");
+        teleportTo(113.6885, 34.7690, "郑州 金水区", 15.2, { city: "郑州市", state: "河南省", countryCode: "CN" });
+        showToast("浏览器不支持定位，已复位至郑州");
       }
       return;
     }
 
-    if (isManualReset) showToast("正在读取当前位置并同步本地气象与广播...", 2200);
+    if (isManualReset) showToast("正在定位当前位置...", 2000);
 
     navigator.geolocation.getCurrentPosition(
       function (pos) {
         var lng = pos.coords.longitude;
         var lat = pos.coords.latitude;
         state.userLocation = { lng: lng, lat: lat };
-        state.activePresetId = "gps";
-        updatePresetActiveUI();
         syncUserMarker();
-
-        state.anchorName = "我的位置";
-        if (els.placeName) els.placeName.textContent = "我的位置";
-        syncCultureAndSolar(lat, lng, { label: "我的位置" });
-        reverseGeocode(lng, lat, "我的位置", true);
-        syncWeatherForCoords(lat, lng, true);
-        syncBiosphereForCoords(lat, lng, true);
-        syncRadioForCoords(lat, lng, { label: "我的位置" }, true);
-
-        if (map) {
-          map.flyTo({
-            center: [lng, lat],
-            zoom: 15.4,
-            pitch: state.is3D ? 52 : 0,
-            bearing: state.is3D ? -20 : 0,
-            duration: 1300,
-            essential: true
-          });
-        }
-        window.TopoSound.radarPing();
-        showToast("已定位并同步当地风物、天气与本地广播");
+        teleportTo(lng, lat, "我的位置", 15.4);
+        if (isManualReset) showToast("已复位至当前实时位置", 1800);
       },
       function () {
         if (isManualReset && state.userLocation) {
-          map.flyTo({
-            center: [state.userLocation.lng, state.userLocation.lat],
-            zoom: 15.4,
-            pitch: state.is3D ? 52 : 0,
-            bearing: state.is3D ? -20 : 0,
-            duration: 1000
-          });
-          window.TopoSound.radarPing();
+          teleportTo(state.userLocation.lng, state.userLocation.lat, state.anchorName, 15.4);
           return;
         }
         if (isManualReset) {
-          var preset = PRESETS[state.activePresetId] || PRESETS.zz || PRESETS.hk;
-          flyToPreset(preset.id);
-          showToast("未授予位置权限，已复位至「" + preset.name + "」");
+          teleportTo(113.6885, 34.7690, "郑州 金水区", 15.2, { city: "郑州市", state: "河南省", countryCode: "CN" });
+          showToast("未授予位置权限，已复位默认位置");
         }
       },
       { enableHighAccuracy: true, timeout: 7000, maximumAge: 60000 }
@@ -1513,53 +1424,208 @@
   }
 
   /* ------------------------------------------------------------------------
-     Presets, 60fps Sculptural 2.5D Toggle, Smart Terrain & Theme Polarity
+     Minecraft-Style /tp Command Bar (Fast Photon Search + @r + ~-)
      ------------------------------------------------------------------------ */
-  function updatePresetActiveUI() {
-    document.querySelectorAll(".preset-item[data-preset]").forEach(function (btn) {
-      btn.classList.toggle("is-active", btn.getAttribute("data-preset") === state.activePresetId);
-    });
+  function runRandomTeleport() {
+    if (!window.TopoCulture) return;
+    var c = map ? map.getCenter() : { lat: 34.77, lng: 113.68 };
+    var dest = window.TopoCulture.pickRandomDestination(c.lat, c.lng);
+    if (!dest) return;
+    if (els.citySearchInput) els.citySearchInput.value = "/tp @r";
+    teleportTo(dest.lng, dest.lat, dest.name, dest.zoom || 15.3);
+    showToast("/tp @r → " + dest.name, 2600);
   }
 
-  function flyToPreset(presetId) {
-    if (presetId === "gps") {
-      requestGeolocation(true);
+  function runAntipodeTeleport() {
+    if (!map || !window.TopoBiosphere) return;
+    var c = map.getCenter();
+    var anti = window.TopoBiosphere.getAntipode(c.lat, c.lng);
+    if (els.citySearchInput) els.citySearchInput.value = "/tp ~-";
+    teleportTo(anti.lng, anti.lat, "地球背面", 6.2);
+    showToast("/tp ~- → 已穿越地心抵达地球背面", 2800);
+  }
+
+  function renderCmdResults(items) {
+    state.cmdResults = items || [];
+    state.cmdSelectedIdx = items.length ? 0 : -1;
+    if (!els.citySearchResults) return;
+    if (!items.length) {
+      els.citySearchResults.hidden = true;
+      els.citySearchResults.innerHTML = "";
       return;
     }
-    var p = PRESETS[presetId];
-    if (!p || !map) return;
-    state.activePresetId = presetId;
-    state.anchorName = p.name;
-    if (els.placeName) els.placeName.textContent = p.name;
-    updatePresetActiveUI();
+    els.citySearchResults.hidden = false;
+    els.citySearchResults.innerHTML = items
+      .map(function (it, idx) {
+        return (
+          '<button class="cmd-result-item' + (idx === 0 ? " is-selected" : "") + '" type="button" data-sr-idx="' + idx + '">' +
+            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(it.name) + "</span>" +
+            '<span class="cmd-result-sub">' + escapeHtml(it.sub || "Enter ↵") + "</span>" +
+          "</button>"
+        );
+      })
+      .join("");
 
-    var placePayload = {
-      city: p.city || "",
-      state: p.state || "",
-      countryCode: p.countryCode || "",
-      label: p.name
-    };
-    syncCultureAndSolar(p.lat, p.lng, placePayload);
-    syncWeatherForCoords(p.lat, p.lng, true);
-    syncBiosphereForCoords(p.lat, p.lng, true);
-    syncRadioForCoords(p.lat, p.lng, placePayload, true);
-
-    map.flyTo({
-      center: [p.lng, p.lat],
-      zoom: state.is3D ? Math.max(p.zoom, 15.3) : p.zoom,
-      pitch: state.is3D ? 52 : 0,
-      bearing: state.is3D ? -20 : 0,
-      duration: 1250,
-      essential: true
+    els.citySearchResults.querySelectorAll("[data-sr-idx]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var chosen = state.cmdResults[Number(btn.getAttribute("data-sr-idx"))];
+        if (!chosen) return;
+        teleportTo(chosen.lng, chosen.lat, chosen.name, chosen.zoom || 15.2, chosen.admin);
+        showToast("/tp " + chosen.name, 2200);
+      });
     });
-    window.TopoSound.radarPing();
   }
 
+  function executeCommand(rawText) {
+    var trimmed = String(rawText || "").trim();
+    if (!trimmed) {
+      runRandomTeleport();
+      return;
+    }
+
+    var low = trimmed.toLowerCase();
+    // Handle /tp @r (Random Teleport)
+    if (low === "/tp @r" || low === "@r" || low === "随机" || low === "random" || low === "/random") {
+      runRandomTeleport();
+      return;
+    }
+    // Handle /tp ~- (Antipode / Other Side of Earth)
+    if (low === "/tp ~-" || low === "~-" || low === "/tp antipode" || low === "背面" || low === "地球背面") {
+      runAntipodeTeleport();
+      return;
+    }
+
+    // Strip leading /tp command prefix if present
+    var query = trimmed.replace(/^\/?(?:tp|teleport)\s+/i, "").trim();
+    if (!query) {
+      runRandomTeleport();
+      return;
+    }
+
+    // Direct coordinates: /tp 34.77 113.72 or 34.77, 113.72
+    var coordMatch = query.match(/^(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)$/);
+    if (coordMatch) {
+      var a = parseFloat(coordMatch[1]);
+      var b = parseFloat(coordMatch[2]);
+      var lat = Math.abs(a) <= 90 ? a : b;
+      var lng = Math.abs(a) <= 90 ? b : a;
+      teleportTo(lng, lat, formatCoords(lng, lat), 15.2);
+      showToast("/tp " + formatCoords(lng, lat), 2200);
+      return;
+    }
+
+    // If user already highlighted a dropdown result, teleport directly to it
+    if (state.cmdResults.length && state.cmdSelectedIdx >= 0 && state.cmdResults[state.cmdSelectedIdx]) {
+      var sel = state.cmdResults[state.cmdSelectedIdx];
+      if (sel.queryRef === query) {
+        teleportTo(sel.lng, sel.lat, sel.name, sel.zoom || 15.2, sel.admin);
+        showToast("/tp " + sel.name, 2200);
+        return;
+      }
+    }
+
+    // 1. Instant local match in our curated global Atlas first (0ms latency for iconic landmarks!)
+    var localMatches = [];
+    if (window.TopoCulture && Array.isArray(window.TopoCulture.ATLAS)) {
+      var qLow = query.toLowerCase();
+      window.TopoCulture.ATLAS.forEach(function (reg) {
+        if (reg.title.toLowerCase().indexOf(qLow) !== -1) {
+          localMatches.push({
+            name: reg.title,
+            sub: reg.subtitle,
+            lng: reg.lng,
+            lat: reg.lat,
+            zoom: 14.5,
+            queryRef: query,
+            admin: { state: reg.title, countryCode: reg.countryCode, label: reg.title }
+          });
+        }
+        (reg.places || []).forEach(function (pl) {
+          if (pl.name.toLowerCase().indexOf(qLow) !== -1 || (pl.city && pl.city.toLowerCase().indexOf(qLow) !== -1)) {
+            localMatches.push({
+              name: pl.name,
+              sub: pl.city || reg.title,
+              lng: pl.lng,
+              lat: pl.lat,
+              zoom: 15.5,
+              queryRef: query,
+              admin: { city: pl.city || "", state: reg.title, countryCode: reg.countryCode, label: pl.name }
+            });
+          }
+        });
+      });
+    }
+
+    // 2. Fast Photon global geocoder (~800ms, CORS:*)
+    if (searchCtrl) searchCtrl.abort();
+    searchCtrl = new AbortController();
+    els.citySearchResults.hidden = false;
+    if (localMatches.length) {
+      renderCmdResults(localMatches.slice(0, 5));
+    } else {
+      els.citySearchResults.innerHTML = '<div style="padding:6px 8px;font-family:var(--font-mono);font-size:0.68rem;color:var(--ink-muted);">正在解析坐标...</div>';
+    }
+
+    fetch(
+      "https://photon.komoot.io/api/?q=" + encodeURIComponent(query) + "&limit=6",
+      { signal: searchCtrl.signal }
+    )
+      .then(function (r) { if (!r.ok) throw new Error("HTTP"); return r.json(); })
+      .then(function (fc) {
+        var feats = (fc && fc.features) || [];
+        var photonList = feats
+          .filter(function (f) { return f.geometry && f.geometry.coordinates && f.properties; })
+          .map(function (f) {
+            var p = f.properties;
+            var coords = f.geometry.coordinates;
+            var name = p.name || p.city || p.state || p.country || query;
+            var sub = buildPreciseLabel([p.country, p.state || p.city]);
+            return {
+              name: name,
+              sub: sub,
+              lng: coords[0],
+              lat: coords[1],
+              zoom: p.type === "country" ? 6.5 : p.type === "state" ? 8.5 : 14.8,
+              queryRef: query,
+              admin: {
+                country: p.country || "",
+                countryCode: (p.countrycode || "").toUpperCase(),
+                state: p.state || "",
+                city: p.city || p.county || "",
+                label: buildPreciseLabel([p.city || p.state || p.country, name])
+              }
+            };
+          });
+
+        var combined = localMatches.concat(photonList).slice(0, 6);
+        if (!combined.length) {
+          els.citySearchResults.innerHTML = '<div style="padding:6px 8px;font-size:0.71rem;color:var(--ink-muted);">未匹配到目标，可尝试 /tp @r 随机传送</div>';
+          return;
+        }
+        renderCmdResults(combined);
+        // If user pressed Enter directly on an unambiguous search, jump straight to top match!
+        if (combined.length === 1 || localMatches.length >= 1) {
+          var top = combined[0];
+          teleportTo(top.lng, top.lat, top.name, top.zoom || 15.2, top.admin);
+          showToast("/tp " + top.name, 2200);
+        }
+      })
+      .catch(function () {
+        if (localMatches.length) {
+          var top = localMatches[0];
+          teleportTo(top.lng, top.lat, top.name, top.zoom || 15.2, top.admin);
+          showToast("/tp " + top.name, 2200);
+        } else {
+          els.citySearchResults.innerHTML = '<div style="padding:6px 8px;font-size:0.71rem;color:var(--ink-muted);">检索超时，试试 /tp @r 随机传送</div>';
+        }
+      });
+  }
+
+  /* ------------------------------------------------------------------------
+     2.5D Sculptural Toggle, Smart Terrain & Theme Polarity
+     ------------------------------------------------------------------------ */
   function shouldEnableTerrain() {
-    if (!state.is3D) return false;
-    if (state.terrainMode === "on") return true;
-    if (state.terrainMode === "off") return false;
-    return Boolean(state.activeRegion && state.activeRegion.isMountainous);
+    return Boolean(state.is3D && state.activeRegion && state.activeRegion.isMountainous);
   }
 
   function syncTerrainForState() {
@@ -1571,27 +1637,12 @@
     }
   }
 
-  function updateTerrainBtnUI() {
-    if (!els.terrainToggleBtn) return;
-    var labels = { auto: "起伏: 智能", on: "起伏: 开启", off: "起伏: 关闭" };
-    els.terrainToggleBtn.textContent = labels[state.terrainMode] || "起伏: 智能";
-    els.terrainToggleBtn.classList.toggle("is-on", state.terrainMode === "on");
-  }
-
   function syncBuildingModeLayers() {
     if (!map) return;
-    if (map.getLayer("building-3d")) {
-      map.setLayoutProperty("building-3d", "visibility", state.is3D ? "visible" : "none");
-    }
-    if (map.getLayer("building-shadow")) {
-      map.setLayoutProperty("building-shadow", "visibility", state.is3D ? "none" : "visible");
-    }
-    if (map.getLayer("building-outline-line")) {
-      map.setLayoutProperty("building-outline-line", "visibility", state.is3D ? "none" : "visible");
-    }
-    if (map.getLayer("building-footprint")) {
-      map.setPaintProperty("building-footprint", "fill-opacity", state.is3D ? 0.32 : 1);
-    }
+    if (map.getLayer("building-3d")) map.setLayoutProperty("building-3d", "visibility", state.is3D ? "visible" : "none");
+    if (map.getLayer("building-shadow")) map.setLayoutProperty("building-shadow", "visibility", state.is3D ? "none" : "visible");
+    if (map.getLayer("building-outline-line")) map.setLayoutProperty("building-outline-line", "visibility", state.is3D ? "none" : "visible");
+    if (map.getLayer("building-footprint")) map.setPaintProperty("building-footprint", "fill-opacity", state.is3D ? 0.32 : 1);
   }
 
   function toggle3DMode() {
@@ -1612,7 +1663,6 @@
       zoom: state.is3D ? Math.max(map.getZoom(), 15.3) : map.getZoom(),
       duration: 780
     });
-    window.TopoSound.morph3D(state.is3D);
     inspectCenterCrosshair();
   }
 
@@ -1644,14 +1694,12 @@
       map.setPaintProperty("water-labels", "text-color", p.waterLine);
       map.setPaintProperty("water-labels", "text-halo-color", p.labelHalo);
     }
-
     if (map.getLayer("contours-minor")) map.setPaintProperty("contours-minor", "line-color", p.contourMinor);
     if (map.getLayer("contours-major")) map.setPaintProperty("contours-major", "line-color", p.contourMajor);
     if (map.getLayer("contours-label")) {
       map.setPaintProperty("contours-label", "text-color", p.contourLabel);
       map.setPaintProperty("contours-label", "text-halo-color", p.bg);
     }
-
     if (map.getLayer("roads-minor")) map.setPaintProperty("roads-minor", "line-color", p.roadMinor);
     if (map.getLayer("roads-secondary")) map.setPaintProperty("roads-secondary", "line-color", p.roadSecondary);
     if (map.getLayer("roads-primary-casing")) map.setPaintProperty("roads-primary-casing", "line-color", p.roadPrimaryCasing);
@@ -1659,19 +1707,16 @@
     if (map.getLayer("roads-motorway")) map.setPaintProperty("roads-motorway", "line-color", p.roadMotorway);
     if (map.getLayer("transit-rail-base")) map.setPaintProperty("transit-rail-base", "line-color", p.railBase);
     if (map.getLayer("transit-rail-ticks")) map.setPaintProperty("transit-rail-ticks", "line-color", p.railTick);
-
     if (map.getLayer("building-shadow")) map.setPaintProperty("building-shadow", "fill-color", p.bldgShadow);
     if (map.getLayer("building-footprint")) {
       map.setPaintProperty("building-footprint", "fill-color", buildBuildingColorExpr(p));
       map.setPaintProperty("building-footprint", "fill-opacity", state.is3D ? 0.32 : 1);
     }
     if (map.getLayer("building-outline-line")) map.setPaintProperty("building-outline-line", "line-color", p.buildingStroke);
-
     if (map.getLayer("building-3d")) {
       map.setPaintProperty("building-3d", "fill-extrusion-color", buildExtrusionColorExpr(p));
       map.setPaintProperty("building-3d", "fill-extrusion-opacity", 0.98);
     }
-
     if (map.getLayer("road-labels")) {
       map.setPaintProperty("road-labels", "text-color", p.labelText);
       map.setPaintProperty("road-labels", "text-halo-color", p.labelHalo);
@@ -1687,9 +1732,7 @@
     state.theme = state.theme === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", state.theme);
     if (weatherCanvasCtrl) weatherCanvasCtrl.setTheme(state.theme);
-    window.TopoSound.themeSwitch(state.theme === "dark");
 
-    applyRegionalAccentCSS();
     var hadTerrain = Boolean(map.getTerrain());
     if (hadTerrain) map.setTerrain(null);
     applyThemeToMap();
@@ -1701,82 +1744,8 @@
     }
   }
 
-  function searchPlace(queryText) {
-    if (!queryText.trim()) return;
-    var coordMatch = queryText.trim().match(/^(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)$/);
-    if (coordMatch) {
-      var a = parseFloat(coordMatch[1]);
-      var b = parseFloat(coordMatch[2]);
-      var lat = Math.abs(a) <= 90 ? a : b;
-      var lng = Math.abs(a) <= 90 ? b : a;
-      closeAllPopovers();
-      state.activePresetId = "search";
-      state.anchorName = formatCoords(lng, lat);
-      updatePresetActiveUI();
-      if (els.placeName) els.placeName.textContent = state.anchorName;
-      syncCultureAndSolar(lat, lng, { label: state.anchorName });
-      syncWeatherForCoords(lat, lng, true);
-      syncBiosphereForCoords(lat, lng, true);
-      reverseGeocode(lng, lat, state.anchorName, true);
-      map.flyTo({ center: [lng, lat], zoom: 15.2, pitch: state.is3D ? 52 : 0, duration: 1300 });
-      window.TopoSound.radarPing();
-      return;
-    }
-
-    if (searchCtrl) searchCtrl.abort();
-    searchCtrl = new AbortController();
-    els.citySearchResults.hidden = false;
-    els.citySearchResults.innerHTML = '<div style="padding:6px 8px; font-size:0.73rem; color:var(--ink-muted);">检索中...</div>';
-
-    fetch(
-      "https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=zh-CN,en&q=" +
-        encodeURIComponent(queryText),
-      { signal: searchCtrl.signal }
-    )
-      .then(function (r) { return r.json(); })
-      .then(function (list) {
-        if (!list || !list.length) {
-          els.citySearchResults.innerHTML = '<div style="padding:6px 8px; font-size:0.73rem; color:var(--ink-muted);">未匹配到地点</div>';
-          return;
-        }
-        els.citySearchResults.innerHTML = list
-          .map(function (item, idx) {
-            return (
-              '<button class="preset-item" type="button" data-sr-idx="' + idx + '">' +
-                '<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + item.display_name + "</span>" +
-              "</button>"
-            );
-          })
-          .join("");
-
-        els.citySearchResults.querySelectorAll("[data-sr-idx]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var chosen = list[Number(btn.getAttribute("data-sr-idx"))];
-            var lng = parseFloat(chosen.lon);
-            var lat = parseFloat(chosen.lat);
-            var shortName = chosen.display_name.split(",")[0];
-            state.activePresetId = "search";
-            state.anchorName = shortName;
-            updatePresetActiveUI();
-            if (els.placeName) els.placeName.textContent = shortName;
-            closeAllPopovers();
-            syncCultureAndSolar(lat, lng, { label: shortName });
-            syncWeatherForCoords(lat, lng, true);
-            syncBiosphereForCoords(lat, lng, true);
-            syncRadioForCoords(lat, lng, { label: shortName }, true);
-            reverseGeocode(lng, lat, shortName, true);
-            map.flyTo({ center: [lng, lat], zoom: 15.2, pitch: state.is3D ? 52 : 0, duration: 1350 });
-            window.TopoSound.radarPing();
-          });
-        });
-      })
-      .catch(function () {
-        els.citySearchResults.innerHTML = '<div style="padding:6px 8px; font-size:0.73rem; color:var(--ink-muted);">检索超时，请试预设城市</div>';
-      });
-  }
-
   /* ------------------------------------------------------------------------
-     Popover & UI Events
+     UI Event Binding (Zero Synthetic Click Beeps)
      ------------------------------------------------------------------------ */
   function closeAllPopovers() {
     if (els.controlPopover) els.controlPopover.hidden = true;
@@ -1785,126 +1754,25 @@
 
   function updateSoundUI() {
     if (!els.soundBtn || !els.soundEq) return;
-    var soundOn = window.TopoSound.isEnabled();
     var radioOn = window.TopoRadio ? window.TopoRadio.isEnabled() : false;
-    var birdOn = state.audioMode === "birds" && window.TopoBiosphere && window.TopoBiosphere.getBirdState().active;
-    var enabled = soundOn || radioOn || birdOn;
     var radioPlaying = window.TopoRadio ? window.TopoRadio.isPlaying() : false;
-    var birdPlaying = window.TopoBiosphere ? window.TopoBiosphere.getBirdState().playing : false;
-    var live = (soundOn && window.TopoSound.isRunning()) || radioPlaying || birdPlaying;
-    els.soundBtn.classList.toggle("is-active", enabled);
-    els.soundBtn.setAttribute("aria-pressed", String(enabled));
-    els.soundEq.classList.toggle("is-live", live);
-  }
-
-  function setAudioMode(nextMode) {
-    state.audioMode = nextMode;
-    if (nextMode === "fm") {
-      if (window.TopoBiosphere) window.TopoBiosphere.setBirdModeActive(false);
-      if (window.TopoSound && window.TopoSound.setHarpMode) window.TopoSound.setHarpMode(false);
-      if (window.TopoRadio) window.TopoRadio.setEnabled(true);
-    } else if (nextMode === "birds") {
-      if (window.TopoRadio) window.TopoRadio.setEnabled(false);
-      if (window.TopoSound && window.TopoSound.setHarpMode) window.TopoSound.setHarpMode(false);
-      if (window.TopoBiosphere) window.TopoBiosphere.setBirdModeActive(true);
-    } else if (nextMode === "harp") {
-      if (window.TopoRadio) window.TopoRadio.setEnabled(false);
-      if (window.TopoBiosphere) {
-        window.TopoBiosphere.setParkAmbientBird(false);
-        window.TopoBiosphere.setBirdModeActive(false);
-      }
-      window.TopoSound.setEnabled(true);
-      if (window.TopoSound.setHarpMode) window.TopoSound.setHarpMode(true);
-      if (window.TopoSound.playBuildingHarp) {
-        state.harpDialPct = window.TopoSound.playBuildingHarp("building", 120);
-      }
-    }
-    refreshAudioBarUI();
-  }
-
-  function refreshAudioBarUI() {
-    var mode = state.audioMode;
-
-    if (mode === "birds" && window.TopoBiosphere) {
-      var bs = window.TopoBiosphere.getBirdState();
-      var cur = bs.current;
-      if (els.audioModeBtn) {
-        els.audioModeBtn.textContent = "鸟鸣";
-        els.audioModeBtn.setAttribute("data-mode", "birds");
-        els.audioModeBtn.removeAttribute("data-scope");
-      }
-      if (els.radioSignalDot) {
-        els.radioSignalDot.classList.toggle("is-tuning", bs.loading);
-        els.radioSignalDot.classList.toggle("is-playing", bs.playing);
-      }
-      if (els.radioStationName) {
-        els.radioStationName.textContent = cur ? cur.name : "搜寻当地野生鸟鸣...";
-      }
-      if (els.radioStatusTag) {
-        els.radioStatusTag.textContent = bs.playing ? "实录中" : bs.loading ? "加载中" : cur ? "点击聆听" : "搜寻中";
-      }
-      if (els.radioNextLabel) els.radioNextLabel.textContent = "换声";
-      if (els.radioDialMin) els.radioDialMin.textContent = "0km";
-      if (els.radioFreqTag) els.radioFreqTag.textContent = cur ? cur.distKm + " km" : "-- km";
-      if (els.radioDialNeedle) {
-        var pct = cur ? Math.max(8, Math.min(94, (cur.distKm / 140) * 100)) : 35;
-        els.radioDialNeedle.style.left = pct.toFixed(1) + "%";
-      }
-      updateSoundUI();
-      return;
-    }
-
-    if (mode === "harp") {
-      var active = window.TopoSound.isEnabled();
-      if (els.audioModeBtn) {
-        els.audioModeBtn.textContent = "琴弦";
-        els.audioModeBtn.setAttribute("data-mode", "harp");
-        els.audioModeBtn.removeAttribute("data-scope");
-      }
-      if (els.radioSignalDot) {
-        els.radioSignalDot.classList.remove("is-tuning");
-        els.radioSignalDot.classList.toggle("is-playing", active);
-      }
-      if (els.radioStationName) els.radioStationName.textContent = "建筑天际线琴弦";
-      if (els.radioStatusTag) els.radioStatusTag.textContent = active ? "滑动演奏" : "已静音";
-      if (els.radioNextLabel) els.radioNextLabel.textContent = "拨弦";
-      if (els.radioDialMin) els.radioDialMin.textContent = "低音";
-      if (els.radioFreqTag) els.radioFreqTag.textContent = "五声音阶";
-      if (els.radioDialNeedle) els.radioDialNeedle.style.left = state.harpDialPct + "%";
-      updateSoundUI();
-      return;
-    }
-
-    var rs = window.TopoRadio ? window.TopoRadio.getState() : null;
-    if (rs) updateRadioUI(rs);
+    els.soundBtn.classList.toggle("is-active", radioOn);
+    els.soundBtn.setAttribute("aria-pressed", String(radioOn));
+    els.soundEq.classList.toggle("is-live", radioPlaying);
   }
 
   function updateRadioUI(rs) {
     if (!rs) return;
-    var activeUrl = rs.station ? rs.station.url : "";
-    radioMarkers.forEach(function (entry) {
-      entry.el.classList.toggle("is-tuned", entry.url === activeUrl);
-    });
-    if (state.audioMode !== "fm") {
-      updateSoundUI();
-      return;
-    }
     if (els.radioSignalDot) {
       els.radioSignalDot.classList.toggle("is-tuning", rs.status === "tuning");
       els.radioSignalDot.classList.toggle("is-playing", rs.status === "playing");
     }
-    if (els.audioModeBtn) {
-      var scope = rs.scope || "同城";
-      els.audioModeBtn.textContent = scope;
-      els.audioModeBtn.setAttribute("data-mode", "fm");
-      els.audioModeBtn.setAttribute("data-scope", scope);
+    if (els.radioScopeTag) {
+      els.radioScopeTag.textContent = rs.scope || "当地";
     }
     if (els.radioStationName) {
-      var stName = rs.station ? rs.station.name : "正在搜寻当地频段...";
-      els.radioStationName.textContent = stName;
+      els.radioStationName.textContent = rs.station ? rs.station.name : "正在搜寻当地频段...";
     }
-    if (els.radioNextLabel) els.radioNextLabel.textContent = "换台";
-    if (els.radioDialMin) els.radioDialMin.textContent = "88";
     if (els.radioFreqTag) {
       els.radioFreqTag.textContent = rs.freq ? "FM " + rs.freq : "FM --.-";
     }
@@ -1912,15 +1780,13 @@
       els.radioDialNeedle.style.left = (typeof rs.dialPct === "number" ? rs.dialPct : 50).toFixed(1) + "%";
     }
     if (els.radioStatusTag) {
-      var tagMap = {
-        idle: "搜寻中",
-        ready: "点击收听",
-        tuning: "调频中",
-        playing: "直播中",
-        paused: "已静音"
-      };
+      var tagMap = { idle: "搜寻中", ready: "点击收听", tuning: "调频中", playing: "直播中", paused: "已静音" };
       els.radioStatusTag.textContent = tagMap[rs.status] || "待机";
     }
+    var activeUrl = rs.station ? rs.station.url : "";
+    radioMarkers.forEach(function (entry) {
+      entry.el.classList.toggle("is-tuned", entry.url === activeUrl);
+    });
     updateSoundUI();
   }
 
@@ -1932,22 +1798,14 @@
       weatherTemp: $("weatherTemp"),
       weatherLabel: $("weatherLabel"),
       weatherMeta: $("weatherMeta"),
-      weatherSourceTag: $("weatherSourceTag"),
-      regionCultureTag: $("regionCultureTag"),
       solarBadge: $("solarBadge"),
-      heritageCardTag: $("heritageCardTag"),
-      greetSpeakBtn: $("greetSpeakBtn"),
-      paletteNameText: $("paletteNameText"),
-      heritageEpithet: $("heritageEpithet"),
-      heritageChips: $("heritageChips"),
-      antipodeBtn: $("antipodeBtn"),
-      sameLatChips: $("sameLatChips"),
-      terrainToggleBtn: $("terrainToggleBtn"),
       locationWeatherBtn: $("locationWeatherBtn"),
       controlPopover: $("controlPopover"),
       citySearchForm: $("citySearchForm"),
       citySearchInput: $("citySearchInput"),
       citySearchResults: $("citySearchResults"),
+      cmdRandomBtn: $("cmdRandomBtn"),
+      antipodeBtn: $("antipodeBtn"),
       compassBtn: $("compassBtn"),
       compassNeedle: $("compassNeedle"),
       zoomInBtn: $("zoomInBtn"),
@@ -1955,13 +1813,19 @@
       scaleLine: $("scaleLine"),
       scaleReadout: $("scaleReadout"),
       centerReticle: $("centerReticle"),
+      reticleReadout: $("reticleReadout"),
       zoneDot: $("zoneDot"),
+      reticleThumbBtn: $("reticleThumbBtn"),
       reticleThumb: $("reticleThumb"),
       reticlePrimary: $("reticlePrimary"),
       reticleSecondary: $("reticleSecondary"),
       reticleStory: $("reticleStory"),
       nearbySheet: $("nearbySheet"),
+      nearbyTitle: $("nearbyTitle"),
+      nearbyBackBtn: $("nearbyBackBtn"),
+      nearbyFilters: $("nearbyFilters"),
       nearbyList: $("nearbyList"),
+      nearbyDetail: $("nearbyDetail"),
       nearbyRefreshBtn: $("nearbyRefreshBtn"),
       nearbyCloseBtn: $("nearbyCloseBtn"),
       locateBtn: $("locateBtn"),
@@ -1971,16 +1835,24 @@
       themeBtn: $("themeBtn"),
       soundBtn: $("soundBtn"),
       soundEq: $("soundEq"),
-      audioModeBtn: $("audioModeBtn"),
       radioStationBtn: $("radioStationBtn"),
       radioNextBtn: $("radioNextBtn"),
-      radioNextLabel: $("radioNextLabel"),
-      radioDialMin: $("radioDialMin"),
       radioSignalDot: $("radioSignalDot"),
+      radioScopeTag: $("radioScopeTag"),
       radioStationName: $("radioStationName"),
       radioFreqTag: $("radioFreqTag"),
       radioDialNeedle: $("radioDialNeedle"),
       radioStatusTag: $("radioStatusTag"),
+      photoLightbox: $("photoLightbox"),
+      lightboxBackdrop: $("lightboxBackdrop"),
+      lightboxCard: $("lightboxCard"),
+      lightboxHalo: $("lightboxHalo"),
+      lightboxImg: $("lightboxImg"),
+      lightboxGlare: $("lightboxGlare"),
+      lightboxCloseBtn: $("lightboxCloseBtn"),
+      lightboxTitle: $("lightboxTitle"),
+      lightboxSub: $("lightboxSub"),
+      lightboxSource: $("lightboxSource"),
       toast: $("statusToast")
     };
 
@@ -1990,70 +1862,107 @@
       closeAllPopovers();
       els.controlPopover.hidden = !open;
       els.locationWeatherBtn.setAttribute("aria-expanded", String(open));
-      window.TopoSound.tick();
+      if (open && els.citySearchInput) {
+        setTimeout(function () { els.citySearchInput.focus(); }, 40);
+      }
     });
 
-    if (els.terrainToggleBtn) {
-      els.terrainToggleBtn.addEventListener("click", function () {
-        var order = ["auto", "on", "off"];
-        state.terrainMode = order[(order.indexOf(state.terrainMode) + 1) % order.length];
-        updateTerrainBtnUI();
-        syncTerrainForState();
-        window.TopoSound.tick();
-        var msg =
-          state.terrainMode === "auto"
-            ? "2.5D 地形起伏：智能（山地开启，平原 60fps 锐利）"
-            : state.terrainMode === "on"
-              ? "2.5D 地形起伏：已强制开启"
-              : "2.5D 地形起伏：已关闭（极致流畅）";
-        showToast(msg, 2200);
-      });
-    }
-
-    document.querySelectorAll(".weather-mode-btn[data-weather]").forEach(function (btn) {
+    document.querySelectorAll(".weather-seg[data-weather]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         state.weatherOverride = btn.getAttribute("data-weather");
         applyEffectiveWeather();
-        window.TopoSound.tick();
-        var mode = getEffectiveWeatherMode();
-        showToast(
-          state.weatherOverride === "live"
-            ? "已恢复当地实时气象同步"
-            : "已切换气象动态表达：" + (window.TopoWeather.LABELS[mode] || mode),
-          2000
-        );
-      });
-    });
-
-    document.querySelectorAll(".preset-item[data-preset]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var id = btn.getAttribute("data-preset");
-        closeAllPopovers();
-        flyToPreset(id);
       });
     });
 
     els.citySearchForm.addEventListener("submit", function (e) {
       e.preventDefault();
-      searchPlace(els.citySearchInput.value);
+      executeCommand(els.citySearchInput.value);
     });
+
+    els.citySearchInput.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" && state.cmdResults.length) {
+        e.preventDefault();
+        state.cmdSelectedIdx = (state.cmdSelectedIdx + 1) % state.cmdResults.length;
+        els.citySearchResults.querySelectorAll(".cmd-result-item").forEach(function (el, i) {
+          el.classList.toggle("is-selected", i === state.cmdSelectedIdx);
+        });
+      } else if (e.key === "ArrowUp" && state.cmdResults.length) {
+        e.preventDefault();
+        state.cmdSelectedIdx = (state.cmdSelectedIdx - 1 + state.cmdResults.length) % state.cmdResults.length;
+        els.citySearchResults.querySelectorAll(".cmd-result-item").forEach(function (el, i) {
+          el.classList.toggle("is-selected", i === state.cmdSelectedIdx);
+        });
+      }
+    });
+
+    if (els.cmdRandomBtn) {
+      els.cmdRandomBtn.addEventListener("click", runRandomTeleport);
+    }
+    if (els.antipodeBtn) {
+      els.antipodeBtn.addEventListener("click", runAntipodeTeleport);
+    }
+
+    // Global "/" or Cmd/Ctrl+K opens the Minecraft /tp command bar cleanly
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        if (lightbox.open) { closePhotoLightbox(); return; }
+        closeAllPopovers();
+        return;
+      }
+      if ((e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) && document.activeElement !== els.citySearchInput) {
+        e.preventDefault();
+        els.controlPopover.hidden = false;
+        els.locationWeatherBtn.setAttribute("aria-expanded", "true");
+        els.citySearchInput.value = "/tp ";
+        els.citySearchInput.focus();
+      }
+    });
+
+    // Click thumbnail or story inside hover reticle -> opens silky 3D Photo Lightbox
+    if (els.reticleThumbBtn) {
+      els.reticleThumbBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (state.activeReticlePhoto) {
+          openPhotoLightbox(state.activeReticlePhoto, els.reticleThumbBtn);
+        }
+      });
+    }
+    if (els.reticleStory) {
+      els.reticleStory.addEventListener("click", function (e) {
+        if (state.activeReticlePhoto) {
+          e.stopPropagation();
+          openPhotoLightbox(state.activeReticlePhoto, els.reticleThumbBtn);
+        }
+      });
+    }
+
+    // 3D Photo Lightbox mouse parallax & close handlers
+    if (els.lightboxBackdrop) els.lightboxBackdrop.addEventListener("click", closePhotoLightbox);
+    if (els.lightboxCloseBtn) els.lightboxCloseBtn.addEventListener("click", closePhotoLightbox);
+    if (els.photoLightbox) {
+      els.photoLightbox.addEventListener("pointermove", function (e) {
+        if (!lightbox.open || e.pointerType === "touch") return;
+        var nx = (e.clientX / window.innerWidth) * 2 - 1;
+        var ny = (e.clientY / window.innerHeight) * 2 - 1;
+        lightbox.targetRY = nx * 10.5;
+        lightbox.targetRX = -ny * 8.5;
+        lightbox.glareX = 50 + nx * 32;
+        lightbox.glareY = 50 + ny * 32;
+      });
+      els.photoLightbox.addEventListener("pointerleave", function () {
+        lightbox.targetRX = 0;
+        lightbox.targetRY = 0;
+      });
+    }
 
     els.compassBtn.addEventListener("click", function () {
-      if (!map) return;
-      map.easeTo({ bearing: 0, duration: 500 });
-      window.TopoSound.tick();
+      if (map) map.easeTo({ bearing: 0, duration: 500 });
     });
-
     els.zoomInBtn.addEventListener("click", function () {
-      if (!map) return;
-      map.zoomIn({ duration: 280 });
-      window.TopoSound.tick();
+      if (map) map.zoomIn({ duration: 280 });
     });
-
     els.zoomOutBtn.addEventListener("click", function () {
-      if (!map) return;
-      map.zoomOut({ duration: 280 });
-      window.TopoSound.tick();
+      if (map) map.zoomOut({ duration: 280 });
     });
 
     els.locateBtn.addEventListener("click", function () {
@@ -2067,21 +1976,26 @@
       els.nearbySheet.hidden = !state.nearbyOpen;
       els.nearbyBtn.classList.toggle("is-active", state.nearbyOpen);
       els.nearbyBtn.setAttribute("aria-pressed", String(state.nearbyOpen));
-      window.TopoSound.tick();
-      if (state.nearbyOpen) renderNearbySheet();
+      if (state.nearbyOpen) {
+        closeNearbyDetail();
+      }
     });
+
+    if (els.nearbyBackBtn) {
+      els.nearbyBackBtn.addEventListener("click", closeNearbyDetail);
+    }
 
     els.nearbyCloseBtn.addEventListener("click", function () {
       state.nearbyOpen = false;
+      state.selectedPlace = null;
       els.nearbySheet.hidden = true;
       els.nearbyBtn.classList.remove("is-active");
       els.nearbyBtn.setAttribute("aria-pressed", "false");
-      window.TopoSound.tick();
     });
 
     els.nearbyRefreshBtn.addEventListener("click", function () {
+      closeNearbyDetail();
       refreshSpatialDots();
-      window.TopoSound.radarPing();
     });
 
     document.querySelectorAll("#nearbyFilters .chip-filter").forEach(function (chip) {
@@ -2091,7 +2005,6 @@
           c.classList.toggle("is-active", c === chip);
         });
         renderNearbySheet();
-        window.TopoSound.tick();
       });
     });
 
@@ -2106,117 +2019,28 @@
     });
 
     els.soundBtn.addEventListener("click", function () {
-      var anyOn =
-        window.TopoSound.isEnabled() ||
-        (window.TopoRadio && window.TopoRadio.isEnabled()) ||
-        (state.audioMode === "birds" && window.TopoBiosphere && window.TopoBiosphere.getBirdState().active);
-      var next = !anyOn;
+      if (!window.TopoRadio) return;
+      var next = !window.TopoRadio.isEnabled();
       window.TopoSound.setEnabled(next);
-      if (state.audioMode === "fm" && window.TopoRadio) {
-        if (next) window.TopoRadio.unlockAndPlay();
-        else window.TopoRadio.setEnabled(false);
-      } else if (state.audioMode === "birds" && window.TopoBiosphere) {
-        window.TopoBiosphere.setBirdModeActive(next);
-      } else if (state.audioMode === "harp" && window.TopoSound.setHarpMode) {
-        window.TopoSound.setHarpMode(next);
-      }
-      if (!next && window.TopoBiosphere) {
-        window.TopoBiosphere.setParkAmbientBird(false);
-        window.TopoBiosphere.setBirdModeActive(false);
-      }
-      if (next) window.TopoSound.tick();
-      refreshAudioBarUI();
-      showToast(next ? "空间声景与当地音频已开启" : "全部音频已静音", 1800);
+      window.TopoRadio.setEnabled(next);
+      updateSoundUI();
+      showToast(next ? "当地实时广播已开启" : "广播已静音", 1800);
     });
-
-    if (els.audioModeBtn) {
-      els.audioModeBtn.addEventListener("click", function () {
-        var order = ["fm", "birds", "harp"];
-        var next = order[(order.indexOf(state.audioMode) + 1) % order.length];
-        setAudioMode(next);
-        window.TopoSound.tick();
-        var modeTip = {
-          fm: "已切换：本地实时 FM 广播",
-          birds: "已切换：当地真实野生鸟鸣实录",
-          harp: "已切换：建筑天际线五声琴弦（拖动建筑即可演奏）"
-        };
-        showToast(modeTip[next], 2300);
-      });
-    }
 
     if (els.radioStationBtn) {
       els.radioStationBtn.addEventListener("click", function () {
-        if (state.audioMode === "birds" && window.TopoBiosphere) {
-          var bs = window.TopoBiosphere.getBirdState();
-          window.TopoBiosphere.setBirdModeActive(!(bs.active && bs.playing));
-          refreshAudioBarUI();
-          return;
-        }
-        if (state.audioMode === "harp") {
-          window.TopoSound.setEnabled(!window.TopoSound.isEnabled());
-          refreshAudioBarUI();
-          return;
-        }
-        if (!window.TopoRadio) return;
-        window.TopoRadio.toggle();
+        if (window.TopoRadio) window.TopoRadio.toggle();
       });
     }
 
     if (els.radioNextBtn) {
       els.radioNextBtn.addEventListener("click", function () {
-        if (state.audioMode === "birds" && window.TopoBiosphere) {
-          window.TopoBiosphere.nextBird();
-          return;
-        }
-        if (state.audioMode === "harp" && window.TopoSound.playBuildingHarp) {
-          var heights = [18, 42, 95, 180, 260];
-          state.harpDialPct = window.TopoSound.playBuildingHarp("building", heights[Math.floor(Math.random() * heights.length)]);
-          refreshAudioBarUI();
-          return;
-        }
-        if (!window.TopoRadio) return;
-        window.TopoRadio.nextStation();
-      });
-    }
-
-    if (els.greetSpeakBtn) {
-      els.greetSpeakBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        if (!window.TopoBiosphere) return;
-        var reg = state.activeRegion || { id: "generic", name: state.anchorName };
-        window.TopoBiosphere.speakGreeting(reg.id, reg.name);
-        showToast("正在轻声播报「" + (reg.regionTag || reg.name) + "」风物问候", 2200);
-      });
-    }
-
-    if (els.antipodeBtn) {
-      els.antipodeBtn.addEventListener("click", function () {
-        if (!map || !window.TopoBiosphere) return;
-        var c = map.getCenter();
-        var anti = window.TopoBiosphere.getAntipode(c.lat, c.lng);
-        closeAllPopovers();
-        state.activePresetId = "antipode";
-        state.anchorName = "地球背面 " + formatCoords(anti.lng, anti.lat);
-        if (els.placeName) els.placeName.textContent = "地球背面";
-        updatePresetActiveUI();
-        syncCultureAndSolar(anti.lat, anti.lng, { label: "地球背面" });
-        syncWeatherForCoords(anti.lat, anti.lng, true);
-        syncBiosphereForCoords(anti.lat, anti.lng, true);
-        reverseGeocode(anti.lng, anti.lat, "地球背面", true);
-        map.flyTo({ center: [anti.lng, anti.lat], zoom: 6.2, pitch: 0, bearing: 0, duration: 1800, essential: true });
-        window.TopoSound.radarPing();
-        showToast("已穿过地心飞往地球背面（拉远视角可看全球地震脉动与 ISS）", 3200);
+        if (window.TopoRadio) window.TopoRadio.nextStation();
       });
     }
 
     if (window.TopoRadio) {
       window.TopoRadio.onStateChange(updateRadioUI);
-    }
-
-    if (window.TopoBiosphere) {
-      window.TopoBiosphere.onBirdState(function () {
-        if (state.audioMode === "birds") refreshAudioBarUI();
-      });
     }
 
     window.addEventListener("toposound:state", updateSoundUI);
@@ -2227,7 +2051,6 @@
       }
     });
 
-    updateTerrainBtnUI();
     bindReticleHover();
   }
 
@@ -2243,7 +2066,7 @@
     }
 
     document.addEventListener("pointermove", function (e) {
-      if (e.pointerType === "touch") return;
+      if (e.pointerType === "touch" || lightbox.open) return;
       var cx = window.innerWidth / 2;
       var cy = window.innerHeight / 2;
       var dx = e.clientX - cx;
@@ -2251,7 +2074,7 @@
       var distCenter = Math.hypot(dx, dy);
 
       var inZone = reticleHovered
-        ? distCenter <= 68 || (Math.abs(dx) <= 155 && dy >= -48 && dy <= 125)
+        ? distCenter <= 72 || (Math.abs(dx) <= 170 && dy >= -48 && dy <= 140)
         : distCenter <= 58;
 
       if (inZone) {
@@ -2262,7 +2085,7 @@
         reticleFadeTimer = setTimeout(function () {
           reticleFadeTimer = null;
           setReticleHovered(false);
-        }, 160);
+        }, 200);
       }
     });
 
@@ -2284,7 +2107,7 @@
         setReticleHovered(true);
         touchAutoTimer = setTimeout(function () {
           setReticleHovered(false);
-        }, 2600);
+        }, 3200);
       }
     });
   }
@@ -2320,11 +2143,7 @@
 
     var weatherCanvasEl = $("weatherCanvas");
     if (weatherCanvasEl) {
-      weatherCanvasCtrl = window.TopoWeather.initCanvas(weatherCanvasEl, {
-        onLightning: function () {
-          window.TopoSound.playThunder();
-        }
-      });
+      weatherCanvasCtrl = window.TopoWeather.initCanvas(weatherCanvasEl, {});
       weatherCanvasCtrl.setTheme(state.theme);
     }
 
@@ -2352,13 +2171,14 @@
     }
 
     resolveVectorTiles().then(function () {
-      var start = PRESETS.hk || { id: "hk", name: "香港 中环", city: "香港", state: "香港", countryCode: "HK", lng: 114.1588, lat: 22.2819, zoom: 15.2 };
+      var startLng = 114.1588;
+      var startLat = 22.2819;
       map = new maplibregl.Map({
         container: "map",
         style: buildCartoStyle(),
-        center: [start.lng, start.lat],
-        zoom: start.zoom,
-        pitch: 0, // Default top-down planar angle
+        center: [startLng, startLat],
+        zoom: 15.2,
+        pitch: 0,
         bearing: 0,
         maxPitch: 62,
         antialias: true,
@@ -2367,60 +2187,60 @@
 
       map.on("load", function () {
         updateTelemetry();
-        var startPlace = {
-          city: start.city || "",
-          state: start.state || "",
-          countryCode: start.countryCode || "",
-          label: start.name
-        };
-        syncCultureAndSolar(start.lat, start.lng, startPlace);
-        syncWeatherForCoords(start.lat, start.lng, true);
-        syncBiosphereForCoords(start.lat, start.lng, true);
-        syncRadioForCoords(start.lat, start.lng, startPlace, true);
+        var startPlace = { country: "中国", countryCode: "HK", state: "香港", city: "香港", label: "香港 中环" };
+        if (els.placeName) els.placeName.textContent = startPlace.label;
+        syncCultureAndSolar(startLat, startLng, startPlace);
+        syncWeatherForCoords(startLat, startLng, true);
+        syncBiosphereForCoords(startLat, startLng, true);
+        syncRadioForCoords(startLat, startLng, startPlace, true);
         startPlanetaryFeeds();
         requestGeolocation(false);
         setTimeout(function () {
           refreshSpatialDots();
           inspectCenterCrosshair();
-        }, 450);
+        }, 420);
       });
 
       map.on("zoomend", syncScaleDrivenLayers);
 
-      // Zero-lag move handler: never run heavy queryRenderedFeatures on drag frames
       map.on("move", function () {
         updateTelemetry();
-
         if (els.centerReticle) els.centerReticle.classList.add("is-panning");
         clearTimeout(panIdleTimer);
         panIdleTimer = setTimeout(function () {
           if (els.centerReticle) els.centerReticle.classList.remove("is-panning");
         }, 140);
-
-        var now = performance.now();
-        var centerPx = map.project(map.getCenter());
-        if (lastMovePos && now - lastMoveTime > 18) {
-          var distPx = Math.hypot(centerPx.x - lastMovePos.x, centerPx.y - lastMovePos.y);
-          var speed = (distPx / (now - lastMoveTime)) * 1000;
-          window.TopoSound.onPanSpeed(speed);
-        }
-        lastMovePos = centerPx;
-        lastMoveTime = now;
       });
 
       map.on("moveend", function () {
         if (els.centerReticle) els.centerReticle.classList.remove("is-panning");
         inspectCenterCrosshair();
         syncScaleDrivenLayers();
+
         var curCenter = map.getCenter();
-        if (
-          !state.lastRadioCoords ||
-          haversineMeters(state.lastRadioCoords.lng, state.lastRadioCoords.lat, curCenter.lng, curCenter.lat) >= 22000
-        ) {
-          reverseGeocode(curCenter.lng, curCenter.lat, state.anchorName, true);
+        var distFromGeo = state.lastGeocodeCoords
+          ? haversineMeters(state.lastGeocodeCoords.lng, state.lastGeocodeCoords.lat, curCenter.lng, curCenter.lat)
+          : Infinity;
+        var distFromRadio = state.lastRadioCoords
+          ? haversineMeters(state.lastRadioCoords.lng, state.lastRadioCoords.lat, curCenter.lng, curCenter.lat)
+          : Infinity;
+
+        // Instant coordinate-first radio re-tune whenever panning >= 12km to a new city/region
+        var shouldTuneRadio = distFromRadio >= 12000;
+        if (shouldTuneRadio) {
+          syncRadioForCoords(curCenter.lat, curCenter.lng, { label: state.anchorName }, true);
           syncWeatherForCoords(curCenter.lat, curCenter.lng, true);
           syncBiosphereForCoords(curCenter.lat, curCenter.lng, true);
         }
+
+        // Fast Photon reverse-geocode update whenever crosshair moves >= 350m (keeps village/street exact!)
+        if (distFromGeo >= 350 || shouldTuneRadio) {
+          clearTimeout(geocodeTimer);
+          geocodeTimer = setTimeout(function () {
+            reverseGeocode(curCenter.lng, curCenter.lat, state.anchorName, shouldTuneRadio);
+          }, 420);
+        }
+
         clearTimeout(dotRefreshTimer);
         dotRefreshTimer = setTimeout(function () {
           refreshSpatialDots();

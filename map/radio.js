@@ -1,8 +1,8 @@
 /* ==========================================================================
-   TOPOGRAPHICA II — Strict Local Regional FM Broadcast Engine
-   Eliminates cross-province leakage via strict City > Province > National
-   tiering, verified HTTPS city banks, cross-province token guard, and
-   retro FM frequency dial telemetry.
+   TOPOGRAPHICA II — Fast Local Regional FM Broadcast Engine
+   Strict City > Province > National tiering, immediate coordinate-first
+   region tuning (no waiting on slow geocoders), fast 3.5s failover, and
+   verified HTTPS stations across China + Global regions.
    ========================================================================== */
 
 window.TopoRadio = (function () {
@@ -14,9 +14,8 @@ window.TopoRadio = (function () {
     "https://at1.api.radio-browser.info"
   ];
 
-  // Chinese province & major city tokens used to block cross-province API leakage
   var CN_REGION_TOKENS = [
-    "河南", "郑州", "洛阳", "开封", "南阳", "安阳", "新乡", "焦作", "许昌",
+    "河南", "郑州", "洛阳", "开封", "南阳", "安阳", "新乡", "焦作", "许昌", "荥阳",
     "北京", "天津", "河北", "石家庄", "保定", "唐山",
     "上海", "江苏", "南京", "苏州", "无锡", "常州", "浙江", "杭州", "宁波", "温州", "安徽", "合肥", "芜湖",
     "广东", "广州", "深圳", "佛山", "东莞", "珠海", "惠州", "怀集", "广西", "南宁", "桂林", "柳州", "香港", "澳门", "海南", "海口",
@@ -26,15 +25,15 @@ window.TopoRadio = (function () {
     "山东", "济南", "青岛", "烟台", "辽宁", "沈阳", "大连", "吉林", "长春", "黑龙江", "哈尔滨", "内蒙古", "呼和浩特", "台湾", "台北"
   ];
 
-  // Verified live HTTP 200 HTTPS regional banks (tested 2026-12-04)
+  // Live-verified HTTP 200 HTTPS regional banks
   var REGIONAL_BANKS = [
     {
       id: "henan",
       regionLabel: "河南 郑州",
       lat: 34.769,
       lng: 113.688,
-      allowTokens: ["河南", "郑州", "洛阳", "开封", "金水", "郑东", "中原", "henan", "honan", "zhengzhou"],
-      keywords: ["河南", "郑州", "金水", "郑东", "洛阳", "开封", "南阳", "安阳", "新乡", "许昌", "焦作", "henan", "zhengzhou", "honan"],
+      allowTokens: ["河南", "郑州", "洛阳", "开封", "荥阳", "金水", "郑东", "中原", "henan", "honan", "zhengzhou"],
+      keywords: ["河南", "郑州", "金水", "郑东", "荥阳", "洛阳", "开封", "南阳", "安阳", "新乡", "许昌", "焦作", "henan", "zhengzhou", "honan"],
       stations: [
         { name: "郑州交通广播", freq: "91.2", scope: "同城", region: "郑州", url: "https://lhttp.qtfm.cn/live/1211/64k.mp3", lat: 34.756, lng: 113.668, isHls: false },
         { name: "郑州音乐广播", freq: "94.4", scope: "同城", region: "郑州", url: "https://lhttp.qtfm.cn/live/4921/64k.mp3", lat: 34.773, lng: 113.731, isHls: false },
@@ -78,7 +77,7 @@ window.TopoRadio = (function () {
     },
     {
       id: "south",
-      regionLabel: "粤港澳 大湾区",
+      regionLabel: "粤港澳",
       lat: 22.2819,
       lng: 114.1588,
       allowTokens: ["香港", "广东", "广州", "深圳", "珠江", "粤", "佛山", "怀集", "澳门", "hong kong", "guangdong", "kwangtung"],
@@ -92,7 +91,7 @@ window.TopoRadio = (function () {
     },
     {
       id: "chongqing",
-      regionLabel: "重庆 山城",
+      regionLabel: "重庆",
       lat: 29.5572,
       lng: 106.5770,
       allowTokens: ["重庆", "渝", "chongqing"],
@@ -125,45 +124,46 @@ window.TopoRadio = (function () {
       keywords: ["陕西", "西安", "长安", "碑林", "雁塔", "shaanxi", "xian", "xi'an"],
       stations: [
         { name: "西安交通旅游广播", freq: "104.3", scope: "同城", region: "西安", url: "https://lhttp.qtfm.cn/live/1610/64k.mp3", lat: 34.259, lng: 108.947, isHls: false },
-        { name: "CNR-3 音乐之声", freq: "90.0", scope: "全国", region: "央广", url: "https://ngcdn001.cnr.cn/live/yyzs/index.m3u8", lat: null, lng: null, isHls: true },
-        { name: "CNR-1 中国之声", freq: "106.1", scope: "全国", region: "央广", url: "https://lhttp.qtfm.cn/live/15318317/64k.mp3", lat: null, lng: null, isHls: false }
+        { name: "CNR-3 音乐之声", freq: "90.0", scope: "全国", region: "央广", url: "https://ngcdn001.cnr.cn/live/yyzs/index.m3u8", lat: null, lng: null, isHls: true }
       ]
     },
     {
       id: "japan",
-      regionLabel: "东京 日本",
+      regionLabel: "日本",
       lat: 35.6595,
       lng: 139.7016,
       allowTokens: ["tokyo", "japan", "kanagawa", "osaka", "东京", "日本"],
-      keywords: ["东京", "tokyo", "日本", "japan", "大阪", "osaka", "kanagawa", "涉谷", "涩谷"],
+      keywords: ["东京", "tokyo", "日本", "japan", "大阪", "osaka", "京都", "kyoto", "涉谷", "涩谷"],
       stations: [
-        { name: "Retro-Ko Radio", freq: "89.7", scope: "同城", region: "东京圈", url: "https://radio.retroko.com/listen/retroko/radio.mp3", lat: 35.707, lng: 139.666, isHls: false },
-        { name: "SOUND UP STATION NFRS", freq: "85.1", scope: "区域", region: "日本", url: "https://stream2.rcast.net/70945", lat: 34.639, lng: 135.502, isHls: false }
+        { name: "Retro-Ko Radio", freq: "89.7", scope: "当地", region: "东京圈", url: "https://radio.retroko.com/listen/retroko/radio.mp3", lat: 35.707, lng: 139.666, isHls: false },
+        { name: "SOUND UP STATION NFRS", freq: "85.1", scope: "当地", region: "大阪", url: "https://stream2.rcast.net/70945", lat: 34.639, lng: 135.502, isHls: false }
       ]
     },
     {
       id: "us",
-      regionLabel: "旧金山 北美",
+      regionLabel: "北美",
       lat: 37.7929,
       lng: -122.4119,
-      allowTokens: ["san francisco", "california", "bay", "us"],
-      keywords: ["旧金山", "san francisco", "california", "new york", "united states", "america", "us"],
+      allowTokens: ["san francisco", "california", "bay", "new york", "us"],
+      keywords: ["旧金山", "纽约", "洛杉矶", "美国", "san francisco", "california", "new york", "united states", "los angeles"],
       stations: [
-        { name: "SomaFM Groove Salad", freq: "91.7", scope: "同城", region: "San Francisco", url: "https://ice4.somafm.com/groovesalad-128-mp3", lat: 37.809, lng: -122.409, isHls: false },
-        { name: "Classic Vinyl HD", freq: "101.9", scope: "区域", region: "US", url: "https://icecast.walmradio.com:8443/classic", lat: 40.752, lng: -73.975, isHls: false }
+        { name: "SomaFM Groove Salad", freq: "91.7", scope: "当地", region: "San Francisco", url: "https://ice4.somafm.com/groovesalad-128-mp3", lat: 37.809, lng: -122.409, isHls: false },
+        { name: "SomaFM Lush", freq: "95.3", scope: "当地", region: "San Francisco", url: "https://ice4.somafm.com/lush-128-mp3", lat: 37.785, lng: -122.418, isHls: false },
+        { name: "Classic Vinyl HD", freq: "101.9", scope: "区域", region: "New York", url: "https://icecast.walmradio.com:8443/classic", lat: 40.752, lng: -73.975, isHls: false }
       ]
     },
     {
       id: "europe",
-      regionLabel: "苏黎世 欧洲",
+      regionLabel: "欧洲",
       lat: 47.3724,
       lng: 8.5417,
-      allowTokens: ["zurich", "swiss", "switzerland", "germany", "berlin", "france"],
-      keywords: ["苏黎世", "zurich", "zürich", "switzerland", "germany", "france", "berlin", "paris", "london", "ch"],
+      allowTokens: ["zurich", "swiss", "switzerland", "germany", "berlin", "france", "paris", "london", "italy", "spain"],
+      keywords: ["苏黎世", "瑞士", "德国", "法国", "巴黎", "伦敦", "意大利", "西班牙", "zurich", "switzerland", "germany", "france", "paris", "berlin", "london", "italy", "spain"],
       stations: [
-        { name: "Radio Swiss Jazz", freq: "96.3", scope: "同城", region: "Switzerland", url: "https://stream.srg-ssr.ch/m/rsj/mp3_128", lat: 47.372, lng: 8.542, isHls: false },
-        { name: "Deutschlandfunk DLF", freq: "97.7", scope: "区域", region: "Europe", url: "https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3?aggregator=web", lat: 52.48, lng: 13.335, isHls: false },
-        { name: "RMC Info Talk Sport", freq: "103.1", scope: "区域", region: "France", url: "https://audio.bfmtv.com/rmcradio_128.mp3", lat: 47.279, lng: 3.164, isHls: false }
+        { name: "Radio Swiss Jazz", freq: "96.3", scope: "当地", region: "Switzerland", url: "https://stream.srg-ssr.ch/m/rsj/mp3_128", lat: 47.372, lng: 8.542, isHls: false },
+        { name: "Radio Swiss Classic", freq: "98.2", scope: "当地", region: "Switzerland", url: "https://stream.srg-ssr.ch/m/rsc_de/mp3_128", lat: 47.368, lng: 8.546, isHls: false },
+        { name: "Deutschlandfunk DLF", freq: "97.7", scope: "区域", region: "Berlin", url: "https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3?aggregator=web", lat: 52.48, lng: 13.335, isHls: false },
+        { name: "RMC Info Talk Sport", freq: "103.1", scope: "区域", region: "France", url: "https://audio.bfmtv.com/rmcradio_128.mp3", lat: 48.856, lng: 2.352, isHls: false }
       ]
     }
   ];
@@ -190,6 +190,8 @@ window.TopoRadio = (function () {
   var regionCache = {};
   var listeners = [];
   var lastBucketKey = "";
+  var activeRegionId = "";
+  var tuneToken = 0;
 
   function haversineKm(lng1, lat1, lng2, lat2) {
     var R = 6371;
@@ -212,7 +214,6 @@ window.TopoRadio = (function () {
     var name = (station && station.name) || "";
     var m = name.match(/(?:FM\s*)?((?:8[7-9]|9\d|10[0-8])(?:\.\d)?)/i);
     if (m) return m[1];
-    // Stable deterministic pseudo-FM display frequency within 88.0 - 107.6
     var hash = 0;
     for (var i = 0; i < name.length; i++) hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
     var val = 88.2 + (Math.abs(hash) % 192) * 0.1;
@@ -234,7 +235,7 @@ window.TopoRadio = (function () {
       status: status,
       regionLabel: regionLabel,
       station: cur,
-      scope: (cur && cur.scope) || "本地",
+      scope: (cur && cur.scope) || "当地",
       freq: freq,
       dialPct: cur ? computeDialPct(freq) : 50,
       stationIdx: stationIdx,
@@ -285,7 +286,7 @@ window.TopoRadio = (function () {
     var startVol = audio.volume;
     var startTs = performance.now();
     function step(now) {
-      var p = Math.min(1, (now - startTs) / Math.max(80, durationMs || 500));
+      var p = Math.min(1, (now - startTs) / Math.max(80, durationMs || 420));
       audio.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * p));
       if (p < 1) fadeRaf = requestAnimationFrame(step);
     }
@@ -309,7 +310,7 @@ window.TopoRadio = (function () {
     clearTimeout(stallTimer);
     failAttempts = 0;
     status = "playing";
-    fadeVolumeTo(0.55, 620);
+    fadeVolumeTo(0.55, 450);
     emit();
   });
 
@@ -339,7 +340,7 @@ window.TopoRadio = (function () {
     status = "tuning";
     emit();
     if (!isRetry && window.TopoSound && typeof window.TopoSound.playTuningSweep === "function") {
-      window.TopoSound.playTuningSweep(0.42);
+      window.TopoSound.playTuningSweep(0.22);
     }
 
     audio.volume = 0.01;
@@ -348,10 +349,10 @@ window.TopoRadio = (function () {
     clearTimeout(stallTimer);
     stallTimer = setTimeout(function () {
       if (status === "tuning") handleStreamFailure();
-    }, 6000);
+    }, 3500);
 
     if (isHls && window.Hls && window.Hls.isSupported()) {
-      hls = new window.Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 16 });
+      hls = new window.Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 14 });
       hls.on(window.Hls.Events.ERROR, function (_, data) {
         if (data && data.fatal) handleStreamFailure();
       });
@@ -369,6 +370,7 @@ window.TopoRadio = (function () {
 
   function pickMatchedBank(lat, lng, placeInfo) {
     var text = (
+      (placeInfo && placeInfo.country ? placeInfo.country + " " : "") +
       (placeInfo && placeInfo.state ? placeInfo.state + " " : "") +
       (placeInfo && placeInfo.city ? placeInfo.city + " " : "") +
       (placeInfo && placeInfo.label ? placeInfo.label : "")
@@ -390,8 +392,7 @@ window.TopoRadio = (function () {
         nearest = bank;
       }
     });
-    // Only bind a curated regional bank by distance if genuinely within that province (~220km)
-    if (nearest && bestDist <= 220) return nearest;
+    if (nearest && bestDist <= 280) return nearest;
     return null;
   }
 
@@ -419,7 +420,7 @@ window.TopoRadio = (function () {
       if (idx >= API_MIRRORS.length) return Promise.resolve([]);
       var url = API_MIRRORS[idx++] + queryPath;
       var ctrl = new AbortController();
-      var timer = setTimeout(function () { ctrl.abort(); }, 3400);
+      var timer = setTimeout(function () { ctrl.abort(); }, 2400);
       return fetch(url, { signal: ctrl.signal })
         .then(function (r) {
           clearTimeout(timer);
@@ -438,12 +439,12 @@ window.TopoRadio = (function () {
     var url = raw.url_resolved || raw.url || "";
     var sLat = typeof raw.geo_lat === "number" ? raw.geo_lat : null;
     var sLng = typeof raw.geo_long === "number" ? raw.geo_long : null;
-    var name = String(raw.name || "").replace(/·/g, " ").trim() || "本地广播";
+    var name = String(raw.name || "").replace(/·/g, " ").trim() || "当地广播";
     return {
       name: name,
       freq: extractFreq({ name: name }),
-      scope: scopeLabel || "本地",
-      region: raw.state || fallbackRegion || "本地",
+      scope: scopeLabel || "当地",
+      region: raw.state || raw.country || fallbackRegion || "当地",
       url: url,
       lat: sLat,
       lng: sLng,
@@ -472,54 +473,69 @@ window.TopoRadio = (function () {
     var cc = ((placeInfo && placeInfo.countryCode) || "").toUpperCase();
     var bank = pickMatchedBank(lat, lng, placeInfo);
 
-    var bucketKey = lat.toFixed(1) + "," + lng.toFixed(1) + "|" + (cityClean || stateClean || (bank && bank.id) || cc);
+    var targetRegionId = (bank && bank.id) || (cc === "CN" ? (stateClean || cityClean || "cn") : (cc || lat.toFixed(0) + "," + lng.toFixed(0)));
+    var bucketKey = lat.toFixed(1) + "," + lng.toFixed(1) + "|" + targetRegionId + "|" + cityClean;
     if (bucketKey === lastBucketKey && regionStations.length) {
       return Promise.resolve(regionStations);
     }
+
+    var regionChanged = targetRegionId !== activeRegionId;
     lastBucketKey = bucketKey;
+    activeRegionId = targetRegionId;
+    var myToken = ++tuneToken;
 
     regionLabel =
-      (placeInfo && (placeInfo.city || placeInfo.state || placeInfo.label)) ||
+      (placeInfo && (placeInfo.city || placeInfo.state || placeInfo.country || placeInfo.label)) ||
       (bank && bank.regionLabel) ||
       "当前视区";
 
     if (regionCache[bucketKey]) {
-      regionStations = regionCache[bucketKey];
-      stationIdx = 0;
-      failAttempts = 0;
-      startCurrentStation(false);
+      var cached = regionCache[bucketKey];
+      var curUrl = regionStations[stationIdx] && regionStations[stationIdx].url;
+      regionStations = cached;
+      if (regionChanged || !curUrl || cached.findIndex(function (s) { return s.url === curUrl; }) === -1) {
+        stationIdx = 0;
+        failAttempts = 0;
+        startCurrentStation(false);
+      } else {
+        emit();
+      }
       return Promise.resolve(regionStations);
     }
 
-    // Build allow-tokens for strict local validation
     var allowTokens = [];
     if (cityClean) allowTokens.push(cityClean);
     if (stateClean) allowTokens.push(stateClean);
     if (bank && bank.allowTokens) allowTokens = allowTokens.concat(bank.allowTokens);
 
-    // 1. Immediately load curated local bank (if matched) or national CN fallback
     var bankCity = [];
     var bankProv = [];
     var bankNat = [];
     if (bank) {
       bank.stations.forEach(function (st) {
-        if (st.scope === "同城") bankCity.push(st);
+        if (st.scope === "同城" || st.scope === "当地") bankCity.push(st);
         else if (st.scope === "省台" || st.scope === "区域") bankProv.push(st);
         else bankNat.push(st);
       });
-    } else if (cc === "CN" || (lng >= 73 && lng <= 135 && lat >= 18 && lat <= 54)) {
+    } else if (cc === "CN" || (!cc && lng >= 73 && lng <= 135 && lat >= 18 && lat <= 54)) {
       bankNat = NATIONAL_CN_FALLBACK.slice();
     }
 
     var immediate = dedupeAndFilter([].concat(bankCity, bankProv, bankNat));
     if (immediate.length) {
+      var playingUrl = regionStations[stationIdx] && regionStations[stationIdx].url;
+      var stillInRegion = playingUrl && immediate.some(function (s) { return s.url === playingUrl; });
       regionStations = immediate;
-      stationIdx = 0;
-      failAttempts = 0;
-      startCurrentStation(false);
+      if (regionChanged || !stillInRegion) {
+        stationIdx = 0;
+        failAttempts = 0;
+        startCurrentStation(false);
+      }
+    } else if (regionChanged && userActivated && enabled) {
+      status = "tuning";
+      emit();
     }
 
-    // 2. Query Radio Browser strictly by local City, local Province, and tight <=110km geo radius
     var tasks = [];
     var taskKinds = [];
 
@@ -549,10 +565,10 @@ window.TopoRadio = (function () {
       tasks.push(
         fetchRadioBrowser(
           "/json/stations/search?countrycode=" + encodeURIComponent(cc) +
-          "&has_geo_info=true&hidebroken=true&order=clickcount&reverse=true&limit=14"
+          "&hidebroken=true&order=clickcount&reverse=true&limit=14"
         )
       );
-      taskKinds.push("geo");
+      taskKinds.push("country");
     }
 
     if (!tasks.length) {
@@ -561,54 +577,54 @@ window.TopoRadio = (function () {
     }
 
     return Promise.all(tasks).then(function (batches) {
+      if (myToken !== tuneToken) return regionStations;
+
       var apiCity = [];
       var apiProv = [];
+      var apiCountry = [];
 
       batches.forEach(function (arr, bi) {
         if (!Array.isArray(arr)) return;
         var kind = taskKinds[bi];
         arr.forEach(function (raw) {
-          var scope = kind === "city" ? "同城" : kind === "state" ? "省台" : "同城";
+          var scope = kind === "city" ? "同城" : kind === "state" ? "省台" : "当地";
           var mapped = mapApiStation(raw, lat, lng, regionLabel, scope);
           if (!isPlayableStation(mapped)) return;
 
-          if (kind === "geo") {
-            // Strict <=110km radius for geo-tagged stations (never 400-600km cross-province)
-            if (mapped.distKm > 110) return;
-          } else if (allowTokens.length && isForeignProvinceStation(mapped, allowTokens)) {
+          if (kind !== "country" && allowTokens.length && isForeignProvinceStation(mapped, allowTokens)) {
             return;
           }
 
-          if (kind === "city" || mapped.distKm <= 65) apiCity.push(mapped);
-          else apiProv.push(mapped);
+          if (kind === "city") apiCity.push(mapped);
+          else if (kind === "state") apiProv.push(mapped);
+          else apiCountry.push(mapped);
         });
       });
 
       apiCity.sort(function (a, b) { return a.distKm - b.distKm; });
       apiProv.sort(function (a, b) { return a.distKm - b.distKm; });
+      apiCountry.sort(function (a, b) { return a.distKm - b.distKm; });
 
-      // Strict priority: curated city > API city > curated province > API province > national fallback
-      var localCombined = dedupeAndFilter([].concat(bankCity, apiCity, bankProv, apiProv));
-      var merged = localCombined.length >= 3
+      var isChina = cc === "CN" || (!cc && lng >= 73 && lng <= 135 && lat >= 18 && lat <= 54);
+      var localCombined = dedupeAndFilter([].concat(bankCity, apiCity, bankProv, apiProv, apiCountry));
+      var merged = localCombined.length >= 2
         ? dedupeAndFilter([].concat(localCombined, bankNat)).slice(0, 10)
-        : dedupeAndFilter([].concat(localCombined, bankNat, NATIONAL_CN_FALLBACK)).slice(0, 10);
+        : dedupeAndFilter([].concat(localCombined, bankNat, isChina ? NATIONAL_CN_FALLBACK : REGIONAL_BANKS[9].stations)).slice(0, 10);
 
       if (merged.length) {
         regionCache[bucketKey] = merged;
         var currentUrl = regionStations[stationIdx] && regionStations[stationIdx].url;
+        var keepIdx = currentUrl ? merged.findIndex(function (s) { return s.url === currentUrl; }) : -1;
         regionStations = merged;
-        var keepIdx = currentUrl ? regionStations.findIndex(function (s) { return s.url === currentUrl; }) : -1;
-        if (keepIdx !== -1) {
+
+        // If the newly resolved region does not contain the currently playing station, switch immediately!
+        if (keepIdx !== -1 && !regionChanged) {
           stationIdx = keepIdx;
           emit();
         } else {
           stationIdx = 0;
           failAttempts = 0;
-          if (!userActivated || status !== "playing") {
-            startCurrentStation(false);
-          } else {
-            emit();
-          }
+          startCurrentStation(false);
         }
       }
       return regionStations;
@@ -700,7 +716,7 @@ window.TopoRadio = (function () {
         status: status,
         regionLabel: regionLabel,
         station: cur,
-        scope: (cur && cur.scope) || "本地",
+        scope: (cur && cur.scope) || "当地",
         freq: freq,
         dialPct: cur ? computeDialPct(freq) : 50,
         stationIdx: stationIdx,

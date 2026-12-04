@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TOPOGRAPHICA II — 极简气象、城市风物与空间广播地图</title>
-  <meta name="description" content="默认俯视平面实线地图，支持 60fps 建筑沙盘雕塑 2.5D、城市风物地标与地域微光色票、实时天文昼夜光影以及严格本地 FM 无线电台调频。" />
+  <title>TOPOGRAPHICA II — 极简气象与空间感知地图</title>
+  <meta name="description" content="瑞士建筑仪器风格的极简地理信息地图，支持 60fps 建筑沙盘雕塑 2.5D、Minecraft 风格传送指令、全球建筑人文探索与本地实时 FM 广播。" />
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
 
   <!-- China-Accessible Typography & MapLibre GL JS + maplibre-contour + hls.js -->
@@ -17,7 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.1.0/dist/index.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 
-  <link rel="stylesheet" href="./styles.css?v=20261204c" />
+  <link rel="stylesheet" href="./styles.css?v=20261204d" />
 </head>
 <body>
   <!-- z-index 0: Procedural Subtle Topographic Backdrop Before Tiles Settle -->
@@ -28,10 +28,6 @@
         <path d="M-80 620 C180 470, 340 570, 560 420 C760 280, 980 370, 1280 200" />
         <path d="M-80 560 C200 410, 360 500, 580 360 C780 220, 1000 300, 1280 140" />
         <path d="M-80 500 C220 350, 380 430, 600 300 C800 170, 1020 240, 1280 80" />
-        <ellipse cx="640" cy="390" rx="240" ry="128" />
-        <ellipse cx="640" cy="390" rx="176" ry="92" />
-        <ellipse cx="640" cy="390" rx="112" ry="56" />
-        <ellipse cx="640" cy="390" rx="52" ry="26" />
       </g>
     </svg>
   </div>
@@ -39,40 +35,53 @@
   <!-- z-index 1: Full-Bleed MapLibre WebGL Canvas -->
   <div id="map" role="application" aria-label="极简气象与空间感知地图"></div>
 
-  <!-- z-index 3: Dynamic Weather Atmospheric Overlay -->
+  <!-- z-index 3: Dynamic Weather, Wind Streamlines & Night Sky Canvas -->
   <canvas id="weatherCanvas" aria-hidden="true"></canvas>
 
-  <!-- z-index 4: Optical Focus Veil (60fps Single-Pass in 2D, Horizon Atmosphere in 2.5D) -->
+  <!-- z-index 4: Optical Focus Veil + Mathematically Concentric Slowly-Rotating Precision Ring -->
   <div class="optical-focus-veil" aria-hidden="true">
     <div class="focus-blur-soft"></div>
     <div class="focus-blur-deep"></div>
     <div class="horizon-atmosphere"></div>
     <div class="focus-vignette"></div>
-    <svg class="focus-ring-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none">
-      <ellipse cx="500" cy="500" rx="255" ry="245" stroke="currentColor" stroke-width="0.65" stroke-dasharray="3 6" opacity="0.22" />
-      <path d="M500 245V262M500 738V755M235 500H252M748 500H765" stroke="currentColor" stroke-width="0.8" opacity="0.32" />
+    <svg class="focus-ring-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" fill="none">
+      <!-- Outer precision dashed orbit (slow clockwise spin) -->
+      <g class="ring-orbit-outer">
+        <circle cx="300" cy="300" r="274" stroke="currentColor" stroke-width="0.7" stroke-dasharray="2 7" opacity="0.26" />
+        <circle cx="300" cy="300" r="274" stroke="currentColor" stroke-width="1.15" stroke-dasharray="14 201.2" opacity="0.44" />
+      </g>
+      <!-- Inner subtle hairline arc segments (glacial counter-spin) -->
+      <g class="ring-orbit-inner">
+        <circle cx="300" cy="300" r="256" stroke="currentColor" stroke-width="0.55" stroke-dasharray="32 169 8 193" opacity="0.18" />
+      </g>
+      <!-- Fixed true cardinal reference hairlines aligned with exact center (300, 300) -->
+      <g class="ring-cardinals" stroke="currentColor" stroke-width="0.85" stroke-linecap="round" opacity="0.34">
+        <path d="M300 18V32M300 568V582M18 300H32M568 300H582" />
+      </g>
     </svg>
   </div>
 
-  <!-- z-index 6: Dead-Center Crosshair Selector ("中心准星即选择器") -->
+  <!-- z-index 6: Dead-Center Crosshair Selector -->
   <div class="center-reticle" id="centerReticle" aria-live="polite" aria-atomic="true">
     <div class="reticle-target">
       <svg class="reticle-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <circle class="reticle-ring" cx="32" cy="32" r="21" stroke="currentColor" stroke-width="1.1" />
-        <circle class="reticle-pulse-ring" cx="32" cy="32" r="21" stroke="currentColor" stroke-width="0.9" />
-        <path class="reticle-ticks" d="M32 4V11M32 53V60M4 32H11M53 32H60" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" />
-        <circle class="reticle-pinhole" cx="32" cy="32" r="2" fill="currentColor" />
+        <circle class="reticle-ring" cx="32" cy="32" r="21" stroke="currentColor" stroke-width="1.05" />
+        <circle class="reticle-pulse-ring" cx="32" cy="32" r="21" stroke="currentColor" stroke-width="0.85" />
+        <path class="reticle-ticks" d="M32 4V11M32 53V60M4 32H11M53 32H60" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" />
+        <circle class="reticle-pinhole" cx="32" cy="32" r="1.9" fill="currentColor" />
       </svg>
     </div>
     <div class="reticle-readout" id="reticleReadout">
       <div class="reticle-layout">
-        <img class="reticle-thumb" id="reticleThumb" alt="" hidden />
+        <button class="reticle-thumb-btn" id="reticleThumbBtn" type="button" title="点击展开大图" hidden>
+          <img class="reticle-thumb" id="reticleThumb" alt="" />
+        </button>
         <div class="reticle-text-col">
           <div class="reticle-primary-row">
             <span class="zone-dot" id="zoneDot" aria-hidden="true"></span>
-            <span class="reticle-primary" id="reticlePrimary">香港 中环 核心区域</span>
+            <span class="reticle-primary" id="reticlePrimary">香港 中环</span>
           </div>
-          <div class="reticle-secondary" id="reticleSecondary">街区 Z 15.2 2D 俯视</div>
+          <div class="reticle-secondary" id="reticleSecondary">Z 15.2  2D 俯视</div>
           <div class="reticle-story" id="reticleStory" hidden></div>
         </div>
       </div>
@@ -80,143 +89,66 @@
   </div>
 
   <!-- ======================================================================
-       z-index 20: TOP-LEFT MINIMAL WEATHER, LOCATION & CULTURAL HUD
+       z-index 20: SWISS-MINIMAL TOP-LEFT TELEMETRY BAR + MINECRAFT /tp DRAWER
        ====================================================================== -->
   <header class="hud-weather-location">
-    <button class="weather-location-pill" id="locationWeatherBtn" type="button" aria-expanded="false" aria-controls="controlPopover" title="点击查看城市风物签、切换城市或预览气象动态">
-      <span class="pill-top-row">
+    <button class="hud-bar" id="locationWeatherBtn" type="button" aria-expanded="false" aria-controls="controlPopover" title="点击切换天气动态或输入 /tp 指令传送（快捷键 /）">
+      <span class="hud-bar-main">
         <span class="pulse-dot" aria-hidden="true"></span>
-        <span class="place-title" id="placeName">香港 中环</span>
-        <span class="weather-chip">
+        <span class="place-title" id="placeName">定位中...</span>
+        <span class="hud-sep" aria-hidden="true"></span>
+        <span class="weather-inline">
           <span class="weather-glyph" id="weatherIcon" aria-hidden="true"></span>
           <span class="weather-temp" id="weatherTemp">--°</span>
-          <span class="weather-label" id="weatherLabel">同步中</span>
+          <span class="weather-label" id="weatherLabel">同步</span>
         </span>
-        <svg class="chevron-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <svg class="chevron-icon" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M4.5 6.5L8 10L11.5 6.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </span>
-      <span class="pill-sub-row">
-        <span id="coordReadout">22.2819° N 114.1588° E</span>
-        <span class="sub-divider">/</span>
-        <span id="weatherMeta">气象加载中</span>
-      </span>
-      <span class="pill-culture-row">
-        <span class="culture-swatch-dot" aria-hidden="true"></span>
-        <span class="culture-region-tag" id="regionCultureTag">维港 太平山麓</span>
-        <span class="sub-divider">/</span>
-        <span class="solar-badge" id="solarBadge">夜幕 --:--</span>
+      <span class="hud-bar-meta">
+        <span id="coordReadout">22.2819° N  114.1588° E</span>
+        <span class="meta-slash">/</span>
+        <span id="weatherMeta">气象同步中</span>
+        <span class="meta-slash">/</span>
+        <span id="solarBadge">--:--</span>
       </span>
     </button>
 
-    <!-- Dropdown Popover: City Heritage Card + Weather + Terrain + Search + Presets -->
-    <div class="glass-popover control-popover" id="controlPopover" hidden>
-      <!-- Regional Heritage Card -->
-      <div class="heritage-card" id="heritageCard">
-        <div class="heritage-head">
-          <div class="heritage-title-wrap">
-            <span class="heritage-tag" id="heritageCardTag">维港 太平山麓</span>
-            <button class="greet-speak-btn" id="greetSpeakBtn" type="button" title="轻听一句当地风物问候" aria-label="轻听当地问候">
-              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M2.5 6.2H5.2L8.6 3.4V12.6L5.2 9.8H2.5V6.2Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
-                <path d="M11 5.6C12 6.6 12 9.4 11 10.4M12.8 3.9C14.6 5.9 14.6 10.1 12.8 12.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-              </svg>
-            </button>
-          </div>
-          <span class="palette-badge" id="paletteBadge">
-            <span class="palette-dot primary"></span>
-            <span class="palette-dot secondary"></span>
-            <span id="paletteNameText">维港青 / 霓虹银</span>
-          </span>
-        </div>
-        <p class="heritage-epithet" id="heritageEpithet">海湾群峰之畔 / 高密立体摩天与百年叮叮电车</p>
-        <div class="heritage-chips" id="heritageChips"></div>
-      </div>
-
-      <div class="popover-divider"></div>
-
-      <div class="popover-section">
-        <div class="popover-label-row">
-          <span class="popover-label">大气动态与起伏</span>
-          <div class="popover-inline-controls">
-            <span class="popover-hint" id="weatherSourceTag">实时同步</span>
-            <button class="terrain-mode-btn" id="terrainToggleBtn" type="button" title="控制 2.5D 下的山地高程起伏（智能模式在平原自动关闭以保持 60fps 锐利）">起伏: 智能</button>
-          </div>
-        </div>
-        <div class="weather-grid" id="weatherGrid">
-          <button class="weather-mode-btn is-active" type="button" data-weather="live">实时</button>
-          <button class="weather-mode-btn" type="button" data-weather="clear">晴</button>
-          <button class="weather-mode-btn" type="button" data-weather="cloudy">云</button>
-          <button class="weather-mode-btn" type="button" data-weather="rain">雨</button>
-          <button class="weather-mode-btn" type="button" data-weather="snow">雪</button>
-          <button class="weather-mode-btn" type="button" data-weather="fog">雾</button>
-          <button class="weather-mode-btn" type="button" data-weather="storm">雷</button>
+    <!-- Ultra-Minimal Dropdown Drawer: Weather Strip + Minecraft /tp Command Bar ONLY -->
+    <div class="hud-drawer" id="controlPopover" hidden>
+      <div class="drawer-section">
+        <div class="weather-strip" id="weatherGrid" role="group" aria-label="天气动态">
+          <button class="weather-seg is-active" type="button" data-weather="live">实时</button>
+          <button class="weather-seg" type="button" data-weather="clear">晴</button>
+          <button class="weather-seg" type="button" data-weather="cloudy">云</button>
+          <button class="weather-seg" type="button" data-weather="rain">雨</button>
+          <button class="weather-seg" type="button" data-weather="snow">雪</button>
+          <button class="weather-seg" type="button" data-weather="fog">雾</button>
+          <button class="weather-seg" type="button" data-weather="storm">雷</button>
         </div>
       </div>
 
-      <div class="popover-divider"></div>
+      <div class="drawer-hairline"></div>
 
-      <form class="search-form" id="citySearchForm">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.35"/>
-          <path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
-        </svg>
-        <input id="citySearchInput" type="text" placeholder="搜索城市 / 地标或坐标..." autocomplete="off" />
-        <button class="search-submit" type="submit">前往</button>
-      </form>
-      <div class="search-results" id="citySearchResults" hidden></div>
+      <div class="drawer-section">
+        <form class="cmd-form" id="citySearchForm">
+          <span class="cmd-prefix" aria-hidden="true">&gt;</span>
+          <input id="citySearchInput" type="text" placeholder="/tp 城市、建筑或坐标..." autocomplete="off" spellcheck="false" />
+          <button class="cmd-enter-key" type="submit" title="执行指令 (Enter)">Enter ↵</button>
+        </form>
 
-      <div class="portal-strip" id="worldPortalRow">
-        <button class="portal-btn" id="antipodeBtn" type="button" title="穿过地心直达地球正背面，同步对跖点天气与电台">⊕ 地球背面</button>
-        <div class="portal-twins" id="sameLatChips" title="同纬度世界城市"></div>
-      </div>
+        <div class="cmd-hints" id="cmdHints">
+          <button class="cmd-chip" type="button" id="cmdRandomBtn" title="Minecraft 随机传送至全球地标">
+            <code>/tp @r</code><span>随机</span>
+          </button>
+          <button class="cmd-chip" type="button" id="antipodeBtn" title="穿过地心传送至地球正背面">
+            <code>/tp ~-</code><span>背面</span>
+          </button>
+          <span class="cmd-tip-text">/tp 地名</span>
+        </div>
 
-      <div class="popover-label">精选城市与风物视角</div>
-      <div class="preset-list" id="presetList">
-        <button class="preset-item" type="button" data-preset="gps">
-          <span>我的实时位置</span>
-          <span class="preset-tag">GPS</span>
-        </button>
-        <button class="preset-item" type="button" data-preset="zz">
-          <span>郑州 金水 / 郑东</span>
-          <span class="preset-tag">中原商都</span>
-        </button>
-        <button class="preset-item is-active" type="button" data-preset="hk">
-          <span>香港 中环</span>
-          <span class="preset-tag">维港山地</span>
-        </button>
-        <button class="preset-item" type="button" data-preset="sh">
-          <span>上海 陆家嘴</span>
-          <span class="preset-tag">江湾折面</span>
-        </button>
-        <button class="preset-item" type="button" data-preset="cq">
-          <span>重庆 渝中半岛</span>
-          <span class="preset-tag">立体山城</span>
-        </button>
-        <button class="preset-item" type="button" data-preset="bj">
-          <span>北京 中轴线</span>
-          <span class="preset-tag">京华古轴</span>
-        </button>
-        <button class="preset-item" type="button" data-preset="cd">
-          <span>成都 锦官城</span>
-          <span class="preset-tag">天府竹影</span>
-        </button>
-        <button class="preset-item" type="button" data-preset="xa">
-          <span>西安 长安城</span>
-          <span class="preset-tag">关中棋盘</span>
-        </button>
-        <button class="preset-item" type="button" data-preset="tokyo">
-          <span>东京 涩谷</span>
-          <span class="preset-tag">高密街区</span>
-        </button>
-        <button class="preset-item" type="button" data-preset="sf">
-          <span>旧金山 诺布山</span>
-          <span class="preset-tag">坡地棋盘</span>
-        </button>
-        <button class="preset-item" type="button" data-preset="zurich">
-          <span>苏黎世 河谷</span>
-          <span class="preset-tag">阿尔卑斯</span>
-        </button>
+        <div class="search-results" id="citySearchResults" hidden></div>
       </div>
     </div>
   </header>
@@ -244,17 +176,17 @@
   </aside>
 
   <!-- ======================================================================
-       z-index 22: COMPACT NEARBY SPATIAL DOTS SHEET (CLOSED BY DEFAULT)
+       z-index 22: REGIONAL LANDMARKS & CULTURE EXPLORER (2-LEVEL DRILL DOWN)
        ====================================================================== -->
-  <aside class="glass-popover nearby-sheet" id="nearbySheet" aria-label="周边空间与风物信标" hidden>
+  <aside class="hud-drawer nearby-sheet" id="nearbySheet" aria-label="当地建筑与人文探索" hidden>
     <div class="nearby-head">
-      <div>
-        <div class="nearby-title">周边空间与风物信标</div>
-        <div class="nearby-sub" id="nearbyMeta">菱形光点为当地文化风物，点击即可飞抵锁定</div>
+      <div class="nearby-head-left">
+        <button class="nearby-back-btn" id="nearbyBackBtn" type="button" hidden>← 返回</button>
+        <div class="nearby-title" id="nearbyTitle">建筑与人文</div>
       </div>
       <div class="nearby-head-actions">
-        <button class="icon-circle-btn" id="nearbyRefreshBtn" type="button" title="重新扫描当前视窗周边">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <button class="icon-circle-btn" id="nearbyRefreshBtn" type="button" title="刷新当前视区">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M13.5 8A5.5 5.5 0 1 1 12 4.2M13.5 2.5V5.2H10.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
@@ -264,41 +196,41 @@
 
     <div class="nearby-filters" id="nearbyFilters">
       <button class="chip-filter is-active" type="button" data-cat="all">全部</button>
-      <button class="chip-filter" type="button" data-cat="heritage"><span class="filter-dot is-diamond" data-cat="heritage"></span>风物地标</button>
       <button class="chip-filter" type="button" data-cat="landmark"><span class="filter-dot" data-cat="landmark"></span>建筑</button>
-      <button class="chip-filter" type="button" data-cat="park"><span class="filter-dot" data-cat="park"></span>绿地</button>
       <button class="chip-filter" type="button" data-cat="culture"><span class="filter-dot" data-cat="culture"></span>人文</button>
+      <button class="chip-filter" type="button" data-cat="park"><span class="filter-dot" data-cat="park"></span>自然</button>
       <button class="chip-filter" type="button" data-cat="transit"><span class="filter-dot" data-cat="transit"></span>交通</button>
     </div>
 
     <div class="nearby-list" id="nearbyList"></div>
+    <div class="nearby-detail" id="nearbyDetail" hidden></div>
   </aside>
 
   <!-- Subtle Bottom-Left Back to Portfolio Link -->
   <a class="back-home-pill" href="../index.html#/" title="返回主页" aria-label="返回主页">← 返回</a>
 
   <!-- ======================================================================
-       z-index 24: BOTTOM-CENTER RETRO FM TUNER + ULTRA-SLIM MICRO DOCK
+       z-index 24: BOTTOM-CENTER LIVE FM RADIO TUNER + ULTRA-SLIM MICRO DOCK
        ====================================================================== -->
   <nav class="micro-dock-wrap" aria-label="地图与电台主控栏">
     <div class="radio-tuner-pill" id="radioTunerPill">
       <div class="radio-top-row">
-        <button class="radio-mode-btn" id="audioModeBtn" type="button" data-mode="fm" title="点击切换听觉模式：本地电台 / 野生鸟鸣 / 建筑琴弦">同城</button>
-        <button class="radio-station-btn" id="radioStationBtn" type="button" title="点击收听 / 暂停当前地区声景">
+        <button class="radio-station-btn" id="radioStationBtn" type="button" title="点击收听 / 暂停当前地区本地实时广播电台">
           <span class="radio-signal-dot" id="radioSignalDot" aria-hidden="true"></span>
+          <span class="radio-scope-tag" id="radioScopeTag">当地</span>
           <span class="radio-station-name" id="radioStationName">正在搜寻当地频段...</span>
           <span class="radio-status-tag" id="radioStatusTag">待机</span>
         </button>
         <span class="radio-divider" aria-hidden="true"></span>
-        <button class="radio-next-btn" id="radioNextBtn" type="button" title="切换下一台 / 下一种鸟鸣 / 拨响建筑琴弦" aria-label="切换下一个声源">
+        <button class="radio-next-btn" id="radioNextBtn" type="button" title="切换当前地区下一台广播" aria-label="换台">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M13 8A5 5 0 1 1 11.4 4.4M13 2.5V5.2H10.3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span id="radioNextLabel">换台</span>
+          <span>换台</span>
         </button>
       </div>
       <div class="radio-dial-row">
-        <span class="radio-dial-edge" id="radioDialMin">88</span>
+        <span class="radio-dial-edge">88</span>
         <div class="radio-dial-track">
           <span class="radio-dial-needle" id="radioDialNeedle"></span>
         </div>
@@ -316,7 +248,7 @@
         <span>复位</span>
       </button>
 
-      <button class="dock-btn" id="nearbyBtn" type="button" aria-pressed="false" title="查看周边空间与风物信标清单">
+      <button class="dock-btn" id="nearbyBtn" type="button" aria-pressed="false" title="查看当前地区知名建筑与人文">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2.4 2"/>
           <circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.2"/>
@@ -324,7 +256,7 @@
         <span>周边</span>
       </button>
 
-      <button class="dock-btn" id="toggle3DBtn" type="button" aria-pressed="false" title="在 2D 俯视平面与建筑沙盘 2.5D 雕塑视角间切换">
+      <button class="dock-btn" id="toggle3DBtn" type="button" aria-pressed="false" title="在 2D 俯视与建筑沙盘 2.5D 间切换">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <rect x="2.5" y="2.5" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.25"/>
           <path d="M2.5 8H13.5M8 2.5V13.5" stroke="currentColor" stroke-width="1.05" opacity="0.55"/>
@@ -340,14 +272,38 @@
         <span>黑 / 白</span>
       </button>
 
-      <button class="dock-btn is-active" id="soundBtn" type="button" aria-pressed="true" title="开关当地无线广播与空间声景">
+      <button class="dock-btn is-active" id="soundBtn" type="button" aria-pressed="true" title="开关当地实时无线广播">
         <span class="eq-bars" id="soundEq" aria-hidden="true">
           <span></span><span></span><span></span>
         </span>
-        <span id="labelSoundBtn">电台</span>
+        <span>电台</span>
       </button>
     </div>
   </nav>
+
+  <!-- ======================================================================
+       z-index 50: SILKY 3D PARALLAX PHOTO LIGHTBOX (BLURRED PERIMETER + SOURCE)
+       ====================================================================== -->
+  <div class="photo-lightbox" id="photoLightbox" role="dialog" aria-modal="true" aria-label="当地实拍照片" hidden>
+    <div class="photo-lightbox-backdrop" id="lightboxBackdrop"></div>
+    <div class="photo-lightbox-stage">
+      <div class="photo-lightbox-card" id="lightboxCard">
+        <div class="photo-lightbox-halo" id="lightboxHalo" aria-hidden="true"></div>
+        <div class="photo-lightbox-frame" id="lightboxFrame">
+          <img class="photo-lightbox-img" id="lightboxImg" alt="" />
+          <div class="photo-lightbox-glare" id="lightboxGlare" aria-hidden="true"></div>
+          <button class="photo-lightbox-close" id="lightboxCloseBtn" type="button" aria-label="关闭照片">×</button>
+        </div>
+        <div class="photo-lightbox-meta">
+          <div class="lightbox-caption-wrap">
+            <span class="lightbox-title" id="lightboxTitle"></span>
+            <span class="lightbox-sub" id="lightboxSub"></span>
+          </div>
+          <a class="lightbox-source-link" id="lightboxSource" href="#" target="_blank" rel="noopener noreferrer">来源 iNaturalist ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Minimal Bottom-Right Attribution -->
   <div class="micro-credit" aria-hidden="true">
@@ -357,11 +313,11 @@
   <!-- Ephemeral Status Toast -->
   <div class="status-toast" id="statusToast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./sound.js?v=20261204c"></script>
-  <script src="./weather.js?v=20261204c"></script>
-  <script src="./culture.js?v=20261204c"></script>
-  <script src="./biosphere.js?v=20261204c"></script>
-  <script src="./radio.js?v=20261204c"></script>
-  <script src="./app.js?v=20261204c"></script>
+  <script src="./sound.js?v=20261204d"></script>
+  <script src="./weather.js?v=20261204d"></script>
+  <script src="./culture.js?v=20261204d"></script>
+  <script src="./biosphere.js?v=20261204d"></script>
+  <script src="./radio.js?v=20261204d"></script>
+  <script src="./app.js?v=20261204d"></script>
 </body>
 </html>

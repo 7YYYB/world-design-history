@@ -13,7 +13,7 @@ window.TopoLandmarks3D = (function () {
   var LANDMARKS = [
     // --- 河南 Henan (Exact WGS-84 OSM Building Centroids) ---
     { id: "zz-corn", name: "千玺广场 (大玉米)", type: "corn_tower", lng: 113.721123, lat: 34.771927, height: 280, radius: 31, colorDark: 0xdcb464, glowDark: 0xffd272, colorLight: 0xe9dec8, glowLight: 0xc29234, rot: 0 },
-    { id: "zz-art", name: "河南艺术中心", type: "ovoid_cluster", lng: 113.717973, lat: 34.771547, height: 42, radius: 52, colorDark: 0xd4ad6a, glowDark: 0xffc864, colorLight: 0xeae0cc, glowLight: 0xb88936, rot: 0.35 },
+    { id: "zz-art", name: "河南艺术中心", type: "ovoid_cluster", lng: 113.717973, lat: 34.771547, height: 56, radius: 54, colorDark: 0xd4ad6a, glowDark: 0xffc864, colorLight: 0xeae0cc, glowLight: 0xb88936, rot: 0.35 },
     { id: "zz-museum", name: "河南博物院", type: "truncated_pyramid", lng: 113.665993, lat: 34.789288, height: 46, radius: 44, colorDark: 0xc8a468, glowDark: 0xf2c672, colorLight: 0xe6dcc8, glowLight: 0x9f7630, rot: 0 },
     { id: "zz-erqi", name: "二七纪念塔", type: "twin_pagoda", lng: 113.660400, lat: 34.753335, height: 68, radius: 18, colorDark: 0xdc9c78, glowDark: 0xffbe7d, colorLight: 0xebe0d4, glowLight: 0xb25c3e, rot: 0.2 },
     { id: "zz-futa", name: "中原福塔", type: "lattice_tower", lng: 113.727300, lat: 34.723100, height: 388, radius: 36, colorDark: 0xc9a882, glowDark: 0xffc478, colorLight: 0xe8e2d8, glowLight: 0x9c6e38, rot: 0 },
@@ -412,27 +412,27 @@ window.TopoLandmarks3D = (function () {
       group.add(tip);
       addGroundHaloAndBeacon(group, mats, R * 1.5, H);
     } else if (spec.type === "ovoid_cluster") {
-      // Henan Art Center: 5 iconic golden elliptical cultural ovoids
+      // Henan Art Center: 5 iconic golden elliptical cultural ovoids rising proudly above podium
       var eggs = [
-        { x: -R * 0.55, z: -R * 0.15, sx: 14, sy: 26, sz: 18 },
-        { x: -R * 0.12, z: R * 0.25, sx: 18, sy: 34, sz: 22 },
-        { x: R * 0.38, z: 0.0, sx: 21, sy: 40, sz: 25 },
-        { x: 0.05 * R, z: -R * 0.42, sx: 15, sy: 28, sz: 17 },
-        { x: R * 0.55, z: R * 0.42, sx: 12, sy: 22, sz: 15 }
+        { x: -R * 0.52, z: -R * 0.14, sx: 16, sy: 34, sz: 20 },
+        { x: -R * 0.10, z: R * 0.24, sx: 20, sy: 42, sz: 24 },
+        { x: R * 0.36, z: 0.0, sx: 23, sy: 48, sz: 27 },
+        { x: 0.05 * R, z: -R * 0.40, sx: 17, sy: 36, sz: 19 },
+        { x: R * 0.52, z: R * 0.40, sx: 14, sy: 30, sz: 17 }
       ];
       eggs.forEach(function (e, idx) {
         var sp = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), mats.body);
-        sp.scale.set(e.sx, e.sy * 0.65, e.sz);
-        sp.position.set(e.x, e.sy * 0.46, e.z);
+        sp.scale.set(e.sx, e.sy * 0.72, e.sz);
+        sp.position.set(e.x, e.sy * 0.52 + 8, e.z);
         group.add(sp);
-        var equator = new THREE.Mesh(new THREE.TorusGeometry(Math.max(e.sx, e.sz) * 0.96, 0.75, 5, 24), mats.ringGlow.clone());
+        var equator = new THREE.Mesh(new THREE.TorusGeometry(Math.max(e.sx, e.sz) * 0.96, 0.85, 5, 24), mats.ringGlow.clone());
         equator.rotation.x = Math.PI / 2;
-        equator.position.set(e.x, e.sy * 0.48, e.z);
+        equator.position.set(e.x, e.sy * 0.54 + 8, e.z);
         equator.userData.phase = idx * 0.9;
         group.add(equator);
         animatedRings.push(equator);
       });
-      addGroundHaloAndBeacon(group, mats, R * 1.4, H);
+      addGroundHaloAndBeacon(group, mats, R * 1.5, H + 8);
     } else if (spec.type === "truncated_pyramid" || spec.type === "pyramid_glass" || spec.type === "pyramid_spire" || spec.type === "pyramid_monument") {
       // Pyramidal monuments (Henan Museum / Louvre / Transamerica / Shard / Giza)
       var topR = spec.type === "truncated_pyramid" ? R * 0.42 : 0.6;
@@ -763,11 +763,13 @@ window.TopoLandmarks3D = (function () {
 
     for (var i = 0; i < LANDMARKS.length; i++) {
       var lm = LANDMARKS[i];
+      // Only suppress isolated supertall tower cylinders (>= 100m); low/mid buildings share merged tile MultiPolygons in CARTO
+      if (lm.height < 100) continue;
       if (Math.abs(lm.lat - center.lat) > 0.12 || Math.abs(lm.lng - center.lng) > 0.14) continue;
       var pt = map.project([lm.lng, lm.lat]);
       if (pt.x < -80 || pt.x > w + 80 || pt.y < -80 || pt.y > h + 80) continue;
 
-      var pad = Math.max(10, Math.min(28, Math.round(lm.radius * 0.42)));
+      var pad = Math.max(8, Math.min(22, Math.round(lm.radius * 0.35)));
       var box = [
         [pt.x - pad, pt.y - pad],
         [pt.x + pad, pt.y + pad]
@@ -779,11 +781,11 @@ window.TopoLandmarks3D = (function () {
 
       for (var j = 0; j < feats.length; j++) {
         var f = feats[j];
-        // Guard against shared id=0 in CARTO tiles so surrounding city buildings are never flattened
         if (!f || typeof f.id !== "number" || f.id <= 10) continue;
         var props = f.properties || {};
         var fh = Number(props.render_height || props.height || 0);
-        if (lm.height >= 120 && fh > 0 && fh < 45) continue;
+        // Require genuinely tall isolated tower polygon (>= 65m) so surrounding low/mid city buildings never flatten
+        if (fh < 65) continue;
         try {
           map.setFeatureState(
             { source: "openmaptiles", sourceLayer: "building", id: f.id },

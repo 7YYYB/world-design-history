@@ -464,11 +464,11 @@ window.TopoWeather = (function () {
       }
 
       // Subtle atmospheric AQI haze whisper when local PM2.5 / AQI is elevated
-      if (aqiLevel > 95) {
-        var hazeA = Math.min(0.11, ((aqiLevel - 95) / 220) * 0.11);
+      if (aqiLevel > 105) {
+        var hazeA = Math.min(isDark ? 0.085 : 0.05, ((aqiLevel - 105) / 240) * (isDark ? 0.085 : 0.05));
         ctx.fillStyle = isDark
           ? "rgba(182, 174, 160, " + hazeA.toFixed(3) + ")"
-          : "rgba(196, 186, 168, " + (hazeA * 1.15).toFixed(3) + ")";
+          : "rgba(196, 186, 168, " + hazeA.toFixed(3) + ")";
         ctx.fillRect(0, 0, width, height);
       }
 

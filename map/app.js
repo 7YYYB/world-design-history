@@ -52,12 +52,57 @@
   var weatherCanvasCtrl = null;
   var demSource = null;
   var contoursAvailable = false;
+  var OFM_SNAPSHOT_TILES = [
+    "https://tiles.openfreemap.org/planet/20261122_124456_pt/{z}/{x}/{y}.pbf"
+  ];
+  var CARTO_UNVERSIONED_TILES = [
+    "https://tiles-a.basemaps.cartocdn.com/vectortiles/carto.streets/v1/{z}/{x}/{y}.mvt",
+    "https://tiles-b.basemaps.cartocdn.com/vectortiles/carto.streets/v1/{z}/{x}/{y}.mvt",
+    "https://tiles-c.basemaps.cartocdn.com/vectortiles/carto.streets/v1/{z}/{x}/{y}.mvt",
+    "https://tiles-d.basemaps.cartocdn.com/vectortiles/carto.streets/v1/{z}/{x}/{y}.mvt"
+  ];
+  var VECTOR_CHECK_LAYERS = [
+    "water",
+    "landcover",
+    "landuse-macaron",
+    "park",
+    "roads-minor",
+    "roads-secondary",
+    "roads-primary",
+    "roads-motorway",
+    "building-footprint",
+    "place-labels"
+  ];
+
+  var tileEngine = {
+    activeId: "openfreemap",
+    providers: {
+      openfreemap: {
+        id: "openfreemap",
+        label: "OpenFreeMap",
+        tiles: OFM_SNAPSHOT_TILES.slice(),
+        minzoom: 0,
+        maxzoom: 14
+      },
+      carto: {
+        id: "carto",
+        label: "CARTO",
+        tiles: CARTO_UNVERSIONED_TILES.slice(),
+        minzoom: 0,
+        maxzoom: 14
+      }
+    },
+    errorTimestamps: [],
+    switchTimestamps: [],
+    lastSwitchAt: 0,
+    watchdogTimer: null,
+    postTileSyncTimer: null,
+    ofmRefreshedAt: 0,
+    switchCount: 0
+  };
+
   var vectorTileConfig = {
-    tiles: [
-      "https://tiles-a.basemaps.cartocdn.com/v/20251215-01/vectortiles/carto.streets/v1/{z}/{x}/{y}.mvt",
-      "https://tiles-b.basemaps.cartocdn.com/v/20251215-01/vectortiles/carto.streets/v1/{z}/{x}/{y}.mvt",
-      "https://tiles-c.basemaps.cartocdn.com/v/20251215-01/vectortiles/carto.streets/v1/{z}/{x}/{y}.mvt"
-    ],
+    tiles: OFM_SNAPSHOT_TILES.slice(),
     minzoom: 0,
     maxzoom: 14
   };
@@ -169,7 +214,7 @@
         water: "#cde5f7",
         waterLine: "#8fb7dc",
         aeroway: "#dedcd6",
-        hillShadow: "#cfcec7",
+        hillShadow: "#dad9d3",
         hillHighlight: "#ffffff",
         contourMinor: "rgba(18, 19, 22, 0.14)",
         contourMajor: "rgba(18, 19, 22, 0.34)",
@@ -343,7 +388,7 @@
           "hillshade-shadow-color": p.hillShadow,
           "hillshade-highlight-color": p.hillHighlight,
           "hillshade-accent-color": p.hillShadow,
-          "hillshade-exaggeration": state.theme === "dark" ? 0.34 : 0.18
+          "hillshade-exaggeration": state.theme === "dark" ? 0.26 : 0.11
         }
       },
       { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": p.water } },
@@ -353,15 +398,15 @@
 
     if (contoursAvailable && demSource) {
       layers.push(
-        { id: "contours-minor", type: "line", source: "contours", "source-layer": "contours", filter: ["==", ["get", "level"], 0], paint: { "line-color": p.contourMinor, "line-width": 0.65 } },
-        { id: "contours-major", type: "line", source: "contours", "source-layer": "contours", filter: ["==", ["get", "level"], 1], paint: { "line-color": p.contourMajor, "line-width": 1.1 } },
+        { id: "contours-minor", type: "line", source: "contours", "source-layer": "contours", filter: ["all", ["==", ["get", "level"], 0], [">", ["get", "ele"], 0]], paint: { "line-color": p.contourMinor, "line-width": 0.65 } },
+        { id: "contours-major", type: "line", source: "contours", "source-layer": "contours", filter: ["all", ["==", ["get", "level"], 1], [">", ["get", "ele"], 0]], paint: { "line-color": p.contourMajor, "line-width": 1.1 } },
         {
           id: "contours-label",
           type: "symbol",
           source: "contours",
           "source-layer": "contours",
           minzoom: 13,
-          filter: ["==", ["get", "level"], 1],
+          filter: ["all", ["==", ["get", "level"], 1], [">", ["get", "ele"], 0]],
           layout: { "symbol-placement": "line", "text-field": ["concat", ["to-string", ["get", "ele"]], "m"], "text-font": ["Noto Sans Regular"], "text-size": 9, "symbol-spacing": 340 },
           paint: { "text-color": p.contourLabel, "text-halo-color": p.bg, "text-halo-width": 1.2 }
         }
@@ -1685,7 +1730,7 @@
       map.setPaintProperty("hillshade-relief", "hillshade-shadow-color", p.hillShadow);
       map.setPaintProperty("hillshade-relief", "hillshade-highlight-color", p.hillHighlight);
       map.setPaintProperty("hillshade-relief", "hillshade-accent-color", p.hillShadow);
-      map.setPaintProperty("hillshade-relief", "hillshade-exaggeration", state.theme === "dark" ? 0.34 : 0.18);
+      map.setPaintProperty("hillshade-relief", "hillshade-exaggeration", state.theme === "dark" ? 0.26 : 0.11);
     }
     if (map.getLayer("water")) map.setPaintProperty("water", "fill-color", p.water);
     if (map.getLayer("water-outline")) map.setPaintProperty("water-outline", "line-color", p.waterLine);
@@ -2113,29 +2158,273 @@
   }
 
   /* ------------------------------------------------------------------------
-     Vector Tile Source Resolver & Boot
+     Resilient Multi-CDN Vector Tile Resolver, Runtime Failover & Boot
      ------------------------------------------------------------------------ */
-  function resolveVectorTiles() {
+  function probeTileUrl(templateUrl, timeoutMs) {
+    if (!templateUrl) return Promise.reject(new Error("Empty tile url"));
+    var testUrl = templateUrl
+      .replace("{z}", "0")
+      .replace("{x}", "0")
+      .replace("{y}", "0");
     var ctrl = new AbortController();
-    var t = setTimeout(function () { ctrl.abort(); }, 2200);
+    var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 3400);
+    return fetch(testUrl, { signal: ctrl.signal })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.arrayBuffer();
+      })
+      .then(function (buf) {
+        clearTimeout(timer);
+        if (!buf || buf.byteLength < 500) throw new Error("Empty tile");
+        return true;
+      })
+      .catch(function (err) {
+        clearTimeout(timer);
+        throw err;
+      });
+  }
+
+  function refreshOpenFreeMapTiles(timeoutMs) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 4200);
     return fetch("https://tiles.openfreemap.org/planet", { signal: ctrl.signal })
       .then(function (r) {
-        clearTimeout(t);
+        clearTimeout(timer);
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
       })
       .then(function (tj) {
         if (tj && Array.isArray(tj.tiles) && tj.tiles.length) {
-          vectorTileConfig = {
-            tiles: tj.tiles,
-            minzoom: typeof tj.minzoom === "number" ? tj.minzoom : 0,
-            maxzoom: typeof tj.maxzoom === "number" ? tj.maxzoom : 14
-          };
+          tileEngine.providers.openfreemap.tiles = tj.tiles.slice();
+          tileEngine.providers.openfreemap.minzoom = typeof tj.minzoom === "number" ? tj.minzoom : 0;
+          tileEngine.providers.openfreemap.maxzoom = typeof tj.maxzoom === "number" ? tj.maxzoom : 14;
+          tileEngine.ofmRefreshedAt = Date.now();
         }
+        return tileEngine.providers.openfreemap.tiles;
       })
       .catch(function () {
-        clearTimeout(t);
+        clearTimeout(timer);
+        return tileEngine.providers.openfreemap.tiles;
       });
+  }
+
+  function selectProviderConfig(providerId) {
+    var prov = tileEngine.providers[providerId] || tileEngine.providers.openfreemap;
+    tileEngine.activeId = prov.id;
+    vectorTileConfig = {
+      tiles: prov.tiles.slice(),
+      minzoom: prov.minzoom,
+      maxzoom: prov.maxzoom
+    };
+  }
+
+  function resolveVectorTiles() {
+    // Refresh latest OpenFreeMap TileJSON in parallel so snapshot URLs never go stale
+    var metaPromise = refreshOpenFreeMapTiles(4200);
+
+    var ofmProbe = probeTileUrl(tileEngine.providers.openfreemap.tiles[0], 3200)
+      .catch(function () {
+        // Snapshot hash may have rotated — wait for fresh /planet metadata and re-probe
+        return metaPromise.then(function (freshTiles) {
+          return probeTileUrl(freshTiles[0], 3200);
+        });
+      })
+      .then(function () { return "openfreemap"; });
+
+    var cartoProbe = probeTileUrl(tileEngine.providers.carto.tiles[0], 3200)
+      .then(function () { return "carto"; });
+
+    return new Promise(function (resolve) {
+      var settled = false;
+      var ofmDone = false;
+      var cartoDone = false;
+      var ofmOk = false;
+      var cartoOk = false;
+      var graceTimer = null;
+
+      function finish(chosenId) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(graceTimer);
+        selectProviderConfig(chosenId);
+        resolve();
+      }
+
+      ofmProbe.then(
+        function () {
+          ofmDone = true;
+          ofmOk = true;
+          finish("openfreemap");
+        },
+        function () {
+          ofmDone = true;
+          if (cartoOk) finish("carto");
+          else if (cartoDone) finish("openfreemap");
+        }
+      );
+
+      cartoProbe.then(
+        function () {
+          cartoDone = true;
+          cartoOk = true;
+          if (ofmDone && !ofmOk) {
+            finish("carto");
+          } else if (!settled) {
+            // Give OpenFreeMap a brief grace window for freshest OSM buildings before picking verified CARTO
+            graceTimer = setTimeout(function () {
+              finish("carto");
+            }, 650);
+          }
+        },
+        function () {
+          cartoDone = true;
+          if (ofmOk) finish("openfreemap");
+          else if (ofmDone) finish("openfreemap");
+        }
+      );
+
+      // Hard upper bound so slow networks never block map boot
+      setTimeout(function () {
+        finish(cartoOk && !ofmOk ? "carto" : "openfreemap");
+      }, 3800);
+    });
+  }
+
+  function countRenderedVectorFeatures() {
+    if (!map) return 0;
+    var activeLayers = VECTOR_CHECK_LAYERS.filter(function (id) {
+      return Boolean(map.getLayer(id));
+    });
+    if (!activeLayers.length) return 0;
+    try {
+      return (map.queryRenderedFeatures({ layers: activeLayers }) || []).length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function hasAnyVectorSourceFeatures() {
+    if (!map || !map.getSource("openmaptiles")) return false;
+    var srcLayers = ["water", "transportation", "building", "landcover", "place"];
+    for (var i = 0; i < srcLayers.length; i++) {
+      try {
+        var f = map.querySourceFeatures("openmaptiles", { sourceLayer: srcLayers[i] });
+        if (f && f.length > 0) return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  function scheduleVectorWatchdog(delayMs) {
+    clearTimeout(tileEngine.watchdogTimer);
+    tileEngine.watchdogTimer = setTimeout(function () {
+      if (!map || document.hidden) return;
+      if (countRenderedVectorFeatures() > 0) return;
+
+      var srcLoaded = typeof map.isSourceLoaded === "function" ? map.isSourceLoaded("openmaptiles") : true;
+      var z = map.getZoom();
+      var hasRecentErrors = tileEngine.errorTimestamps.length > 0;
+      var emptyCache = z <= 16.8 && !hasAnyVectorSourceFeatures();
+
+      if (!srcLoaded || hasRecentErrors || emptyCache) {
+        switchVectorProvider("blank-watchdog", false);
+      }
+    }, delayMs || 4200);
+  }
+
+  function switchVectorProvider(reason, silent) {
+    if (!map) return;
+    var src = map.getSource("openmaptiles");
+    if (!src || typeof src.setTiles !== "function") return;
+
+    var now = Date.now();
+    if (now - tileEngine.lastSwitchAt < 5000) return;
+    tileEngine.switchTimestamps = tileEngine.switchTimestamps.filter(function (ts) {
+      return now - ts < 90000;
+    });
+    if (tileEngine.switchTimestamps.length >= 6) return;
+
+    tileEngine.lastSwitchAt = now;
+    tileEngine.switchTimestamps.push(now);
+    tileEngine.errorTimestamps = [];
+
+    var nextId = tileEngine.activeId === "openfreemap" ? "carto" : "openfreemap";
+
+    function applyNext() {
+      var nextProv = tileEngine.providers[nextId];
+      if (!nextProv || !map) return;
+      var liveSrc = map.getSource("openmaptiles");
+      if (!liveSrc || typeof liveSrc.setTiles !== "function") return;
+
+      selectProviderConfig(nextId);
+      tileEngine.switchCount += 1;
+      try {
+        liveSrc.setTiles(nextProv.tiles.slice());
+      } catch (_) {}
+
+      if (!silent) {
+        showToast("底图线路波动，已自动切换至 " + nextProv.label + " 矢量源", 2400);
+      }
+      scheduleVectorWatchdog(5200);
+    }
+
+    if (nextId === "openfreemap" && now - tileEngine.ofmRefreshedAt > 60000) {
+      refreshOpenFreeMapTiles(3200).then(applyNext);
+    } else {
+      applyNext();
+    }
+  }
+
+  function installVectorFailover() {
+    if (!map) return;
+
+    window.__TOPO_TILE_STATE__ = function () {
+      return {
+        activeId: tileEngine.activeId,
+        tiles: vectorTileConfig.tiles.slice(),
+        switchCount: tileEngine.switchCount,
+        recentErrors: tileEngine.errorTimestamps.length,
+        renderedCount: countRenderedVectorFeatures()
+      };
+    };
+
+    map.on("error", function (e) {
+      if (!e || e.sourceId !== "openmaptiles") return;
+      var err = e.error || {};
+      var msg = String(err.message || "").toLowerCase();
+      if (err.name === "AbortError" || msg.indexOf("abort") !== -1) return;
+
+      var now = Date.now();
+      tileEngine.errorTimestamps.push(now);
+      tileEngine.errorTimestamps = tileEngine.errorTimestamps.filter(function (ts) {
+        return now - ts < 12000;
+      });
+
+      if (tileEngine.errorTimestamps.length >= 2) {
+        switchVectorProvider("tile-error", false);
+      }
+    });
+
+    map.on("sourcedata", function (e) {
+      if (!e || e.sourceId !== "openmaptiles" || !e.isSourceLoaded) return;
+      if (countRenderedVectorFeatures() > 0) {
+        clearTimeout(tileEngine.watchdogTimer);
+        clearTimeout(tileEngine.postTileSyncTimer);
+        tileEngine.postTileSyncTimer = setTimeout(function () {
+          refreshSpatialDots();
+          inspectCenterCrosshair();
+        }, 220);
+      }
+    });
+
+    window.addEventListener("online", function () {
+      if (!map || countRenderedVectorFeatures() > 0) return;
+      var src = map.getSource("openmaptiles");
+      if (src && typeof src.setTiles === "function") {
+        src.setTiles(tileEngine.providers[tileEngine.activeId].tiles.slice());
+        scheduleVectorWatchdog(4200);
+      }
+    });
   }
 
   function boot() {
@@ -2185,6 +2474,8 @@
         attributionControl: false
       });
 
+      installVectorFailover();
+
       map.on("load", function () {
         updateTelemetry();
         var startPlace = { country: "中国", countryCode: "HK", state: "香港", city: "香港", label: "香港 中环" };
@@ -2195,6 +2486,7 @@
         syncRadioForCoords(startLat, startLng, startPlace, true);
         startPlanetaryFeeds();
         requestGeolocation(false);
+        scheduleVectorWatchdog(4200);
         setTimeout(function () {
           refreshSpatialDots();
           inspectCenterCrosshair();
@@ -2216,6 +2508,7 @@
         if (els.centerReticle) els.centerReticle.classList.remove("is-panning");
         inspectCenterCrosshair();
         syncScaleDrivenLayers();
+        scheduleVectorWatchdog(4200);
 
         var curCenter = map.getCenter();
         var distFromGeo = state.lastGeocodeCoords

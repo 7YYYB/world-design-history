@@ -107,18 +107,19 @@
 
   /* ------------------------------------------------------------------------
      Offscreen 2D Canvas Renderer for Zenyatta's Articulated Forearms &
-     Iconic Overwatch Transcendence Ultimate Prayer Seal (Pinned to Exact
-     1080p Real Elbow Joints, Composited into sceneRT BEFORE Bloom & ASCII!)
-     UV Box mapped in SCENE_FS: u in [0.30, 0.70], v in [0.40, 0.84]
+     Iconic Overwatch Transcendence "合十" Prayer Seal (Pinned to Exact
+     1080p Real Elbow Joints, Isotropic 960x594 matching u:[0.30,0.70] v:[0.40,0.84],
+     Composited into sceneRT BEFORE Bloom & ASCII!)
      ------------------------------------------------------------------------ */
   function createUltArmsLayer() {
-    const W = 768, H = 768;
+    // Exact 1:1 isotropic aspect ratio matching (0.40 * 1920) : (0.44 * 1080) = 1.6162
+    const W = 960, H = 594;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
-    // Convert art UV (u, v) directly into this 768x768 overlay's exact pixel coords!
+    // Convert art UV (u, v) directly into isotropic 960x594 pixel coordinates (zero stretch!)
     function uvToPx(u, v) {
       return [((u - 0.30) / 0.40) * W, ((v - 0.40) / 0.44) * H];
     }
@@ -127,11 +128,12 @@
       const dx = x1 - x0, dy = y1 - y0;
       const len = Math.hypot(dx, dy) || 1;
       const nx = -dy / len, ny = dx / len;
+      const ux = dx / len, uy = dy / len;
 
-      // Soft dark occlusion shadow behind forearm so it pops cleanly in 3D relief over bright chest!
+      // Tight, refined dark occlusion backing strictly behind forearm bracer
       ctx.save();
-      ctx.strokeStyle = 'rgba(2, 5, 14, 0.88)';
-      ctx.lineWidth = (w0 + w1) * 1.55;
+      ctx.strokeStyle = 'rgba(2, 5, 14, 0.78)';
+      ctx.lineWidth = (w0 + w1) * 1.24;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(x0, y0);
@@ -139,240 +141,287 @@
       ctx.stroke();
       ctx.restore();
 
-      // Sleek curved metallic forearm bracer
+      // Sleek tapered Omnic metallic forearm casing
+      const mx = (x0 + x1) * 0.5, my = (y0 + y1) * 0.5;
       ctx.beginPath();
       ctx.moveTo(x0 + nx * w0, y0 + ny * w0);
-      ctx.quadraticCurveTo((x0 + x1) * 0.5 + nx * (w0 + w1) * 0.58, (y0 + y1) * 0.5 + ny * (w0 + w1) * 0.58, x1 + nx * w1, y1 + ny * w1);
+      ctx.quadraticCurveTo(mx + nx * (w0 + w1) * 0.54, my + ny * (w0 + w1) * 0.54, x1 + nx * w1, y1 + ny * w1);
       ctx.lineTo(x1 - nx * w1, y1 - ny * w1);
-      ctx.quadraticCurveTo((x0 + x1) * 0.5 - nx * (w0 + w1) * 0.52, (y0 + y1) * 0.5 - ny * (w0 + w1) * 0.52, x0 - nx * w0, y0 - ny * w0);
+      ctx.quadraticCurveTo(mx - nx * (w0 + w1) * 0.50, my - ny * (w0 + w1) * 0.50, x0 - nx * w0, y0 - ny * w0);
       ctx.closePath();
       ctx.fillStyle = pal.armorDark;
       ctx.fill();
       ctx.strokeStyle = pal.edgeBright;
-      ctx.lineWidth = 3.0;
+      ctx.lineWidth = 2.4;
       ctx.stroke();
 
-      // Center mechanical energy channel seam along forearm
+      // Armor plate bevel & glowing energy seam down forearm centerline
       ctx.beginPath();
-      ctx.moveTo(lerp(x0, x1, 0.18), lerp(y0, y1, 0.18));
-      ctx.lineTo(lerp(x0, x1, 0.82), lerp(y0, y1, 0.82));
+      ctx.moveTo(lerp(x0, x1, 0.14), lerp(y0, y1, 0.14));
+      ctx.lineTo(lerp(x0, x1, 0.84), lerp(y0, y1, 0.84));
       ctx.strokeStyle = pal.coreGlow;
-      ctx.lineWidth = 2.0;
-      ctx.globalAlpha *= 0.85;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
+
+      // Segmented Omnic cuff bands near elbow & wrist
+      [0.24, 0.78].forEach(frac => {
+        const cx = lerp(x0, x1, frac), cy = lerp(y0, y1, frac);
+        const w = lerp(w0, w1, frac) * 0.92;
+        ctx.beginPath();
+        ctx.moveTo(cx + nx * w - ux * 2, cy + ny * w - uy * 2);
+        ctx.lineTo(cx - nx * w + ux * 2, cy - ny * w + uy * 2);
+        ctx.strokeStyle = pal.edgeBright;
+        ctx.lineWidth = 1.9;
+        ctx.stroke();
+      });
     }
 
-    function drawPrayerPalm(side, wx, wy, pose, t, pal) {
+    // Tall, graceful, unmistakable Overwatch Zenyatta "合十" Steepled Prayer Hand (profile half)
+    function drawSteepledPrayerHand(side, wx, wy, pose, t, pal) {
       ctx.save();
       ctx.translate(wx, wy);
-      // Smooth rotation from downward resting hand to serene Overwatch Gassho/Lotus Prayer Seal!
-      const rot = side * lerp(0.55, -0.10, pose);
+      // Sweeps gracefully from relaxed downward angle into crisp vertical pressed-palm Anjali Mudra!
+      const rot = side * lerp(0.88, -0.02, pose);
       ctx.rotate(rot);
 
-      // Dark backing halo strictly behind hand so fingers read razor-sharp in front of sternum!
+      // Sleek tight silhouette contrast backing (follows exact hand & fingertip spire, NOT a round blob!)
       ctx.save();
-      ctx.fillStyle = 'rgba(2, 6, 16, 0.90)';
       ctx.beginPath();
-      ctx.ellipse(side * 6, -34, 34, 58, side * 0.08, 0, Math.PI * 2);
+      ctx.moveTo(-side * 3, 6);
+      ctx.lineTo(side * 15, 2);
+      ctx.quadraticCurveTo(side * 24, -22, side * 20, -48);
+      ctx.quadraticCurveTo(side * 16, -78, side * 5, -108);
+      ctx.lineTo(-side * 2, -112);
+      ctx.lineTo(-side * 4, -40);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(2, 6, 16, 0.80)';
       ctx.fill();
       ctx.restore();
 
-      // Sculpted angular robotic palm casing
+      // Sculpted angular Omnic back-of-hand armor shell (profile view, pressed flush on inner edge!)
       ctx.beginPath();
-      ctx.moveTo(-side * 12, 10);
-      ctx.lineTo(side * 15, 7);
-      ctx.lineTo(side * 18, -28);
-      ctx.lineTo(-side * 10, -30);
+      ctx.moveTo(-side * 1, 2);
+      ctx.lineTo(side * 12, 0);
+      ctx.quadraticCurveTo(side * 19, -18, side * 17, -42);
+      ctx.lineTo(side * 3, -44);
+      ctx.lineTo(-side * 1, -2);
       ctx.closePath();
       ctx.fillStyle = pal.armorDark;
       ctx.fill();
       ctx.strokeStyle = pal.edgeBright;
-      ctx.lineWidth = 2.8;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
 
-      // Glowing wrist & palm conduit
+      // Inner mechanical plate accent on back of palm
       ctx.beginPath();
-      ctx.arc(side * 2, -10, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = pal.coreGlow;
+      ctx.moveTo(side * 3, -8);
+      ctx.lineTo(side * 12, -10);
+      ctx.lineTo(side * 12, -34);
+      ctx.lineTo(side * 3, -36);
+      ctx.closePath();
+      ctx.fillStyle = pal.armorMid;
       ctx.fill();
 
-      // 5 Articulated Overwatch Robotic Fingers pressed/fanned gracefully into the Ult Seal!
+      // 4 Graceful Elongated Stepped Omnic Fingers pointing straight up in pressed-palm spire!
+      // Ordered outer-to-inner so silhouette steps naturally like real steepled prayer hands
+      const sway = Math.sin(t * 2.1 + side * 0.4) * 1.1 * pose;
       const fingers = [
-        { x0: -side * 10, y0: -6,  x1: -side * 17, y1: -26, x2: -side * 11, y2: -52, w: 4.0 },
-        { x0: -side * 7,  y0: -29, x1: -side * 7,  y1: -58, x2: -side * 4,  y2: -86, w: 3.8 },
-        { x0: -side * 1,  y0: -30, x1:  side * 1,  y1: -62, x2:  side * 3,  y2: -92, w: 3.8 },
-        { x0:  side * 7,  y0: -29, x1:  side * 13, y1: -56, x2:  side * 19, y2: -78, w: 3.5 },
-        { x0:  side * 13, y0: -25, x1:  side * 24, y1: -46, x2:  side * 34, y2: -62, w: 3.1 }
+        // Pinky (outermost, stepped lower)
+        { x0: side * 16, y0: -38, x1: side * 20, y1: -56, x2: side * 14 + side * sway * 0.6, y2: -76, w: 3.1 },
+        // Ring finger
+        { x0: side * 12, y0: -41, x1: side * 15, y1: -66, x2: side * 9 + side * sway * 0.5,  y2: -94, w: 3.5 },
+        // Middle finger (tallest graceful spire!)
+        { x0: side * 7,  y0: -43, x1: side * 8,  y1: -76, x2: side * 3 + side * sway * 0.3,  y2: -108, w: 3.8 },
+        // Index finger (pressed tight along centerline seam)
+        { x0: side * 2,  y0: -43, x1: side * 2.5,y1: -74, x2: side * 1.0,                    y2: -104, w: 3.6 }
       ];
 
-      fingers.forEach((f, fi) => {
-        const sway = Math.sin(t * 2.0 + fi * 0.55) * 1.5 * pose;
-        const tx = f.x2 + side * sway;
-        const ty = f.y2 - Math.abs(sway) * 0.5;
-
+      fingers.forEach(f => {
+        // Outer luminous mechanical contour
         ctx.beginPath();
         ctx.moveTo(f.x0, f.y0);
-        ctx.quadraticCurveTo(f.x1, f.y1, tx, ty);
+        ctx.quadraticCurveTo(f.x1, f.y1, f.x2, f.y2);
         ctx.strokeStyle = pal.edgeBright;
-        ctx.lineWidth = f.w + 2.8;
+        ctx.lineWidth = f.w + 2.4;
         ctx.lineCap = 'round';
         ctx.stroke();
 
+        // Dark sleek Omnic finger core
         ctx.beginPath();
         ctx.moveTo(f.x0, f.y0);
-        ctx.quadraticCurveTo(f.x1, f.y1, tx, ty);
-        ctx.strokeStyle = pal.armorMid;
-        ctx.lineWidth = f.w;
+        ctx.quadraticCurveTo(f.x1, f.y1, f.x2, f.y2);
+        ctx.strokeStyle = pal.armorDark;
+        ctx.lineWidth = f.w * 0.85;
         ctx.stroke();
 
+        // Subtle glowing knuckle joint dot
         ctx.beginPath();
-        ctx.arc(f.x1, f.y1, 2.8, 0, Math.PI * 2);
+        ctx.arc(f.x1, f.y1, 1.9, 0, Math.PI * 2);
         ctx.fillStyle = pal.coreGlow;
         ctx.fill();
       });
+
+      // Near-side articulated thumb resting serenely inward toward heart
+      ctx.beginPath();
+      ctx.moveTo(side * 10, -10);
+      ctx.quadraticCurveTo(side * 14, -28, side * 7, -50);
+      ctx.strokeStyle = pal.edgeBright;
+      ctx.lineWidth = 5.4;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(side * 10, -10);
+      ctx.quadraticCurveTo(side * 14, -28, side * 7, -50);
+      ctx.strokeStyle = pal.armorMid;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
 
       ctx.restore();
     }
 
     function update(poseRaw, t, modeInt) {
       ctx.clearRect(0, 0, W, H);
-      if (poseRaw <= 0.005) return canvas;
+      // Mode 0 ('01 曜石禅') is a close-up 3/4 bust portrait where arms are out of frame
+      if (poseRaw <= 0.005 || modeInt === 0) return canvas;
 
       const pose = easeInOutCubic(clamp(poseRaw, 0, 1));
       const isGold = modeInt === 2;
       const pal = isGold
         ? {
-            armorDark: 'rgba(42, 16, 2, 0.96)',
-            armorMid: 'rgba(138, 76, 12, 0.96)',
-            edgeBright: 'rgba(255, 218, 98, 1.0)',
-            coreGlow: 'rgba(255, 248, 195, 1.0)',
-            haloA: 'rgba(255, 224, 118, 0.85)',
-            haloB: 'rgba(255, 136, 16, 0.36)',
+            armorDark: 'rgba(38, 15, 2, 0.96)',
+            armorMid: 'rgba(134, 72, 10, 0.96)',
+            edgeBright: 'rgba(255, 222, 108, 1.0)',
+            coreGlow: 'rgba(255, 250, 204, 1.0)',
+            haloA: 'rgba(255, 226, 128, 0.72)',
+            haloB: 'rgba(255, 138, 18, 0.28)',
             haloC: 'rgba(180, 62, 0, 0.0)'
           }
         : {
             armorDark: 'rgba(4, 16, 40, 0.96)',
-            armorMid: 'rgba(12, 66, 142, 0.96)',
-            edgeBright: 'rgba(104, 242, 255, 1.0)',
-            coreGlow: 'rgba(224, 253, 255, 1.0)',
-            haloA: 'rgba(122, 246, 255, 0.85)',
-            haloB: 'rgba(0, 108, 255, 0.38)',
+            armorMid: 'rgba(14, 72, 154, 0.96)',
+            edgeBright: 'rgba(116, 244, 255, 1.0)',
+            coreGlow: 'rgba(228, 254, 255, 1.0)',
+            haloA: 'rgba(128, 248, 255, 0.72)',
+            haloB: 'rgba(0, 114, 255, 0.28)',
             haloC: 'rgba(0, 32, 140, 0.0)'
           };
 
       ctx.save();
-      ctx.globalAlpha = clamp(pose * 1.15, 0, 1);
+      ctx.globalAlpha = clamp(pose * 1.18, 0, 1);
 
-      // Exact heart/sternum anchor in art UV!
-      const [heartX, heartY] = modeInt === 0 ? uvToPx(0.515, 0.67) : uvToPx(0.498, 0.575);
+      // Exact center of Zenyatta's glowing sternum orb in zen-transcendence.jpg
+      const [heartX, heartY] = uvToPx(0.500, 0.562);
 
-      // 1. Crisp Dark Backing + Radiant Sacred Lotus Mandala blooming between raised hands!
-      if (pose > 0.16) {
-        const mS = clamp((pose - 0.16) / 0.84, 0, 1);
-        const pulse = 1.0 + 0.055 * Math.sin(t * 3.2);
-        const rMax = 152 * mS * pulse;
+      // 1. Delicate Rotating Sacred Overwatch Transcendence Lotus Mandala behind pressed hands
+      if (pose > 0.22) {
+        const mS = clamp((pose - 0.22) / 0.78, 0, 1);
+        const pulse = 1.0 + 0.045 * Math.sin(t * 3.0);
+        const rMax = 128 * mS * pulse;
 
-        // Subtle dark contrast shadow behind center mandala so hands & sacred geometry POP cleanly!
-        const darkBg = ctx.createRadialGradient(heartX, heartY - 10, 10, heartX, heartY - 10, rMax * 0.92);
-        darkBg.addColorStop(0.0, 'rgba(2, 6, 14, 0.72)');
-        darkBg.addColorStop(0.65, 'rgba(2, 6, 14, 0.38)');
-        darkBg.addColorStop(1.0, 'rgba(2, 6, 14, 0.0)');
-        ctx.fillStyle = darkBg;
-        ctx.beginPath();
-        ctx.arc(heartX, heartY - 10, rMax * 0.92, 0, Math.PI * 2);
-        ctx.fill();
-
-        const g = ctx.createRadialGradient(heartX, heartY - 10, 4, heartX, heartY - 10, rMax);
+        const g = ctx.createRadialGradient(heartX, heartY, 4, heartX, heartY, rMax);
         g.addColorStop(0.0, pal.haloA);
-        g.addColorStop(0.40, pal.haloB);
+        g.addColorStop(0.42, pal.haloB);
         g.addColorStop(1.0, pal.haloC);
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(heartX, heartY - 10, rMax, 0, Math.PI * 2);
+        ctx.arc(heartX, heartY, rMax, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crisp rotating sacred geometry Transcendence seal rings & 8 lotus rays
         ctx.save();
-        ctx.translate(heartX, heartY - 10);
+        ctx.translate(heartX, heartY);
         ctx.strokeStyle = pal.edgeBright;
-        ctx.globalAlpha = mS * 0.82;
+        ctx.globalAlpha = mS * 0.72;
 
+        // Inner rotating sacred iris ring
         ctx.save();
-        ctx.rotate(t * 0.36);
-        ctx.lineWidth = 2.4;
-        ctx.setLineDash([14, 10]);
+        ctx.rotate(t * 0.34);
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([12, 9]);
         ctx.beginPath();
-        ctx.arc(0, 0, 74 * mS * pulse, 0, Math.PI * 2);
+        ctx.arc(0, 0, 62 * mS * pulse, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
 
+        // Outer counter-rotating geometric seal + 8 delicate lotus rays
         ctx.save();
-        ctx.rotate(-t * 0.48);
-        ctx.lineWidth = 1.8;
-        ctx.setLineDash([28, 14]);
+        ctx.rotate(-t * 0.42);
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([22, 12]);
         ctx.beginPath();
-        ctx.arc(0, 0, 106 * mS * pulse, 0, Math.PI * 2);
+        ctx.arc(0, 0, 92 * mS * pulse, 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.setLineDash([]);
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.3;
         for (let k = 0; k < 8; k++) {
           const a = (k / 8) * Math.PI * 2;
           ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * 36 * mS, Math.sin(a) * 36 * mS);
-          ctx.lineTo(Math.cos(a) * 118 * mS * pulse, Math.sin(a) * 118 * mS * pulse);
+          ctx.moveTo(Math.cos(a) * 34 * mS, Math.sin(a) * 34 * mS);
+          ctx.lineTo(Math.cos(a) * 102 * mS * pulse, Math.sin(a) * 102 * mS * pulse);
           ctx.stroke();
         }
         ctx.restore();
         ctx.restore();
       }
 
-      // 2. Articulated Forearms & Prayer Seal Hands Pinned Directly to Zenyatta's REAL Elbows!
-      //    Real shoulders & upper arms in the 1080p artwork stay 100% authentic and untouched!
+      // 2. Articulated Forearms & "合十" Steepled Prayer Hands Pinned to Exact Real Elbows!
+      //    Real elbows measured on zen-transcendence.jpg: (0.429, 0.649) & (0.571, 0.649)
       [-1, 1].forEach(side => {
-        const [elbX, elbY] = modeInt === 0
-          ? uvToPx(0.515 + side * 0.145, 0.80)
-          : uvToPx(0.498 + side * 0.082, 0.675);
+        const [elbX, elbY] = uvToPx(0.500 + side * 0.071, 0.649);
+        const [restWrX, restWrY] = uvToPx(0.500 + side * 0.105, 0.768);
+        const [ultWrX, ultWrY]   = uvToPx(0.500 + side * 0.008, 0.614);
 
-        const [restWrX, restWrY] = modeInt === 0
-          ? uvToPx(0.515 + side * 0.115, 0.86)
-          : uvToPx(0.498 + side * 0.118, 0.785);
-
-        const [ultWrX, ultWrY] = modeInt === 0
-          ? uvToPx(0.515 + side * 0.032, 0.705)
-          : uvToPx(0.498 + side * 0.017, 0.608);
-
-        // Smooth arc path so wrists sweep gracefully inward-upward like real elbow hinge rotation!
+        // Natural elbow-hinge sweep arc as forearms raise & converge smoothly to chest center
         const arcOut = Math.sin(pose * Math.PI) * side * 26;
         const wrX = lerp(restWrX, ultWrX, pose) + arcOut;
-        const wrY = lerp(restWrY, ultWrY, pose) + Math.sin(t * 1.8) * 2.5 * pose;
+        const wrY = lerp(restWrY, ultWrY, pose) + Math.sin(t * 1.8) * 1.8 * pose;
 
         ctx.save();
         ctx.shadowColor = pal.edgeBright;
-        ctx.shadowBlur = 10 * pose;
+        ctx.shadowBlur = 7 * pose;
 
-        // Rounded metallic elbow ball joint bridging seamlessly onto the 1080p upper arm!
+        // Compact metallic elbow ball bridging seamlessly onto Zenyatta's real 1080p upper arm
         ctx.beginPath();
-        ctx.arc(elbX, elbY, 15, 0, Math.PI * 2);
+        ctx.arc(elbX, elbY, 11.5, 0, Math.PI * 2);
         ctx.fillStyle = pal.armorDark;
         ctx.fill();
         ctx.strokeStyle = pal.edgeBright;
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.2;
         ctx.stroke();
 
-        // Tapered curved robotic forearm from real elbow -> raised wrist
-        drawArmoredForearm(elbX, elbY, wrX, wrY, 13.5, 9.5, pal);
+        // Sleek tapered Omnic forearm from real elbow -> raised wrist
+        drawArmoredForearm(elbX, elbY, wrX, wrY, 11.0, 7.6, pal);
 
-        // Luminous wrist cuff
+        // Compact articulated wrist joint ring
         ctx.beginPath();
-        ctx.arc(wrX, wrY, 8.5, 0, Math.PI * 2);
-        ctx.fillStyle = pal.coreGlow;
+        ctx.arc(wrX, wrY, 6.2, 0, Math.PI * 2);
+        ctx.fillStyle = pal.armorDark;
         ctx.fill();
+        ctx.strokeStyle = pal.coreGlow;
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
 
-        // Sculpted mechanical hand pressed into the sacred Overwatch Transcendence Prayer Seal!
-        drawPrayerPalm(side, wrX, wrY - 4, pose, t, pal);
+        // Graceful tall steepled prayer hand (pressed flush with twin hand at full Ult pose!)
+        drawSteepledPrayerHand(side, wrX, wrY - 2, pose, t, pal);
         ctx.restore();
       });
+
+      // 3. Crisp Luminous Energy Seam rising vertically between the two pressed palms at full seal!
+      if (pose > 0.78) {
+        const seamA = clamp((pose - 0.78) / 0.22, 0, 1);
+        const [cx, cy] = uvToPx(0.500, 0.614);
+        ctx.save();
+        ctx.globalAlpha = seamA * (0.72 + 0.24 * Math.sin(t * 4.2));
+        ctx.strokeStyle = pal.coreGlow;
+        ctx.shadowColor = pal.edgeBright;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 10);
+        ctx.lineTo(cx, cy - 108);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       ctx.restore();
       return canvas;
@@ -625,15 +674,15 @@
         float ensoBand = exp(-pow((cDist - 0.31) / 0.13, 2.0)) * (1.0 - heroFocusMask) * (1.0 - maxOrbMask);
         float bgDampen = mix(1.0, 0.54, ensoBand);
 
-        // Clean capsule SDF erasing ONLY the resting lower forearms below his real elbows while Ult arms raise!
+        // Tight slender capsule SDF erasing ONLY the resting lower forearms below real elbows while Ult arms raise!
         vec2 pA = vec2(cuv.x * artAspect, cuv.y);
-        float dForeL = sdSegment(pA, vec2(0.416 * artAspect, 0.678), vec2(0.368 * artAspect, 0.815));
-        float dForeR = sdSegment(pA, vec2(0.580 * artAspect, 0.678), vec2(0.628 * artAspect, 0.815));
+        float dForeL = sdSegment(pA, vec2(0.424 * artAspect, 0.668), vec2(0.386 * artAspect, 0.798));
+        float dForeR = sdSegment(pA, vec2(0.576 * artAspect, 0.668), vec2(0.614 * artAspect, 0.798));
         float restingForearms = max(
-          1.0 - smoothstep(0.032, 0.068, dForeL),
-          1.0 - smoothstep(0.032, 0.068, dForeR)
+          1.0 - smoothstep(0.015, 0.032, dForeL),
+          1.0 - smoothstep(0.015, 0.032, dForeR)
         );
-        float restFade = 1.0 - restingForearms * uUltPose * 0.94;
+        float restFade = 1.0 - restingForearms * uUltPose * 0.82;
 
         // High-contrast crisp shading on Zenyatta's body + sharp Sobel armor/facial linework!
         float cleanLum = smoothstep(0.16, 0.94, lum);
@@ -682,12 +731,12 @@
       // ----------------------------------------------------------------------
       // COMPOSITE ANIMATED FRONT-ARM TRANSCENDENCE ULTIMATE GESTURE (BEFORE BLOOM & ASCII!)
       // ----------------------------------------------------------------------
-      if (uUltPose > 0.005) {
-        // Map centered elbow-to-heart box (art UV x: 0.30..0.70, y: 0.40..0.84) to 768x768 ult-arms texture
+      if (uUltPose > 0.005 && uMode != 0) {
+        // Map centered elbow-to-heart box (art UV x: 0.30..0.70, y: 0.40..0.84) to isotropic 960x594 ult-arms texture
         vec2 ultUV = vec2((cuv.x - 0.30) / 0.40, (cuv.y - 0.40) / 0.44);
         if (ultUV.x > 0.0 && ultUV.x < 1.0 && ultUV.y > 0.0 && ultUV.y < 1.0) {
           vec4 armsSample = texture(uUltArmsTex, ultUV);
-          col = mix(col, armsSample.rgb * 1.24, armsSample.a * 0.94) + armsSample.rgb * armsSample.a * 0.28;
+          col = mix(col, armsSample.rgb * 1.24, armsSample.a * 0.94) + armsSample.rgb * armsSample.a * 0.24;
           heroFocusMask = max(heroFocusMask, armsSample.a * 0.92);
         }
       }

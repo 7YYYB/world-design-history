@@ -17,7 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.1.0/dist/index.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 
-  <link rel="stylesheet" href="./styles.css?v=20261204b" />
+  <link rel="stylesheet" href="./styles.css?v=20261204c" />
 </head>
 <body>
   <!-- z-index 0: Procedural Subtle Topographic Backdrop Before Tiles Settle -->
@@ -65,12 +65,17 @@
       </svg>
     </div>
     <div class="reticle-readout" id="reticleReadout">
-      <div class="reticle-primary-row">
-        <span class="zone-dot" id="zoneDot" aria-hidden="true"></span>
-        <span class="reticle-primary" id="reticlePrimary">香港 中环 核心区域</span>
+      <div class="reticle-layout">
+        <img class="reticle-thumb" id="reticleThumb" alt="" hidden />
+        <div class="reticle-text-col">
+          <div class="reticle-primary-row">
+            <span class="zone-dot" id="zoneDot" aria-hidden="true"></span>
+            <span class="reticle-primary" id="reticlePrimary">香港 中环 核心区域</span>
+          </div>
+          <div class="reticle-secondary" id="reticleSecondary">街区 Z 15.2 2D 俯视</div>
+          <div class="reticle-story" id="reticleStory" hidden></div>
+        </div>
       </div>
-      <div class="reticle-secondary" id="reticleSecondary">街区 Z 15.2 2D 俯视</div>
-      <div class="reticle-story" id="reticleStory" hidden></div>
     </div>
   </div>
 
@@ -109,7 +114,15 @@
       <!-- Regional Heritage Card -->
       <div class="heritage-card" id="heritageCard">
         <div class="heritage-head">
-          <span class="heritage-tag" id="heritageCardTag">维港 太平山麓</span>
+          <div class="heritage-title-wrap">
+            <span class="heritage-tag" id="heritageCardTag">维港 太平山麓</span>
+            <button class="greet-speak-btn" id="greetSpeakBtn" type="button" title="轻听一句当地风物问候" aria-label="轻听当地问候">
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2.5 6.2H5.2L8.6 3.4V12.6L5.2 9.8H2.5V6.2Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+                <path d="M11 5.6C12 6.6 12 9.4 11 10.4M12.8 3.9C14.6 5.9 14.6 10.1 12.8 12.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
           <span class="palette-badge" id="paletteBadge">
             <span class="palette-dot primary"></span>
             <span class="palette-dot secondary"></span>
@@ -152,6 +165,11 @@
         <button class="search-submit" type="submit">前往</button>
       </form>
       <div class="search-results" id="citySearchResults" hidden></div>
+
+      <div class="portal-strip" id="worldPortalRow">
+        <button class="portal-btn" id="antipodeBtn" type="button" title="穿过地心直达地球正背面，同步对跖点天气与电台">⊕ 地球背面</button>
+        <div class="portal-twins" id="sameLatChips" title="同纬度世界城市"></div>
+      </div>
 
       <div class="popover-label">精选城市与风物视角</div>
       <div class="preset-list" id="presetList">
@@ -265,22 +283,22 @@
   <nav class="micro-dock-wrap" aria-label="地图与电台主控栏">
     <div class="radio-tuner-pill" id="radioTunerPill">
       <div class="radio-top-row">
-        <button class="radio-station-btn" id="radioStationBtn" type="button" title="点击收听 / 暂停当前地区本地实时广播电台">
+        <button class="radio-mode-btn" id="audioModeBtn" type="button" data-mode="fm" title="点击切换听觉模式：本地电台 / 野生鸟鸣 / 建筑琴弦">同城</button>
+        <button class="radio-station-btn" id="radioStationBtn" type="button" title="点击收听 / 暂停当前地区声景">
           <span class="radio-signal-dot" id="radioSignalDot" aria-hidden="true"></span>
-          <span class="radio-scope-tag" id="radioScopeTag">同城</span>
           <span class="radio-station-name" id="radioStationName">正在搜寻当地频段...</span>
           <span class="radio-status-tag" id="radioStatusTag">待机</span>
         </button>
         <span class="radio-divider" aria-hidden="true"></span>
-        <button class="radio-next-btn" id="radioNextBtn" type="button" title="切换到当前地区下一台本地广播" aria-label="切换下一台广播">
+        <button class="radio-next-btn" id="radioNextBtn" type="button" title="切换下一台 / 下一种鸟鸣 / 拨响建筑琴弦" aria-label="切换下一个声源">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M13 8A5 5 0 1 1 11.4 4.4M13 2.5V5.2H10.3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span>换台</span>
+          <span id="radioNextLabel">换台</span>
         </button>
       </div>
-      <div class="radio-dial-row" aria-hidden="true">
-        <span class="radio-dial-edge">88</span>
+      <div class="radio-dial-row">
+        <span class="radio-dial-edge" id="radioDialMin">88</span>
         <div class="radio-dial-track">
           <span class="radio-dial-needle" id="radioDialNeedle"></span>
         </div>
@@ -339,10 +357,11 @@
   <!-- Ephemeral Status Toast -->
   <div class="status-toast" id="statusToast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./sound.js?v=20261204b"></script>
-  <script src="./weather.js?v=20261204b"></script>
-  <script src="./culture.js?v=20261204b"></script>
-  <script src="./radio.js?v=20261204b"></script>
-  <script src="./app.js?v=20261204b"></script>
+  <script src="./sound.js?v=20261204c"></script>
+  <script src="./weather.js?v=20261204c"></script>
+  <script src="./culture.js?v=20261204c"></script>
+  <script src="./biosphere.js?v=20261204c"></script>
+  <script src="./radio.js?v=20261204c"></script>
+  <script src="./app.js?v=20261204c"></script>
 </body>
 </html>

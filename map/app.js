@@ -35,6 +35,12 @@
     },
     lastWeatherCoords: null,
     lastRadioCoords: null,
+    lastBiosphereCoords: null,
+    audioMode: "fm", // "fm" | "birds" | "harp"
+    harpDialPct: 50,
+    aqiInfo: { aqi: null, pm25: null, elevation: null },
+    naturePhotos: [],
+    quakes: [],
     nearbyOpen: false,
     nearbyFilter: "all",
     spatialDots: [],
@@ -59,6 +65,9 @@
   var userMarker = null;
   var dotMarkers = []; // { key, item, marker, el }
   var radioMarkers = []; // { url, marker, el }
+  var issMarker = null;
+  var quakeMarkers = [];
+  var issTimer = null;
   var toastTimer = null;
   var searchCtrl = null;
   var panIdleTimer = null;
@@ -735,11 +744,142 @@
     if (els.solarBadge && state.solarInfo) {
       els.solarBadge.textContent = state.solarInfo.label + " " + state.solarInfo.localTime;
     }
+    if (weatherCanvasCtrl && state.solarInfo && typeof weatherCanvasCtrl.setSolarPhase === "function") {
+      weatherCanvasCtrl.setSolarPhase(state.solarInfo.phase);
+    }
 
     applyRegionalAccentCSS();
     renderHeritageCard();
+    renderSameLatitudeTwins(lat, lng);
     applySolarLighting();
     if (state.is3D) syncTerrainForState();
+  }
+
+  function renderSameLatitudeTwins(lat, lng) {
+    if (!els.sameLatChips || !window.TopoBiosphere) return;
+    var twins = window.TopoBiosphere.getSameLatitudeTwins(lat, lng);
+    els.sameLatChips.innerHTML = twins
+      .map(function (c, i) {
+        return '<button class="portal-twin-chip" type="button" data-twin-idx="' + i + '" title="同纬度直飞对比当地天气与昼夜">' + c.name + "</button>";
+      })
+      .join("");
+    els.sameLatChips.querySelectorAll("[data-twin-idx]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var c = twins[Number(btn.getAttribute("data-twin-idx"))];
+        if (!c || !map) return;
+        closeAllPopovers();
+        state.activePresetId = "twin";
+        state.anchorName = c.name;
+        if (els.placeName) els.placeName.textContent = c.name;
+        updatePresetActiveUI();
+        syncCultureAndSolar(c.lat, c.lng, { city: c.name, label: c.name });
+        syncWeatherForCoords(c.lat, c.lng, true);
+        syncBiosphereForCoords(c.lat, c.lng, true);
+        reverseGeocode(c.lng, c.lat, c.name, true);
+        map.flyTo({ center: [c.lng, c.lat], zoom: 14.8, pitch: state.is3D ? 52 : 0, duration: 1500, essential: true });
+        window.TopoSound.radarPing();
+        showToast("同纬度漫游至「" + c.name + "」", 2400);
+      });
+    });
+  }
+
+  function syncBiosphereForCoords(lat, lng, force) {
+    if (!window.TopoBiosphere) return;
+    if (
+      !force &&
+      state.lastBiosphereCoords &&
+      haversineMeters(state.lastBiosphereCoords.lng, state.lastBiosphereCoords.lat, lng, lat) < 18000
+    ) {
+      return;
+    }
+    state.lastBiosphereCoords = { lng: lng, lat: lat };
+
+    window.TopoBiosphere.fetchLocalBirds(lat, lng).then(function () {
+      if (state.audioMode === "birds") refreshAudioBarUI();
+    });
+
+    window.TopoBiosphere.fetchLocalNaturePhoto(lat, lng).then(function (photos) {
+      state.naturePhotos = photos || [];
+    });
+
+    window.TopoBiosphere.fetchAirQuality(lat, lng).then(function (info) {
+      state.aqiInfo = info || { aqi: null, pm25: null, elevation: null };
+      if (weatherCanvasCtrl && typeof weatherCanvasCtrl.setAqi === "function") {
+        weatherCanvasCtrl.setAqi(state.aqiInfo.aqi);
+      }
+      applyEffectiveWeather();
+    });
+  }
+
+  function clearQuakeMarkers() {
+    quakeMarkers.forEach(function (m) { m.remove(); });
+    quakeMarkers = [];
+  }
+
+  function syncScaleDrivenLayers() {
+    if (!map) return;
+    var z = map.getZoom();
+    // Scale-gated global earthquakes: ONLY bloom when zoomed out to continental/country scale (z <= 7.5)
+    if (z <= 7.5 && state.quakes.length) {
+      if (!quakeMarkers.length) {
+        state.quakes.forEach(function (q) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "quake-pulse-marker";
+          btn.title = "M " + q.mag + " / " + q.place + " (" + q.timeAgo + ")";
+          btn.setAttribute("aria-label", btn.title);
+          btn.innerHTML = '<span class="quake-pulse-core"></span>';
+          btn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            showToast("地震脉动 M " + q.mag + " / 震深 " + q.depthKm + "km / " + q.timeAgo, 3400);
+          });
+          var mk = new maplibregl.Marker({ element: btn, anchor: "center" })
+            .setLngLat([q.lng, q.lat])
+            .addTo(map);
+          quakeMarkers.push(mk);
+        });
+      }
+    } else if (quakeMarkers.length) {
+      clearQuakeMarkers();
+    }
+  }
+
+  function updateISSMarker(iss) {
+    if (!map || !iss) return;
+    if (!issMarker) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "iss-orbital-marker";
+      btn.title = "ISS 国际空间站 / 高度 " + iss.altitudeKm + " km";
+      btn.setAttribute("aria-label", "ISS 国际空间站实时位置");
+      btn.innerHTML = '<span class="iss-orbital-core"></span>';
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var latest = window.TopoBiosphere && window.TopoBiosphere.getCachedISS ? window.TopoBiosphere.getCachedISS() : iss;
+        showToast("ISS 国际空间站 / 高度 " + latest.altitudeKm + " km / " + latest.velocityKmh + " km/h", 3400);
+      });
+      issMarker = new maplibregl.Marker({ element: btn, anchor: "center" })
+        .setLngLat([iss.lng, iss.lat])
+        .addTo(map);
+    } else {
+      issMarker.setLngLat([iss.lng, iss.lat]);
+    }
+  }
+
+  function startPlanetaryFeeds() {
+    if (!window.TopoBiosphere) return;
+    window.TopoBiosphere.fetchISS().then(updateISSMarker);
+    clearInterval(issTimer);
+    issTimer = setInterval(function () {
+      if (!document.hidden && window.TopoBiosphere) {
+        window.TopoBiosphere.fetchISS().then(updateISSMarker);
+      }
+    }, 28000);
+
+    window.TopoBiosphere.fetchGlobalQuakes().then(function (list) {
+      state.quakes = list || [];
+      syncScaleDrivenLayers();
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -759,8 +899,9 @@
     if (els.weatherTemp) els.weatherTemp.textContent = tempText;
     if (els.weatherLabel) els.weatherLabel.textContent = labelText;
     if (els.weatherMeta) {
+      var aqiPart = state.aqiInfo && typeof state.aqiInfo.aqi === "number" ? "  AQI " + state.aqiInfo.aqi : "";
       els.weatherMeta.textContent =
-        "风 " + state.liveWeather.windSpeed + " km/h  湿度 " + state.liveWeather.humidity + "%";
+        "风 " + state.liveWeather.windSpeed + " km/h  湿度 " + state.liveWeather.humidity + "%" + aqiPart;
     }
     if (els.weatherSourceTag) {
       els.weatherSourceTag.textContent = isLive ? state.liveWeather.source : "预览 " + labelText;
@@ -1029,6 +1170,16 @@
     }
   }
 
+  function setReticleThumb(url) {
+    if (!els.reticleThumb) return;
+    if (url) {
+      if (els.reticleThumb.src !== url) els.reticleThumb.src = url;
+      els.reticleThumb.hidden = false;
+    } else {
+      els.reticleThumb.hidden = true;
+    }
+  }
+
   function inspectCenterCrosshair() {
     if (!map) return;
     var c = map.getCenter();
@@ -1072,6 +1223,15 @@
         els.reticleSecondary.textContent = bestDot.catLabel + "  " + distLabel;
       }
       setReticleStory(bestDot.story || "");
+      var dotNature = (bestDot.cat === "park" && state.naturePhotos.length) ? state.naturePhotos[0] : null;
+      setReticleThumb(dotNature ? dotNature.thumbUrl : "");
+      if (window.TopoBiosphere) {
+        window.TopoBiosphere.setParkAmbientBird(state.audioMode === "fm" && bestDot.cat === "park" && window.TopoSound.isEnabled());
+      }
+      if (state.audioMode === "harp" && window.TopoSound.playBuildingHarp) {
+        state.harpDialPct = window.TopoSound.playBuildingHarp(bestDot.cat === "park" ? "park" : "heritage", 120);
+        if (els.radioDialNeedle) els.radioDialNeedle.style.left = state.harpDialPct + "%";
+      }
       return;
     }
 
@@ -1083,6 +1243,7 @@
       if (state.nearbyOpen) renderNearbySheet();
     }
     setReticleStory("");
+    setReticleThumb("");
 
     // 2. Inspect rendered vector features directly beneath center crosshair
     var queryLayers = [
@@ -1162,6 +1323,21 @@
     els.centerReticle.classList.toggle("is-locked", lockedFeature);
     if (els.zoneDot) els.zoneDot.setAttribute("data-zone", zone);
     window.TopoSound.setZone(zone, { height: buildingHeight });
+
+    // Subtle real local wildlife thumbnail & ambient birdsong when resting on parks/waterways
+    var isGreenZone = zone === "park" || zone === "water";
+    if (isGreenZone && state.naturePhotos.length) {
+      var pick = state.naturePhotos[0];
+      setReticleThumb(pick.thumbUrl);
+      setReticleStory("当地实拍风物 / " + pick.name);
+    }
+    if (window.TopoBiosphere) {
+      window.TopoBiosphere.setParkAmbientBird(state.audioMode === "fm" && isGreenZone && window.TopoSound.isEnabled());
+    }
+    if (state.audioMode === "harp" && window.TopoSound.playBuildingHarp) {
+      state.harpDialPct = window.TopoSound.playBuildingHarp(zone, buildingHeight || (zone === "building" ? 24 : 10));
+      if (els.radioDialNeedle) els.radioDialNeedle.style.left = state.harpDialPct + "%";
+    }
 
     if (els.reticlePrimary) els.reticlePrimary.textContent = primaryText;
     if (els.reticleSecondary) {
@@ -1298,6 +1474,7 @@
         syncCultureAndSolar(lat, lng, { label: "我的位置" });
         reverseGeocode(lng, lat, "我的位置", true);
         syncWeatherForCoords(lat, lng, true);
+        syncBiosphereForCoords(lat, lng, true);
         syncRadioForCoords(lat, lng, { label: "我的位置" }, true);
 
         if (map) {
@@ -1364,6 +1541,7 @@
     };
     syncCultureAndSolar(p.lat, p.lng, placePayload);
     syncWeatherForCoords(p.lat, p.lng, true);
+    syncBiosphereForCoords(p.lat, p.lng, true);
     syncRadioForCoords(p.lat, p.lng, placePayload, true);
 
     map.flyTo({
@@ -1538,6 +1716,7 @@
       if (els.placeName) els.placeName.textContent = state.anchorName;
       syncCultureAndSolar(lat, lng, { label: state.anchorName });
       syncWeatherForCoords(lat, lng, true);
+      syncBiosphereForCoords(lat, lng, true);
       reverseGeocode(lng, lat, state.anchorName, true);
       map.flyTo({ center: [lng, lat], zoom: 15.2, pitch: state.is3D ? 52 : 0, duration: 1300 });
       window.TopoSound.radarPing();
@@ -1583,6 +1762,7 @@
             closeAllPopovers();
             syncCultureAndSolar(lat, lng, { label: shortName });
             syncWeatherForCoords(lat, lng, true);
+            syncBiosphereForCoords(lat, lng, true);
             syncRadioForCoords(lat, lng, { label: shortName }, true);
             reverseGeocode(lng, lat, shortName, true);
             map.flyTo({ center: [lng, lat], zoom: 15.2, pitch: state.is3D ? 52 : 0, duration: 1350 });
@@ -1607,29 +1787,124 @@
     if (!els.soundBtn || !els.soundEq) return;
     var soundOn = window.TopoSound.isEnabled();
     var radioOn = window.TopoRadio ? window.TopoRadio.isEnabled() : false;
-    var enabled = soundOn || radioOn;
+    var birdOn = state.audioMode === "birds" && window.TopoBiosphere && window.TopoBiosphere.getBirdState().active;
+    var enabled = soundOn || radioOn || birdOn;
     var radioPlaying = window.TopoRadio ? window.TopoRadio.isPlaying() : false;
-    var live = (soundOn && window.TopoSound.isRunning()) || radioPlaying;
+    var birdPlaying = window.TopoBiosphere ? window.TopoBiosphere.getBirdState().playing : false;
+    var live = (soundOn && window.TopoSound.isRunning()) || radioPlaying || birdPlaying;
     els.soundBtn.classList.toggle("is-active", enabled);
     els.soundBtn.setAttribute("aria-pressed", String(enabled));
     els.soundEq.classList.toggle("is-live", live);
   }
 
+  function setAudioMode(nextMode) {
+    state.audioMode = nextMode;
+    if (nextMode === "fm") {
+      if (window.TopoBiosphere) window.TopoBiosphere.setBirdModeActive(false);
+      if (window.TopoSound && window.TopoSound.setHarpMode) window.TopoSound.setHarpMode(false);
+      if (window.TopoRadio) window.TopoRadio.setEnabled(true);
+    } else if (nextMode === "birds") {
+      if (window.TopoRadio) window.TopoRadio.setEnabled(false);
+      if (window.TopoSound && window.TopoSound.setHarpMode) window.TopoSound.setHarpMode(false);
+      if (window.TopoBiosphere) window.TopoBiosphere.setBirdModeActive(true);
+    } else if (nextMode === "harp") {
+      if (window.TopoRadio) window.TopoRadio.setEnabled(false);
+      if (window.TopoBiosphere) {
+        window.TopoBiosphere.setParkAmbientBird(false);
+        window.TopoBiosphere.setBirdModeActive(false);
+      }
+      window.TopoSound.setEnabled(true);
+      if (window.TopoSound.setHarpMode) window.TopoSound.setHarpMode(true);
+      if (window.TopoSound.playBuildingHarp) {
+        state.harpDialPct = window.TopoSound.playBuildingHarp("building", 120);
+      }
+    }
+    refreshAudioBarUI();
+  }
+
+  function refreshAudioBarUI() {
+    var mode = state.audioMode;
+
+    if (mode === "birds" && window.TopoBiosphere) {
+      var bs = window.TopoBiosphere.getBirdState();
+      var cur = bs.current;
+      if (els.audioModeBtn) {
+        els.audioModeBtn.textContent = "鸟鸣";
+        els.audioModeBtn.setAttribute("data-mode", "birds");
+        els.audioModeBtn.removeAttribute("data-scope");
+      }
+      if (els.radioSignalDot) {
+        els.radioSignalDot.classList.toggle("is-tuning", bs.loading);
+        els.radioSignalDot.classList.toggle("is-playing", bs.playing);
+      }
+      if (els.radioStationName) {
+        els.radioStationName.textContent = cur ? cur.name : "搜寻当地野生鸟鸣...";
+      }
+      if (els.radioStatusTag) {
+        els.radioStatusTag.textContent = bs.playing ? "实录中" : bs.loading ? "加载中" : cur ? "点击聆听" : "搜寻中";
+      }
+      if (els.radioNextLabel) els.radioNextLabel.textContent = "换声";
+      if (els.radioDialMin) els.radioDialMin.textContent = "0km";
+      if (els.radioFreqTag) els.radioFreqTag.textContent = cur ? cur.distKm + " km" : "-- km";
+      if (els.radioDialNeedle) {
+        var pct = cur ? Math.max(8, Math.min(94, (cur.distKm / 140) * 100)) : 35;
+        els.radioDialNeedle.style.left = pct.toFixed(1) + "%";
+      }
+      updateSoundUI();
+      return;
+    }
+
+    if (mode === "harp") {
+      var active = window.TopoSound.isEnabled();
+      if (els.audioModeBtn) {
+        els.audioModeBtn.textContent = "琴弦";
+        els.audioModeBtn.setAttribute("data-mode", "harp");
+        els.audioModeBtn.removeAttribute("data-scope");
+      }
+      if (els.radioSignalDot) {
+        els.radioSignalDot.classList.remove("is-tuning");
+        els.radioSignalDot.classList.toggle("is-playing", active);
+      }
+      if (els.radioStationName) els.radioStationName.textContent = "建筑天际线琴弦";
+      if (els.radioStatusTag) els.radioStatusTag.textContent = active ? "滑动演奏" : "已静音";
+      if (els.radioNextLabel) els.radioNextLabel.textContent = "拨弦";
+      if (els.radioDialMin) els.radioDialMin.textContent = "低音";
+      if (els.radioFreqTag) els.radioFreqTag.textContent = "五声音阶";
+      if (els.radioDialNeedle) els.radioDialNeedle.style.left = state.harpDialPct + "%";
+      updateSoundUI();
+      return;
+    }
+
+    var rs = window.TopoRadio ? window.TopoRadio.getState() : null;
+    if (rs) updateRadioUI(rs);
+  }
+
   function updateRadioUI(rs) {
     if (!rs) return;
+    var activeUrl = rs.station ? rs.station.url : "";
+    radioMarkers.forEach(function (entry) {
+      entry.el.classList.toggle("is-tuned", entry.url === activeUrl);
+    });
+    if (state.audioMode !== "fm") {
+      updateSoundUI();
+      return;
+    }
     if (els.radioSignalDot) {
       els.radioSignalDot.classList.toggle("is-tuning", rs.status === "tuning");
       els.radioSignalDot.classList.toggle("is-playing", rs.status === "playing");
     }
-    if (els.radioScopeTag) {
-      var scope = rs.scope || "本地";
-      els.radioScopeTag.textContent = scope;
-      els.radioScopeTag.setAttribute("data-scope", scope);
+    if (els.audioModeBtn) {
+      var scope = rs.scope || "同城";
+      els.audioModeBtn.textContent = scope;
+      els.audioModeBtn.setAttribute("data-mode", "fm");
+      els.audioModeBtn.setAttribute("data-scope", scope);
     }
     if (els.radioStationName) {
       var stName = rs.station ? rs.station.name : "正在搜寻当地频段...";
       els.radioStationName.textContent = stName;
     }
+    if (els.radioNextLabel) els.radioNextLabel.textContent = "换台";
+    if (els.radioDialMin) els.radioDialMin.textContent = "88";
     if (els.radioFreqTag) {
       els.radioFreqTag.textContent = rs.freq ? "FM " + rs.freq : "FM --.-";
     }
@@ -1646,10 +1921,6 @@
       };
       els.radioStatusTag.textContent = tagMap[rs.status] || "待机";
     }
-    var activeUrl = rs.station ? rs.station.url : "";
-    radioMarkers.forEach(function (entry) {
-      entry.el.classList.toggle("is-tuned", entry.url === activeUrl);
-    });
     updateSoundUI();
   }
 
@@ -1665,9 +1936,12 @@
       regionCultureTag: $("regionCultureTag"),
       solarBadge: $("solarBadge"),
       heritageCardTag: $("heritageCardTag"),
+      greetSpeakBtn: $("greetSpeakBtn"),
       paletteNameText: $("paletteNameText"),
       heritageEpithet: $("heritageEpithet"),
       heritageChips: $("heritageChips"),
+      antipodeBtn: $("antipodeBtn"),
+      sameLatChips: $("sameLatChips"),
       terrainToggleBtn: $("terrainToggleBtn"),
       locationWeatherBtn: $("locationWeatherBtn"),
       controlPopover: $("controlPopover"),
@@ -1682,6 +1956,7 @@
       scaleReadout: $("scaleReadout"),
       centerReticle: $("centerReticle"),
       zoneDot: $("zoneDot"),
+      reticleThumb: $("reticleThumb"),
       reticlePrimary: $("reticlePrimary"),
       reticleSecondary: $("reticleSecondary"),
       reticleStory: $("reticleStory"),
@@ -1696,10 +1971,12 @@
       themeBtn: $("themeBtn"),
       soundBtn: $("soundBtn"),
       soundEq: $("soundEq"),
+      audioModeBtn: $("audioModeBtn"),
       radioStationBtn: $("radioStationBtn"),
       radioNextBtn: $("radioNextBtn"),
+      radioNextLabel: $("radioNextLabel"),
+      radioDialMin: $("radioDialMin"),
       radioSignalDot: $("radioSignalDot"),
-      radioScopeTag: $("radioScopeTag"),
       radioStationName: $("radioStationName"),
       radioFreqTag: $("radioFreqTag"),
       radioDialNeedle: $("radioDialNeedle"),
@@ -1829,19 +2106,57 @@
     });
 
     els.soundBtn.addEventListener("click", function () {
-      var next = !(window.TopoSound.isEnabled() || (window.TopoRadio && window.TopoRadio.isEnabled()));
+      var anyOn =
+        window.TopoSound.isEnabled() ||
+        (window.TopoRadio && window.TopoRadio.isEnabled()) ||
+        (state.audioMode === "birds" && window.TopoBiosphere && window.TopoBiosphere.getBirdState().active);
+      var next = !anyOn;
       window.TopoSound.setEnabled(next);
-      if (window.TopoRadio) {
+      if (state.audioMode === "fm" && window.TopoRadio) {
         if (next) window.TopoRadio.unlockAndPlay();
         else window.TopoRadio.setEnabled(false);
+      } else if (state.audioMode === "birds" && window.TopoBiosphere) {
+        window.TopoBiosphere.setBirdModeActive(next);
+      } else if (state.audioMode === "harp" && window.TopoSound.setHarpMode) {
+        window.TopoSound.setHarpMode(next);
+      }
+      if (!next && window.TopoBiosphere) {
+        window.TopoBiosphere.setParkAmbientBird(false);
+        window.TopoBiosphere.setBirdModeActive(false);
       }
       if (next) window.TopoSound.tick();
-      updateSoundUI();
-      showToast(next ? "当地实时广播与空间声景已开启" : "电台与声景已静音", 1800);
+      refreshAudioBarUI();
+      showToast(next ? "空间声景与当地音频已开启" : "全部音频已静音", 1800);
     });
+
+    if (els.audioModeBtn) {
+      els.audioModeBtn.addEventListener("click", function () {
+        var order = ["fm", "birds", "harp"];
+        var next = order[(order.indexOf(state.audioMode) + 1) % order.length];
+        setAudioMode(next);
+        window.TopoSound.tick();
+        var modeTip = {
+          fm: "已切换：本地实时 FM 广播",
+          birds: "已切换：当地真实野生鸟鸣实录",
+          harp: "已切换：建筑天际线五声琴弦（拖动建筑即可演奏）"
+        };
+        showToast(modeTip[next], 2300);
+      });
+    }
 
     if (els.radioStationBtn) {
       els.radioStationBtn.addEventListener("click", function () {
+        if (state.audioMode === "birds" && window.TopoBiosphere) {
+          var bs = window.TopoBiosphere.getBirdState();
+          window.TopoBiosphere.setBirdModeActive(!(bs.active && bs.playing));
+          refreshAudioBarUI();
+          return;
+        }
+        if (state.audioMode === "harp") {
+          window.TopoSound.setEnabled(!window.TopoSound.isEnabled());
+          refreshAudioBarUI();
+          return;
+        }
         if (!window.TopoRadio) return;
         window.TopoRadio.toggle();
       });
@@ -1849,13 +2164,59 @@
 
     if (els.radioNextBtn) {
       els.radioNextBtn.addEventListener("click", function () {
+        if (state.audioMode === "birds" && window.TopoBiosphere) {
+          window.TopoBiosphere.nextBird();
+          return;
+        }
+        if (state.audioMode === "harp" && window.TopoSound.playBuildingHarp) {
+          var heights = [18, 42, 95, 180, 260];
+          state.harpDialPct = window.TopoSound.playBuildingHarp("building", heights[Math.floor(Math.random() * heights.length)]);
+          refreshAudioBarUI();
+          return;
+        }
         if (!window.TopoRadio) return;
         window.TopoRadio.nextStation();
       });
     }
 
+    if (els.greetSpeakBtn) {
+      els.greetSpeakBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (!window.TopoBiosphere) return;
+        var reg = state.activeRegion || { id: "generic", name: state.anchorName };
+        window.TopoBiosphere.speakGreeting(reg.id, reg.name);
+        showToast("正在轻声播报「" + (reg.regionTag || reg.name) + "」风物问候", 2200);
+      });
+    }
+
+    if (els.antipodeBtn) {
+      els.antipodeBtn.addEventListener("click", function () {
+        if (!map || !window.TopoBiosphere) return;
+        var c = map.getCenter();
+        var anti = window.TopoBiosphere.getAntipode(c.lat, c.lng);
+        closeAllPopovers();
+        state.activePresetId = "antipode";
+        state.anchorName = "地球背面 " + formatCoords(anti.lng, anti.lat);
+        if (els.placeName) els.placeName.textContent = "地球背面";
+        updatePresetActiveUI();
+        syncCultureAndSolar(anti.lat, anti.lng, { label: "地球背面" });
+        syncWeatherForCoords(anti.lat, anti.lng, true);
+        syncBiosphereForCoords(anti.lat, anti.lng, true);
+        reverseGeocode(anti.lng, anti.lat, "地球背面", true);
+        map.flyTo({ center: [anti.lng, anti.lat], zoom: 6.2, pitch: 0, bearing: 0, duration: 1800, essential: true });
+        window.TopoSound.radarPing();
+        showToast("已穿过地心飞往地球背面（拉远视角可看全球地震脉动与 ISS）", 3200);
+      });
+    }
+
     if (window.TopoRadio) {
       window.TopoRadio.onStateChange(updateRadioUI);
+    }
+
+    if (window.TopoBiosphere) {
+      window.TopoBiosphere.onBirdState(function () {
+        if (state.audioMode === "birds") refreshAudioBarUI();
+      });
     }
 
     window.addEventListener("toposound:state", updateSoundUI);
@@ -2014,13 +2375,17 @@
         };
         syncCultureAndSolar(start.lat, start.lng, startPlace);
         syncWeatherForCoords(start.lat, start.lng, true);
+        syncBiosphereForCoords(start.lat, start.lng, true);
         syncRadioForCoords(start.lat, start.lng, startPlace, true);
+        startPlanetaryFeeds();
         requestGeolocation(false);
         setTimeout(function () {
           refreshSpatialDots();
           inspectCenterCrosshair();
         }, 450);
       });
+
+      map.on("zoomend", syncScaleDrivenLayers);
 
       // Zero-lag move handler: never run heavy queryRenderedFeatures on drag frames
       map.on("move", function () {
@@ -2046,6 +2411,7 @@
       map.on("moveend", function () {
         if (els.centerReticle) els.centerReticle.classList.remove("is-panning");
         inspectCenterCrosshair();
+        syncScaleDrivenLayers();
         var curCenter = map.getCenter();
         if (
           !state.lastRadioCoords ||
@@ -2053,6 +2419,7 @@
         ) {
           reverseGeocode(curCenter.lng, curCenter.lat, state.anchorName, true);
           syncWeatherForCoords(curCenter.lat, curCenter.lng, true);
+          syncBiosphereForCoords(curCenter.lat, curCenter.lng, true);
         }
         clearTimeout(dotRefreshTimer);
         dotRefreshTimer = setTimeout(function () {

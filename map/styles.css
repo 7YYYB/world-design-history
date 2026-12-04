@@ -324,6 +324,30 @@ html.is-3d .focus-ring-svg {
   border-color: var(--border-strong);
 }
 
+.reticle-layout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reticle-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}
+
+.reticle-text-col {
+  min-width: 0;
+  text-align: center;
+}
+
+.reticle-layout:has(.reticle-thumb:not([hidden])) .reticle-text-col {
+  text-align: left;
+}
+
 .reticle-primary-row {
   display: inline-flex;
   align-items: center;
@@ -595,6 +619,87 @@ html.is-3d .focus-ring-svg {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.heritage-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.greet-speak-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--region-accent);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.greet-speak-btn:hover {
+  background: var(--glass-hover);
+  border-color: var(--region-accent);
+}
+
+.portal-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.portal-strip::-webkit-scrollbar { display: none; }
+
+.portal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--region-accent);
+  background: var(--glass-hover);
+  color: var(--region-accent);
+  font-family: var(--font-sans);
+  font-size: 0.64rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.2s ease;
+}
+
+.portal-btn:hover { opacity: 0.85; }
+
+.portal-twins {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.portal-twin-chip {
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.63rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.portal-twin-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
 }
 
 .heritage-tag {
@@ -1212,19 +1317,36 @@ html.is-3d .focus-ring-svg {
   animation: radarRing 2.1s ease-out infinite;
 }
 
-.radio-scope-tag {
-  font-size: 0.58rem;
+.radio-mode-btn {
+  font-family: var(--font-sans);
+  font-size: 0.59rem;
   font-weight: 500;
-  padding: 1px 5px;
+  padding: 2px 7px;
   border-radius: 999px;
   border: 1px solid var(--region-accent);
   color: var(--region-accent);
   background: var(--glass-hover);
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-.radio-scope-tag[data-scope="全国"] {
+.radio-mode-btn:hover {
+  background: var(--border);
+}
+
+.radio-mode-btn[data-mode="birds"] {
+  border-color: var(--mac-park);
+  color: var(--mac-park);
+}
+
+.radio-mode-btn[data-mode="harp"] {
+  border-color: var(--mac-road);
+  color: var(--mac-road);
+}
+
+.radio-mode-btn[data-scope="全国"] {
   border-color: var(--border-strong);
   color: var(--ink-muted);
 }
@@ -1523,6 +1645,70 @@ html.is-3d .focus-ring-svg {
 .radio-beacon-dot:hover .radio-beacon-core,
 .radio-beacon-dot.is-tuned .radio-beacon-core {
   transform: scale(1.42);
+}
+
+/* ISS Live Orbital Marker (zero text unless hovered/locked) */
+.iss-orbital-marker {
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.iss-orbital-core {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e8f1ff;
+  box-shadow: 0 0 0 2px rgba(232, 241, 255, 0.25), 0 0 12px rgba(178, 212, 255, 0.75);
+  position: relative;
+}
+
+.iss-orbital-core::before,
+.iss-orbital-core::after {
+  content: "";
+  position: absolute;
+  background: rgba(226, 238, 255, 0.72);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.iss-orbital-core::before { width: 17px; height: 1px; }
+.iss-orbital-core::after  { width: 1px; height: 17px; }
+
+/* USGS Global Seismic Pulse Markers (scale-gated: ONLY rendered at zoom <= 7.5) */
+.quake-pulse-marker {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.quake-pulse-core {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e58e78;
+  position: relative;
+  opacity: 0.85;
+}
+
+.quake-pulse-core::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid rgba(229, 142, 120, 0.72);
+  animation: userPulse 2.8s var(--ease) infinite;
 }
 
 /* Back to Portfolio Pill */

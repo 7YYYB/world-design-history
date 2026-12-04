@@ -149,6 +149,11 @@ window.TopoWeather = (function () {
     var ripples = [];
     var clouds = [];
     var fogBands = [];
+    var windRibbons = [];
+    var stars = [];
+    var solarPhase = "night";
+    var windDirRad = 0.65;
+    var aqiLevel = 35;
     var lightningAlpha = 0;
     var nextLightningAt = performance.now() + 4500;
 
@@ -206,6 +211,31 @@ window.TopoWeather = (function () {
           });
         }
       }
+
+      // Gossamer real-time wind streamlines (zero buttons, zero text)
+      windRibbons = [];
+      for (var w = 0; w < 34; w++) {
+        windRibbons.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          len: 36 + Math.random() * 68,
+          speed: (28 + Math.random() * 34),
+          curve: (Math.random() - 0.5) * 14,
+          phase: Math.random() * Math.PI * 2,
+          life: Math.random()
+        });
+      }
+
+      // Delicate upper-horizon real-time star canopy (visible only in dark night/dusk)
+      stars = [];
+      for (var st = 0; st < 26; st++) {
+        stars.push({
+          x: width * (0.12 + Math.random() * 0.76),
+          y: height * (0.02 + Math.random() * 0.21),
+          r: 0.6 + Math.random() * 1.1,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
     }
 
     function setMode(nextMode, params) {
@@ -213,14 +243,23 @@ window.TopoWeather = (function () {
       if (params) {
         if (typeof params.windDir === "number") {
           windAngle = (((params.windDir % 180) - 90) / 90) * 0.26;
+          windDirRad = ((params.windDir + 180) % 360) * (Math.PI / 180);
         }
         if (typeof params.windSpeed === "number") {
-          windStrength = Math.max(0.6, Math.min(2.0, params.windSpeed / 14));
+          windStrength = Math.max(0.6, Math.min(2.2, params.windSpeed / 12));
         }
       }
       document.documentElement.classList.toggle("weather-fog", mode === "fog");
       nextLightningAt = performance.now() + 2600 + Math.random() * 4500;
       seedPools();
+    }
+
+    function setSolarPhase(phase) {
+      solarPhase = phase || "night";
+    }
+
+    function setAqi(aqi) {
+      aqiLevel = typeof aqi === "number" ? aqi : 35;
     }
 
     function setTheme(nextTheme) {
@@ -391,6 +430,94 @@ window.TopoWeather = (function () {
           lightningAlpha = 0;
         }
       }
+
+      // Gossamer real-time wind streamlines (driven by live windDir & windSpeed)
+      if (windRibbons.length) {
+        var wx = Math.sin(windDirRad);
+        var wy = -Math.cos(windDirRad);
+        var speedScale = Math.max(0.55, windStrength);
+        ctx.lineCap = "round";
+        ctx.lineWidth = 0.85;
+        for (var wi = 0; wi < windRibbons.length; wi++) {
+          var wb = windRibbons[wi];
+          wb.life += dt * 0.22 * speedScale;
+          wb.x += wx * wb.speed * speedScale * dt;
+          wb.y += wy * wb.speed * speedScale * dt;
+          if (wb.life >= 1 || wb.x < -90 || wb.x > width + 90 || wb.y < -90 || wb.y > height + 90) {
+            wb.x = Math.random() * width;
+            wb.y = Math.random() * height;
+            wb.life = 0;
+          }
+          var env = Math.sin(wb.life * Math.PI);
+          var wAlpha = env * (isDark ? 0.12 : 0.095);
+          if (wAlpha < 0.008) continue;
+          var x0 = wb.x - wx * wb.len;
+          var y0 = wb.y - wy * wb.len;
+          var mx = (x0 + wb.x) * 0.5 - wy * wb.curve * Math.sin(now * 0.0008 + wb.phase);
+          var my = (y0 + wb.y) * 0.5 + wx * wb.curve * Math.sin(now * 0.0008 + wb.phase);
+          ctx.strokeStyle = "rgba(" + inkRgb + ", " + wAlpha.toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(mx, my, wb.x, wb.y);
+          ctx.stroke();
+        }
+      }
+
+      // Subtle atmospheric AQI haze whisper when local PM2.5 / AQI is elevated
+      if (aqiLevel > 95) {
+        var hazeA = Math.min(0.11, ((aqiLevel - 95) / 220) * 0.11);
+        ctx.fillStyle = isDark
+          ? "rgba(182, 174, 160, " + hazeA.toFixed(3) + ")"
+          : "rgba(196, 186, 168, " + (hazeA * 1.15).toFixed(3) + ")";
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      // Delicate Celestial Night Canopy & Real Lunar Phase (top horizon only, zero text)
+      if (isDark && (solarPhase === "night" || solarPhase === "dusk" || solarPhase === "dawn")) {
+        var skyBoost = solarPhase === "night" ? 1 : 0.52;
+        ctx.lineWidth = 0.55;
+        for (var si = 0; si < stars.length; si++) {
+          var star = stars[si];
+          var tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * 0.0014 + star.phase));
+          ctx.fillStyle = "rgba(220, 232, 250, " + (0.28 * tw * skyBoost).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+          ctx.fill();
+          if (si > 0 && si % 4 !== 0) {
+            var prev = stars[si - 1];
+            if (Math.hypot(star.x - prev.x, star.y - prev.y) < 130) {
+              ctx.strokeStyle = "rgba(196, 214, 240, " + (0.065 * skyBoost).toFixed(3) + ")";
+              ctx.beginPath();
+              ctx.moveTo(prev.x, prev.y);
+              ctx.lineTo(star.x, star.y);
+              ctx.stroke();
+            }
+          }
+        }
+        // Real synodic lunar phase icon softly tucked near top-center sky
+        var synodic = 29.53058867;
+        var refNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0);
+        var ageDays = (((Date.now() - refNewMoon) / 86400000) % synodic + synodic) % synodic;
+        var phaseRatio = ageDays / synodic; // 0=new, 0.5=full
+        var mx = width * 0.5;
+        var my = 26;
+        var mr = 6.5;
+        ctx.save();
+        ctx.globalAlpha = 0.38 * skyBoost;
+        ctx.strokeStyle = "rgba(232, 238, 248, 0.45)";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(238, 242, 250, 0.85)";
+        ctx.beginPath();
+        var waxing = phaseRatio < 0.5;
+        var illum = Math.abs(Math.cos(phaseRatio * Math.PI * 2));
+        ctx.arc(mx, my, mr - 0.6, -Math.PI / 2, Math.PI / 2, !waxing);
+        ctx.ellipse(mx, my, (mr - 0.6) * illum, mr - 0.6, 0, Math.PI / 2, -Math.PI / 2, waxing === (phaseRatio > 0.25 && phaseRatio < 0.75));
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     resize();
@@ -400,6 +527,8 @@ window.TopoWeather = (function () {
     return {
       setMode: setMode,
       setTheme: setTheme,
+      setSolarPhase: setSolarPhase,
+      setAqi: setAqi,
       resize: resize,
       destroy: function () {
         if (rafId) cancelAnimationFrame(rafId);

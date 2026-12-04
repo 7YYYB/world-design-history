@@ -36,6 +36,9 @@ window.TopoSound = (function () {
   var lastTickAt = 0;
   var lastLockAt = 0;
   var lastZoneCueAt = 0;
+  var lastHarpAt = 0;
+  var harpMode = false;
+  var PENTATONIC = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
 
   function emitState() {
     window.dispatchEvent(
@@ -510,9 +513,83 @@ window.TopoSound = (function () {
     osc.stop(t + dur * 0.68);
   }
 
+  // Skyline Building Harp: maps building height / water / park to serene pentatonic harmonics
+  function setHarpMode(active) {
+    harpMode = Boolean(active);
+    if (harpMode) ensureActive();
+  }
+
+  function playBuildingHarp(zone, heightMeters) {
+    var nowMs = performance.now();
+    var minGap = harpMode ? 175 : 520;
+    if (nowMs - lastHarpAt < minGap) return 50;
+    lastHarpAt = nowMs;
+
+    var c = ensureActive();
+    if (!c || c.state !== "running") return 50;
+    var t = c.currentTime;
+
+    var noteIdx = 3;
+    var dur = 0.72;
+    var peak = harpMode ? 0.14 : 0.032;
+
+    if (zone === "water") {
+      noteIdx = 0 + Math.floor(Math.random() * 2);
+      dur = 1.05;
+    } else if (zone === "park") {
+      noteIdx = 4 + Math.floor(Math.random() * 3);
+      dur = 0.88;
+    } else if (zone === "building" || zone === "heritage") {
+      var h = Math.max(5, Math.min(320, Number(heightMeters) || 18));
+      var norm = Math.log(h / 4) / Math.log(80);
+      noteIdx = Math.max(1, Math.min(PENTATONIC.length - 1, Math.round(norm * (PENTATONIC.length - 1))));
+      dur = h > 60 ? 1.15 : 0.75;
+    } else {
+      noteIdx = 2 + Math.floor(Math.random() * 3);
+      peak *= 0.65;
+    }
+
+    var baseFreq = PENTATONIC[noteIdx] || 440;
+    var osc1 = c.createOscillator();
+    var osc2 = c.createOscillator();
+    var lp = c.createBiquadFilter();
+    var g = c.createGain();
+
+    osc1.type = "sine";
+    osc2.type = "triangle";
+    osc1.frequency.setValueAtTime(baseFreq, t);
+    osc2.frequency.setValueAtTime(baseFreq * 2, t);
+
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(baseFreq * 3.4, t);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(240, baseFreq * 1.1), t + dur);
+
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    var g2 = c.createGain();
+    g2.gain.setValueAtTime(0.24, t);
+
+    osc1.connect(lp);
+    osc2.connect(g2);
+    g2.connect(lp);
+    lp.connect(g);
+    g.connect(masterGain);
+
+    osc1.start(t);
+    osc2.start(t);
+    osc1.stop(t + dur + 0.04);
+    osc2.stop(t + dur + 0.04);
+
+    return Math.round(8 + (noteIdx / (PENTATONIC.length - 1)) * 84);
+  }
+
   return {
     setEnabled: setEnabled,
     setRadioActive: setRadioActive,
+    setHarpMode: setHarpMode,
+    playBuildingHarp: playBuildingHarp,
     isEnabled: isEnabled,
     isRunning: isRunning,
     unlock: unlock,

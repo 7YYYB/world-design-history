@@ -63,8 +63,8 @@ body.on-zen-hero .page-progress{opacity:0}
 .contact{
   padding:112px var(--gutter) 128px;
   display:grid;
-  grid-template-columns:minmax(170px,228px) minmax(280px,1fr) minmax(350px,448px);
-  gap:clamp(28px,3.6vw,54px);
+  grid-template-columns:minmax(142px,210px) minmax(240px,1fr) minmax(320px,436px);
+  gap:clamp(22px,3vw,50px);
   border-top:1px solid var(--line);
   position:relative;
   min-height:600px;
@@ -661,10 +661,10 @@ body.on-zen-hero .page-progress{opacity:0}
   color:#798594;
 }
 
-@media(max-width:1180px){
+@media(max-width:960px){
   .contact{
-    grid-template-columns:180px 1fr;
-    gap:36px 40px;
+    grid-template-columns:168px 1fr;
+    gap:32px 34px;
   }
   .contact-feedback{
     grid-column:1 / -1;

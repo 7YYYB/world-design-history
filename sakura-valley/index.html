@@ -45,7 +45,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 button{font:inherit;font-size:11.5px;letter-spacing:.08em;color:#f4ede2;background:rgba(255,255,255,.08);border:1px solid rgba(255,240,220,.18);border-radius:999px;padding:6px 11px;cursor:pointer;transition:background .2s}
 button:hover{background:rgba(255,255,255,.18)}
 button.on{background:rgba(184,65,44,.75);border-color:rgba(255,200,180,.5)}
-#keys{right:26px;bottom:24px;font-size:11px;letter-spacing:.14em;opacity:.8;text-align:right;line-height:1.9;text-shadow:0 1px 8px rgba(0,0,0,.5);font-family:Georgia,serif}
+#panel{z-index:15}
+#keys{right:26px;bottom:24px;max-width:min(560px,calc(100vw - 360px));pointer-events:none;font-size:11px;letter-spacing:.14em;opacity:.8;text-align:right;line-height:1.9;text-shadow:0 1px 8px rgba(0,0,0,.5);font-family:Georgia,serif}
 #keys b{display:inline-block;min-width:20px;padding:0 5px;border:1px solid rgba(255,255,255,.4);border-radius:4px;font-weight:400;text-align:center;margin-right:4px}
 #cam-top{top:28px;right:28px;font-size:12px;letter-spacing:.2em;opacity:.85;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 

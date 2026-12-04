@@ -67,7 +67,7 @@ window.PORTFOLIO = {
       title: '樱花河谷 3D / 桃夭',
       meta: 'Pro / 3D Painterly Valley / 2026',
       subtitle: '水墨浮世绘风樱花河谷泛舟 / 实时昼夜与花吹雪',
-      image: 'assets/frame-04-sakura.jpg?v=20261204q',
+      image: 'assets/frame-04-sakura.jpg?v=20261204r',
       color: '#e59eb3',
       category: 'pro',
       appUrl: 'sakura-valley/index.html',

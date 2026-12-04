@@ -28,14 +28,14 @@ window.TopoCulture = (function () {
           cat: "landmark",
           catLabel: "现代建筑",
           city: "郑州",
-          lng: 113.7235,
-          lat: 34.7755,
+          lng: 113.721123,
+          lat: 34.771927,
           summary: "280m 嵩岳寺塔意象超高层，郑东如意湖天际线核心",
           detail: "主楼建筑轮廓致敬登封北魏嵩岳寺塔，以圆柱形退台与铝合金遮阳格栅勾勒出极高辨识度的夜间塔身剪影，矗立于郑东新区如意湖北岸。",
           subspots: [
-            { name: "如意湖滨水环道", lng: 113.7218, lat: 34.7736 },
-            { name: "郑州国际会展中心", lng: 113.7245, lat: 34.7712 },
-            { name: "河南艺术中心", lng: 113.7192, lat: 34.7745 }
+            { name: "如意湖滨水环道", lng: 113.7196, lat: 34.7706 },
+            { name: "郑州国际会展中心", lng: 113.7224, lat: 34.7690 },
+            { name: "河南艺术中心", lng: 113.717973, lat: 34.771547 }
           ]
         },
         {
@@ -43,13 +43,13 @@ window.TopoCulture = (function () {
           cat: "culture",
           catLabel: "文博人文",
           city: "郑州",
-          lng: 113.6719,
-          lat: 34.7885,
+          lng: 113.665993,
+          lat: 34.789288,
           summary: "中原文明主殿，馆藏贾湖骨笛、莲鹤方壶与妇好鸮尊",
           detail: "主展馆取意登封元代观星台覆斗造型，系统呈现从裴李岗、仰韶、二里头夏商周至汉唐宋的中原礼乐与青铜文明。",
           subspots: [
-            { name: "主展馆中庭", lng: 113.6719, lat: 34.7885 },
-            { name: "文保中心与绿荫广场", lng: 113.6714, lat: 34.7871 }
+            { name: "主展馆中庭", lng: 113.665993, lat: 34.789288 },
+            { name: "文保中心与绿荫广场", lng: 113.6656, lat: 34.7878 }
           ]
         },
         {
@@ -57,13 +57,13 @@ window.TopoCulture = (function () {
           cat: "landmark",
           catLabel: "历史地标",
           city: "郑州",
-          lng: 113.6665,
-          lat: 34.7524,
+          lng: 113.660400,
+          lat: 34.753335,
           summary: "1971年双身并联式仿古联体塔，郑州老城精神原点",
           detail: "全高 63 米的 14 层双塔并联结构，顶部配有报时钟楼与传统挑檐，见证京汉铁路百年记忆与郑州近代铁路枢纽崛起。",
           subspots: [
-            { name: "德化百年老街", lng: 113.6656, lat: 34.7495 },
-            { name: "二七广场中心", lng: 113.6665, lat: 34.7524 }
+            { name: "德化百年老街", lng: 113.6596, lat: 34.7505 },
+            { name: "二七广场中心", lng: 113.660400, lat: 34.753335 }
           ]
         },
         {
@@ -252,7 +252,7 @@ window.TopoCulture = (function () {
       accentLight: "#2e7f63",
       keywords: ["广东", "广州", "深圳", "佛山", "珠海", "东莞", "guangdong", "guangzhou", "shenzhen"],
       places: [
-        { name: "广州塔与珠江两岸", cat: "landmark", catLabel: "现代建筑", city: "广州", lng: 113.3245, lat: 23.1065, summary: "600m 双曲面镂空钢结构塔身，新中轴珠江南岸坐标", detail: "由椭圆底面与旋转顶面拉出的轻盈纤细双曲面网壳结构，与对岸花城广场和广州大剧院隔江呼应。", subspots: [{ name: "广州大剧院 (扎哈)", lng: 113.3204, lat: 23.1162 }] },
+        { name: "广州塔与珠江两岸", cat: "landmark", catLabel: "现代建筑", city: "广州", lng: 113.319148, lat: 23.109015, summary: "600m 双曲面镂空钢结构塔身，新中轴珠江南岸坐标", detail: "由椭圆底面与旋转顶面拉出的轻盈纤细双曲面网壳结构，与对岸花城广场和广州大剧院隔江呼应。", subspots: [{ name: "广州大剧院 (扎哈)", lng: 113.3150, lat: 23.1188 }] },
         { name: "永庆坊与西关骑楼", cat: "culture", catLabel: "岭南人文", city: "广州", lng: 113.2412, lat: 23.1155, summary: "青砖趟栊门、满洲窗与粤剧艺术博物馆水岸街区", detail: "保留老西关麻石街巷与骑楼廊道，沿荔枝湾涌展开戏台、古宅与茶楼生活图景。", subspots: [{ name: "沙面历史建筑群", lng: 113.2422, lat: 23.1088 }] },
         { name: "深圳当代艺术与城市规划馆", cat: "landmark", catLabel: "先锋建筑", city: "深圳", lng: 114.0598, lat: 22.5489, summary: "蓝天组未来感折面金属与玻璃云朵中庭", detail: "以流线型银色金属雕塑云为核心连接两座独立展馆，体现深圳极具实验性的建筑精神。", subspots: [{ name: "莲花山顶广场", lng: 114.0587, lat: 22.5535 }] }
       ]
@@ -549,7 +549,7 @@ window.TopoCulture = (function () {
 
   // Curated exciting pool for Minecraft /tp @r (Random Teleport!)
   var RANDOM_DESTINATIONS = [
-    { name: "郑州 千玺广场 (大玉米)", lng: 113.7235, lat: 34.7755, zoom: 15.6 },
+    { name: "郑州 千玺广场 (大玉米)", lng: 113.721123, lat: 34.771927, zoom: 15.8 },
     { name: "香港 中环维港", lng: 114.1588, lat: 22.2819, zoom: 15.3 },
     { name: "东京 涩谷交叉口", lng: 139.7016, lat: 35.6595, zoom: 15.5 },
     { name: "京都 清水寺东山", lng: 135.7850, lat: 34.9949, zoom: 15.4 },

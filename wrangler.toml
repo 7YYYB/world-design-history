@@ -1,0 +1,12 @@
+name = "world-design-history"
+compatibility_date = "2026-01-15"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "topographica-db"
+database_id = "849d6d4c-7716-47d8-bbf1-06b8bf6f492d"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "topographica-photos"

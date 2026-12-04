@@ -235,6 +235,7 @@
         extrudeMid: "#e7e1f2",
         extrudeHigh: "#f1d5df",
         extrudeTower: "#c9e0f4",
+        extrudeSupertall: "#ecd9b2",
         buildingStroke: "#93969e",
         labelText: "#1a1b1f",
         labelHalo: "#f4f3ef"
@@ -276,7 +277,8 @@
       extrudeBase: "#2b3344",
       extrudeMid: "#404d6c",
       extrudeHigh: "#684d64",
-      extrudeTower: "#4c80a6",
+      extrudeTower: "#5c9bc4",
+      extrudeSupertall: "#dbb46c",
       buildingStroke: "#4d5566",
       labelText: "#e2e4ea",
       labelHalo: "#08090a"
@@ -326,7 +328,8 @@
       ["<=", h, 17], p.extrudeBase,
       ["<=", h, 28], p.extrudeMid,
       ["<=", h, 46], p.extrudeHigh,
-      p.extrudeTower
+      ["<=", h, 120], p.extrudeTower,
+      p.extrudeSupertall || p.extrudeTower
     ];
   }
 
@@ -454,124 +457,35 @@
   }
 
   /* ------------------------------------------------------------------------
-     Silky 3D Parallax Photo Lightbox (FLIP Open/Close + Blurred Edge + Mouse Tilt)
+     3D Photo Lightbox Delegation & Varied Local Nature Photo Selector
      ------------------------------------------------------------------------ */
-  function startLightboxTiltLoop() {
-    cancelAnimationFrame(lightbox.rafId);
-    function tick() {
-      if (!lightbox.open) return;
-      lightbox.curRX += (lightbox.targetRX - lightbox.curRX) * 0.095;
-      lightbox.curRY += (lightbox.targetRY - lightbox.curRY) * 0.095;
-      if (els.lightboxCard) {
-        els.lightboxCard.style.transform =
-          "rotateX(" + lightbox.curRX.toFixed(2) + "deg) rotateY(" + lightbox.curRY.toFixed(2) + "deg)";
-      }
-      if (els.lightboxGlare) {
-        els.lightboxGlare.style.background =
-          "radial-gradient(circle at " + lightbox.glareX.toFixed(1) + "% " + lightbox.glareY.toFixed(1) + "%, rgba(255,255,255,0.22), transparent 56%)";
-      }
-      lightbox.rafId = requestAnimationFrame(tick);
-    }
-    lightbox.rafId = requestAnimationFrame(tick);
-  }
-
   function openPhotoLightbox(photo, triggerEl) {
-    if (!photo || !els.photoLightbox || !els.lightboxCard) return;
-    lightbox.lastTriggerEl = triggerEl || null;
-    lightbox.open = true;
-    lightbox.curRX = 0;
-    lightbox.curRY = 0;
-    lightbox.targetRX = 0;
-    lightbox.targetRY = 0;
-
-    // Show thumb instantly while upgrading smoothly to high-res photo
-    if (els.lightboxImg) {
-      els.lightboxImg.alt = photo.name || "当地实拍";
-      els.lightboxImg.src = photo.thumbUrl || photo.largeUrl;
-      if (photo.largeUrl && photo.largeUrl !== photo.thumbUrl) {
-        var hi = new Image();
-        hi.onload = function () {
-          if (lightbox.open && els.lightboxImg) els.lightboxImg.src = photo.largeUrl;
-        };
-        hi.src = photo.largeUrl;
-      }
+    if (!photo) return;
+    if (window.TopoPins && typeof window.TopoPins.openNaturePhoto === "function") {
+      window.TopoPins.openNaturePhoto(photo, triggerEl);
     }
-    if (els.lightboxHalo) {
-      els.lightboxHalo.style.backgroundImage = 'url("' + (photo.thumbUrl || photo.largeUrl) + '")';
-    }
-    if (els.lightboxTitle) els.lightboxTitle.textContent = photo.name || "当地实拍";
-    if (els.lightboxSub) {
-      var parts = [];
-      if (photo.latin && photo.latin !== photo.name) parts.push(photo.latin);
-      if (photo.observedOn) parts.push(photo.observedOn);
-      els.lightboxSub.textContent = parts.join("  ");
-    }
-    if (els.lightboxSource) {
-      els.lightboxSource.href = photo.sourceUrl || "https://www.inaturalist.org/";
-      els.lightboxSource.textContent = "来源 " + (photo.sourceLabel || "iNaturalist") + " ↗";
-    }
-
-    els.photoLightbox.hidden = false;
-    els.photoLightbox.classList.remove("is-open");
-
-    // Compute FLIP start offset from thumbnail rect for silky organic expansion
-    var dx = 0;
-    var dy = 24;
-    var startScale = 0.22;
-    if (triggerEl && typeof triggerEl.getBoundingClientRect === "function") {
-      var rect = triggerEl.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        dx = rect.left + rect.width / 2 - window.innerWidth / 2;
-        dy = rect.top + rect.height / 2 - window.innerHeight / 2;
-        startScale = 0.16;
-      }
-    }
-
-    els.lightboxCard.style.transition = "none";
-    els.lightboxCard.style.opacity = "0";
-    els.lightboxCard.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(" + startScale + ")";
-
-    // Trigger reflow then animate smoothly to center
-    void els.lightboxCard.offsetWidth;
-    els.photoLightbox.classList.add("is-open");
-    els.lightboxCard.style.transition = "transform 0.46s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.32s ease";
-    els.lightboxCard.style.opacity = "1";
-    els.lightboxCard.style.transform = "translate3d(0,0,0) scale(1)";
-
-    setTimeout(function () {
-      if (!lightbox.open) return;
-      els.lightboxCard.style.transition = "opacity 0.28s ease";
-      startLightboxTiltLoop();
-    }, 470);
   }
 
   function closePhotoLightbox() {
-    if (!lightbox.open || !els.photoLightbox || !els.lightboxCard) return;
-    lightbox.open = false;
-    cancelAnimationFrame(lightbox.rafId);
+    if (window.TopoPins && typeof window.TopoPins.closeLightbox === "function") {
+      window.TopoPins.closeLightbox();
+    }
+  }
 
-    var dx = 0;
-    var dy = 18;
-    var endScale = 0.84;
-    if (lightbox.lastTriggerEl && document.body.contains(lightbox.lastTriggerEl)) {
-      var rect = lightbox.lastTriggerEl.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        dx = rect.left + rect.width / 2 - window.innerWidth / 2;
-        dy = rect.top + rect.height / 2 - window.innerHeight / 2;
-        endScale = 0.2;
+  function pickVariedNaturePhoto(lng, lat) {
+    if (!state.naturePhotos || !state.naturePhotos.length) return null;
+    if (state.naturePhotos.length === 1) return state.naturePhotos[0];
+    var best = state.naturePhotos[0];
+    var bestScore = Infinity;
+    for (var i = 0; i < state.naturePhotos.length; i++) {
+      var p = state.naturePhotos[i];
+      var d = haversineMeters(lng, lat, p.lng, p.lat);
+      if (d < bestScore) {
+        bestScore = d;
+        best = p;
       }
     }
-
-    els.lightboxCard.style.transition = "transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.26s ease";
-    els.lightboxCard.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(" + endScale + ")";
-    els.lightboxCard.style.opacity = "0";
-    els.photoLightbox.classList.remove("is-open");
-
-    setTimeout(function () {
-      if (!lightbox.open && els.photoLightbox) {
-        els.photoLightbox.hidden = true;
-      }
-    }, 330);
+    return best;
   }
 
   /* ------------------------------------------------------------------------
@@ -961,8 +875,9 @@
     }
 
     var photoHtml = "";
-    if (state.naturePhotos.length) {
-      var p = state.naturePhotos[0];
+    var detailPhoto = pickVariedNaturePhoto(item.lng, item.lat);
+    if (detailPhoto) {
+      var p = detailPhoto;
       photoHtml =
         '<div class="detail-sub-label">周边实拍风物</div>' +
         '<button class="detail-photo-card" type="button" id="detailPhotoBtn">' +
@@ -1001,9 +916,9 @@
     });
 
     var detailPhotoBtn = $("detailPhotoBtn");
-    if (detailPhotoBtn && state.naturePhotos.length) {
+    if (detailPhotoBtn && detailPhoto) {
       detailPhotoBtn.addEventListener("click", function () {
-        openPhotoLightbox(state.naturePhotos[0], detailPhotoBtn);
+        openPhotoLightbox(detailPhoto, detailPhotoBtn);
       });
     }
   }
@@ -1052,13 +967,27 @@
         var found = state.spatialDots.find(function (d) { return d.key === key; });
         if (!found || !map) return;
         openNearbyDetail(found);
-        map.flyTo({
-          center: [found.lng, found.lat],
-          zoom: Math.max(map.getZoom(), 15.6),
-          pitch: state.is3D ? 52 : 0,
-          duration: 1050,
-          essential: true
-        });
+        var cur = map.getCenter();
+        var hopMeters = haversineMeters(cur.lng, cur.lat, found.lng, found.lat);
+        if (window.TopoFlight && hopMeters >= 600) {
+          window.TopoFlight.fly({
+            map: map,
+            from: [cur.lng, cur.lat],
+            to: [found.lng, found.lat],
+            endZoom: Math.max(map.getZoom(), 15.8),
+            endPitch: state.is3D ? 52 : 0,
+            endBearing: state.is3D ? -20 : 0,
+            theme: state.theme
+          });
+        } else {
+          map.flyTo({
+            center: [found.lng, found.lat],
+            zoom: Math.max(map.getZoom(), 15.8),
+            pitch: state.is3D ? 52 : 0,
+            duration: 950,
+            essential: true
+          });
+        }
       });
     });
   }
@@ -1127,7 +1056,9 @@
           : formatCoords(bestDot.lng, bestDot.lat);
         els.reticleSecondary.textContent = bestDot.catLabel + "  " + distLabel;
       }
-      var dotPhoto = (bestDot.cat === "park" && state.naturePhotos.length) ? state.naturePhotos[0] : null;
+      var dotPhoto = (bestDot.cat === "park" && state.naturePhotos.length)
+        ? pickVariedNaturePhoto(bestDot.lng, bestDot.lat)
+        : null;
       setReticlePhoto(dotPhoto);
       setReticleStory(dotPhoto ? "点击看图 / " + dotPhoto.name : (bestDot.summary || ""));
       return;
@@ -1230,12 +1161,14 @@
     els.centerReticle.classList.toggle("is-locked", lockedFeature);
     if (els.zoneDot) els.zoneDot.setAttribute("data-zone", zone);
 
-    // Show clickable local real-world photo on green/water zones
+    // Show clickable varied local real-world photo on green/water zones
     var isGreenZone = zone === "park" || zone === "water";
     if (isGreenZone && state.naturePhotos.length) {
-      var pick = state.naturePhotos[0];
-      setReticlePhoto(pick);
-      setReticleStory("当地实拍 / " + pick.name + "（点击看图）");
+      var pick = pickVariedNaturePhoto(c.lng, c.lat);
+      if (pick) {
+        setReticlePhoto(pick);
+        setReticleStory("当地实拍 / " + pick.name + "（点击看图）");
+      }
     }
 
     if (els.reticlePrimary) els.reticlePrimary.textContent = primaryText;
@@ -1406,7 +1339,7 @@
       });
   }
 
-  function teleportTo(lng, lat, label, zoom, extraAdmin) {
+  function teleportTo(lng, lat, label, zoom, extraAdmin, flightOpts) {
     if (!map) return;
     closeAllPopovers();
     state.selectedPlace = null;
@@ -1424,17 +1357,43 @@
     syncRadioForCoords(lat, lng, payload, true);
     reverseGeocode(lng, lat, title, true);
 
-    map.flyTo({
-      center: [lng, lat],
-      zoom: typeof zoom === "number" ? zoom : (state.is3D ? 15.4 : 15.2),
-      pitch: state.is3D && (typeof zoom !== "number" || zoom >= 12) ? 52 : 0,
-      bearing: state.is3D && (typeof zoom !== "number" || zoom >= 12) ? -20 : 0,
-      duration: 1350,
-      essential: true
-    });
+    var endZoom = typeof zoom === "number" ? zoom : (state.is3D ? 15.6 : 15.4);
+    var endPitch = state.is3D && (typeof zoom !== "number" || zoom >= 12) ? 52 : 0;
+    var endBearing = state.is3D && (typeof zoom !== "number" || zoom >= 12) ? -20 : 0;
+    var fOpts = flightOpts || {};
+
+    if (!fOpts.skipFlight && window.TopoFlight && typeof window.TopoFlight.fly === "function") {
+      var cur = map.getCenter();
+      var fromPt = (fOpts.fromUserLocation && state.userLocation)
+        ? [state.userLocation.lng, state.userLocation.lat]
+        : [cur.lng, cur.lat];
+      window.TopoFlight.fly({
+        map: map,
+        from: fromPt,
+        to: [lng, lat],
+        endZoom: endZoom,
+        endPitch: endPitch,
+        endBearing: endBearing,
+        theme: state.theme,
+        onArrive: fOpts.onArrive
+      });
+    } else {
+      map.flyTo({
+        center: [lng, lat],
+        zoom: endZoom,
+        pitch: endPitch,
+        bearing: endBearing,
+        duration: 1350,
+        essential: true
+      });
+      if (typeof fOpts.onArrive === "function") {
+        setTimeout(fOpts.onArrive, 1380);
+      }
+    }
   }
 
   function requestGeolocation(isManualReset) {
+    var hasDeepLinkPin = new URLSearchParams(window.location.search).has("pin");
     if (!navigator.geolocation) {
       if (isManualReset) {
         teleportTo(113.6885, 34.7690, "郑州 金水区", 15.2, { city: "郑州市", state: "河南省", countryCode: "CN" });
@@ -1451,7 +1410,9 @@
         var lat = pos.coords.latitude;
         state.userLocation = { lng: lng, lat: lat };
         syncUserMarker();
-        teleportTo(lng, lat, "我的位置", 15.4);
+        // On passive initial load with ?pin= share link, record GPS origin without hijacking the shared pin flight
+        if (!isManualReset && hasDeepLinkPin) return;
+        teleportTo(lng, lat, "我的位置", 15.4, null, { skipFlight: !isManualReset });
         if (isManualReset) showToast("已复位至当前实时位置", 1800);
       },
       function () {
@@ -1529,6 +1490,17 @@
     }
 
     var low = trimmed.toLowerCase();
+    // Handle Minecraft-style /op <code> admin authentication & console
+    var opMatch = trimmed.match(/^\/op(?:\s+(.*))?$/i);
+    if (opMatch) {
+      closeAllPopovers();
+      if (els.citySearchInput) els.citySearchInput.value = "";
+      if (window.TopoPins && typeof window.TopoPins.handleOpCommand === "function") {
+        window.TopoPins.handleOpCommand(opMatch[1] || "");
+      }
+      return;
+    }
+
     // Handle /tp @r (Random Teleport)
     if (low === "/tp @r" || low === "@r" || low === "随机" || low === "random" || low === "/random") {
       runRandomTeleport();
@@ -1770,6 +1742,10 @@
       map.setPaintProperty("place-labels", "text-color", p.labelText);
       map.setPaintProperty("place-labels", "text-halo-color", p.labelHalo);
     }
+    if (map.getLayer("landmark-glow-aura")) {
+      map.setPaintProperty("landmark-glow-aura", "circle-color", state.theme === "dark" ? "#ffd278" : "#b88a34");
+      map.setPaintProperty("landmark-glow-aura", "circle-opacity", state.theme === "dark" ? 0.24 : 0.12);
+    }
   }
 
   function toggleTheme() {
@@ -1875,6 +1851,7 @@
       nearbyCloseBtn: $("nearbyCloseBtn"),
       locateBtn: $("locateBtn"),
       nearbyBtn: $("nearbyBtn"),
+      addPinBtn: $("addPinBtn"),
       toggle3DBtn: $("toggle3DBtn"),
       label3DBtn: $("label3DBtn"),
       themeBtn: $("themeBtn"),
@@ -1950,11 +1927,16 @@
     // Global "/" or Cmd/Ctrl+K opens the Minecraft /tp command bar cleanly
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
-        if (lightbox.open) { closePhotoLightbox(); return; }
+        var pinModalEl = $("pinModal");
+        if (pinModalEl && !pinModalEl.hidden) { pinModalEl.hidden = true; return; }
+        if (window.TopoPins && window.TopoPins.isLightboxOpen()) { closePhotoLightbox(); return; }
+        if (window.TopoFlight && window.TopoFlight.isFlying()) { window.TopoFlight.landImmediately(); return; }
         closeAllPopovers();
         return;
       }
-      if ((e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) && document.activeElement !== els.citySearchInput) {
+      var tag = document.activeElement && document.activeElement.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) {
         e.preventDefault();
         els.controlPopover.hidden = false;
         els.locationWeatherBtn.setAttribute("aria-expanded", "true");
@@ -1981,22 +1963,12 @@
       });
     }
 
-    // 3D Photo Lightbox mouse parallax & close handlers
-    if (els.lightboxBackdrop) els.lightboxBackdrop.addEventListener("click", closePhotoLightbox);
-    if (els.lightboxCloseBtn) els.lightboxCloseBtn.addEventListener("click", closePhotoLightbox);
-    if (els.photoLightbox) {
-      els.photoLightbox.addEventListener("pointermove", function (e) {
-        if (!lightbox.open || e.pointerType === "touch") return;
-        var nx = (e.clientX / window.innerWidth) * 2 - 1;
-        var ny = (e.clientY / window.innerHeight) * 2 - 1;
-        lightbox.targetRY = nx * 10.5;
-        lightbox.targetRX = -ny * 8.5;
-        lightbox.glareX = 50 + nx * 32;
-        lightbox.glareY = 50 + ny * 32;
-      });
-      els.photoLightbox.addEventListener("pointerleave", function () {
-        lightbox.targetRX = 0;
-        lightbox.targetRY = 0;
+    if (els.addPinBtn) {
+      els.addPinBtn.addEventListener("click", function () {
+        closeAllPopovers();
+        if (window.TopoPins && typeof window.TopoPins.openPinEntry === "function") {
+          window.TopoPins.openPinEntry();
+        }
       });
     }
 
@@ -2111,7 +2083,7 @@
     }
 
     document.addEventListener("pointermove", function (e) {
-      if (e.pointerType === "touch" || lightbox.open) return;
+      if (e.pointerType === "touch" || (window.TopoPins && window.TopoPins.isLightboxOpen())) return;
       var cx = window.innerWidth / 2;
       var cy = window.innerHeight / 2;
       var dx = e.clientX - cx;
@@ -2477,6 +2449,59 @@
       installVectorFailover();
 
       map.on("load", function () {
+        // Mount 3D Parametric Landmark Sculptures & Luminous Landmark Ground Aura
+        if (window.TopoLandmarks3D) {
+          try {
+            if (!map.getSource("landmark-glow-src")) {
+              map.addSource("landmark-glow-src", {
+                type: "geojson",
+                data: window.TopoLandmarks3D.buildGlowGeoJson()
+              });
+              map.addLayer({
+                id: "landmark-glow-aura",
+                type: "circle",
+                source: "landmark-glow-src",
+                minzoom: 10.5,
+                paint: {
+                  "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 14, 15, 38, 17, 64],
+                  "circle-color": state.theme === "dark" ? "#ffd278" : "#b88a34",
+                  "circle-blur": 0.92,
+                  "circle-opacity": state.theme === "dark" ? 0.24 : 0.12
+                }
+              }, "building-3d");
+            }
+            if (!map.getLayer("parametric-landmarks-3d")) {
+              map.addLayer(
+                window.TopoLandmarks3D.createCustomLayer(function () { return state; }),
+                "water-labels"
+              );
+            }
+          } catch (_) {}
+        }
+
+        // Mount Community Photo Pins, 3D Flip/Zoom Lightbox, Auth & /op Handler
+        if (window.TopoPins) {
+          window.TopoPins.init({
+            map: map,
+            getCenter: function () { return map.getCenter(); },
+            getPlaceName: function () { return state.anchorName; },
+            getUserLocation: function () { return state.userLocation; },
+            getTheme: function () { return state.theme; },
+            is3D: function () { return state.is3D; },
+            showToast: showToast,
+            flyToTarget: function (opts) {
+              teleportTo(
+                opts.lng,
+                opts.lat,
+                opts.label,
+                opts.zoom || 15.8,
+                null,
+                { fromUserLocation: Boolean(opts.fromUserLocation), onArrive: opts.onArrive }
+              );
+            }
+          });
+        }
+
         updateTelemetry();
         var startPlace = { country: "中国", countryCode: "HK", state: "香港", city: "香港", label: "香港 中环" };
         if (els.placeName) els.placeName.textContent = startPlace.label;

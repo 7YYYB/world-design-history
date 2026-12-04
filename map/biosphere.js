@@ -43,25 +43,32 @@ window.TopoBiosphere = (function () {
       encodeURIComponent(lat.toFixed(4)) +
       "&lng=" +
       encodeURIComponent(lng.toFixed(4)) +
-      "&radius=30&photos=true&quality_grade=research&per_page=10&locale=zh-CN";
+      "&radius=35&photos=true&quality_grade=research&per_page=24&order_by=votes&locale=zh-CN";
 
     return fetchJsonTimeout(url, 4200)
       .then(function (data) {
         var list = [];
+        var seenTaxon = {};
         ((data && data.results) || []).forEach(function (obs) {
           var tax = obs.taxon || {};
+          // Deduplicate by species and avoid domestic pets dominating city wildlife feeds
+          var tid = tax.id || tax.name;
+          if (tid && seenTaxon[tid]) return;
+          if (tax.name === "Felis catus" || tax.name === "Canis familiaris") return;
           var photo = obs.observation_photos && obs.observation_photos[0] && obs.observation_photos[0].photo;
           var rawUrl = (photo && photo.url) || (tax.default_photo && tax.default_photo.square_url) || "";
           if (!rawUrl || rawUrl.indexOf("https://") !== 0) return;
           var name = tax.preferred_common_name || tax.name;
           if (!name) return;
 
+          if (tid) seenTaxon[tid] = true;
           var sourceUrl = obs.uri || (obs.id ? "https://www.inaturalist.org/observations/" + obs.id : "https://www.inaturalist.org/");
           var observer = (obs.user && (obs.user.name || obs.user.login)) || "iNaturalist";
           var coords = obs.geojson && obs.geojson.coordinates;
 
           list.push({
-            id: obs.id,
+            id: "inat-" + obs.id,
+            isExternalNature: true,
             name: name,
             latin: tax.name || "",
             thumbUrl: rawUrl.replace("square.", "small."),

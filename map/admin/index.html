@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOPOGRAPHICA II / OP 管理与检阅后台</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.loli.net" />
+  <link rel="preconnect" href="https://gstatic.loli.net" crossorigin />
+  <link href="https://fonts.loli.net/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./admin.css?v=20261204f" />
+</head>
+<body>
+  <!-- Auth Gate -->
+  <main class="gate-wrap" id="authGate">
+    <form class="gate-card" id="opLoginForm">
+      <div class="gate-kicker">TOPOGRAPHICA II / ADMIN CONSOLE</div>
+      <h1>管理员检阅终端</h1>
+      <p class="gate-sub">请输入 <code>/op</code> 管理员口令以进入照片与留言巡检台。</p>
+      <div class="gate-field">
+        <span class="gate-prefix">/op</span>
+        <input id="opCodeInput" type="password" placeholder="输入管理口令..." autocomplete="off" required />
+      </div>
+      <div class="gate-error" id="opLoginError" hidden></div>
+      <div class="gate-actions">
+        <a class="btn-ghost" href="../">← 返回地图</a>
+        <button class="btn-primary" type="submit" id="opSubmitBtn">进入后台</button>
+      </div>
+    </form>
+  </main>
+
+  <!-- Main Admin Console -->
+  <div class="console-wrap" id="adminConsole" hidden>
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="op-dot"></span>
+        <span class="brand">TOPOGRAPHICA / OP 检阅台</span>
+      </div>
+      <div class="topbar-right">
+        <button class="btn-ghost" id="purgeExpiredBtn" type="button">清理过期图片</button>
+        <a class="btn-ghost" href="../">返回地图 ↗</a>
+        <button class="btn-ghost" id="adminLogoutBtn" type="button">退出 OP</button>
+      </div>
+    </header>
+
+    <section class="stats-grid" id="statsGrid">
+      <div class="stat-card"><span class="stat-label">总坐标图钉</span><strong id="statPins">0</strong></div>
+      <div class="stat-card"><span class="stat-label">在线展示照片</span><strong id="statActive">0</strong></div>
+      <div class="stat-card"><span class="stat-label">已消散(留评论)</span><strong id="statExpired">0</strong></div>
+      <div class="stat-card"><span class="stat-label">总留言数</span><strong id="statComments">0</strong></div>
+      <div class="stat-card"><span class="stat-label">注册用户</span><strong id="statUsers">0</strong></div>
+      <div class="stat-card"><span class="stat-label">R2 活跃占用</span><strong id="statStorage">0 KB</strong></div>
+    </section>
+
+    <section class="toolbar">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn is-active" type="button" data-tab="pins">照片检阅 (<span id="tabPinsCount">0</span>)</button>
+        <button class="tab-btn" type="button" data-tab="comments">留言巡检 (<span id="tabCommentsCount">0</span>)</button>
+      </div>
+
+      <div class="filters-row">
+        <input class="search-input" id="adminSearchInput" type="search" placeholder="搜索关键词、用户名、地名、属地或真实 IP..." />
+        <select class="select-input" id="statusFilter">
+          <option value="all">全部状态</option>
+          <option value="active">仅展示中照片</option>
+          <option value="expired">已过期/已隐藏照片</option>
+          <option value="flagged">有踩记录</option>
+        </select>
+        <select class="select-input" id="sortSelect">
+          <option value="newest">按最新排序</option>
+          <option value="dislikes">按踩数最多</option>
+          <option value="likes">按赞数最多</option>
+          <option value="comments">按评论最多</option>
+        </select>
+        <button class="btn-ghost" id="refreshBtn" type="button">刷新</button>
+      </div>
+    </section>
+
+    <!-- Batch Selection Action Bar -->
+    <section class="batch-bar" id="batchBar">
+      <label class="check-all-label">
+        <input type="checkbox" id="selectAllCheck" />
+        <span>全选当前列表</span>
+      </label>
+      <span class="selected-count" id="selectedCount">已选 0 项</span>
+      <div class="batch-actions" id="pinBatchActions">
+        <button class="btn-warn" id="batchDeletePhotosBtn" type="button" disabled>批量仅删图(留评论)</button>
+        <button class="btn-danger" id="batchHardDeletePinsBtn" type="button" disabled>批量彻底删除图钉</button>
+      </div>
+      <div class="batch-actions" id="commentBatchActions" hidden>
+        <button class="btn-danger" id="batchDeleteCommentsBtn" type="button" disabled>批量删除选中留言</button>
+      </div>
+    </section>
+
+    <!-- Pins Grid -->
+    <section class="pins-grid" id="pinsGrid"></section>
+
+    <!-- Comments List -->
+    <section class="comments-list" id="commentsList" hidden></section>
+  </div>
+
+  <!-- Photo Preview Modal -->
+  <div class="preview-modal" id="previewModal" hidden>
+    <div class="preview-backdrop" id="previewBackdrop"></div>
+    <div class="preview-box">
+      <img id="previewImg" alt="" />
+      <div class="preview-caption" id="previewCaption"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="adminToast" hidden></div>
+
+  <script src="./admin.js?v=20261204f"></script>
+</body>
+</html>

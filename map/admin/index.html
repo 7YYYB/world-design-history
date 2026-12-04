@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.loli.net" />
   <link rel="preconnect" href="https://gstatic.loli.net" crossorigin />
   <link href="https://fonts.loli.net/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./admin.css?v=20261204f" />
+  <link rel="stylesheet" href="./admin.css?v=20261204k" />
 </head>
 <body>
   <!-- Auth Gate -->
@@ -48,6 +48,7 @@
       <div class="stat-card"><span class="stat-label">在线展示照片</span><strong id="statActive">0</strong></div>
       <div class="stat-card"><span class="stat-label">已消散(留评论)</span><strong id="statExpired">0</strong></div>
       <div class="stat-card"><span class="stat-label">总留言数</span><strong id="statComments">0</strong></div>
+      <div class="stat-card"><span class="stat-label">意见收集</span><strong id="statFeedback">0</strong></div>
       <div class="stat-card"><span class="stat-label">注册用户</span><strong id="statUsers">0</strong></div>
       <div class="stat-card"><span class="stat-label">R2 活跃占用</span><strong id="statStorage">0 KB</strong></div>
     </section>
@@ -56,6 +57,7 @@
       <div class="tabs" role="tablist">
         <button class="tab-btn is-active" type="button" data-tab="pins">照片检阅 (<span id="tabPinsCount">0</span>)</button>
         <button class="tab-btn" type="button" data-tab="comments">留言巡检 (<span id="tabCommentsCount">0</span>)</button>
+        <button class="tab-btn" type="button" data-tab="feedback">意见收集 (<span id="tabFeedbackCount">0</span>)</button>
       </div>
 
       <div class="filters-row">
@@ -90,6 +92,9 @@
       <div class="batch-actions" id="commentBatchActions" hidden>
         <button class="btn-danger" id="batchDeleteCommentsBtn" type="button" disabled>批量删除选中留言</button>
       </div>
+      <div class="batch-actions" id="feedbackBatchActions" hidden>
+        <button class="btn-danger" id="batchDeleteFeedbackBtn" type="button" disabled>批量删除选中意见</button>
+      </div>
     </section>
 
     <!-- Pins Grid -->
@@ -97,6 +102,9 @@
 
     <!-- Comments List -->
     <section class="comments-list" id="commentsList" hidden></section>
+
+    <!-- Feedback List -->
+    <section class="comments-list" id="feedbackList" hidden></section>
   </div>
 
   <!-- Photo Preview Modal -->
@@ -110,6 +118,6 @@
 
   <div class="toast" id="adminToast" hidden></div>
 
-  <script src="./admin.js?v=20261204j"></script>
+  <script src="./admin.js?v=20261204k"></script>
 </body>
 </html>

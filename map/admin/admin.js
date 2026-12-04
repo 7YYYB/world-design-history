@@ -5,8 +5,10 @@
     tab: "pins",
     pins: [],
     comments: [],
+    feedback: [],
     selectedPins: new Set(),
-    selectedComments: new Set()
+    selectedComments: new Set(),
+    selectedFeedback: new Set()
   };
 
   function $(id) { return document.getElementById(id); }
@@ -60,13 +62,16 @@
   }
 
   function updateSelectionUI() {
-    var set = state.tab === "pins" ? state.selectedPins : state.selectedComments;
-    var total = state.tab === "pins" ? state.pins.length : state.comments.length;
+    var set = state.tab === "pins" ? state.selectedPins : state.tab === "comments" ? state.selectedComments : state.selectedFeedback;
+    var total = state.tab === "pins" ? state.pins.length : state.tab === "comments" ? state.comments.length : state.feedback.length;
     $("selectedCount").textContent = "已选 " + set.size + " 项";
     $("selectAllCheck").checked = total > 0 && set.size === total;
     $("batchDeletePhotosBtn").disabled = state.selectedPins.size === 0;
     $("batchHardDeletePinsBtn").disabled = state.selectedPins.size === 0;
     $("batchDeleteCommentsBtn").disabled = state.selectedComments.size === 0;
+    if ($("batchDeleteFeedbackBtn")) {
+      $("batchDeleteFeedbackBtn").disabled = state.selectedFeedback.size === 0;
+    }
   }
 
   function renderPins() {
@@ -209,6 +214,70 @@
     updateSelectionUI();
   }
 
+  function renderFeedback() {
+    var list = $("feedbackList");
+    if (!list) return;
+    if (!state.feedback.length) {
+      list.innerHTML = '<div class="empty-state">当前条件下暂无用户意见</div>';
+      updateSelectionUI();
+      return;
+    }
+
+    list.innerHTML = state.feedback
+      .map(function (f) {
+        var checked = state.selectedFeedback.has(f.id);
+        var who = f.authorName ? ("@" + f.authorName + " (" + f.ipDisplay + ")") : ("游客 " + f.ipDisplay);
+        return (
+          '<div class="cmt-row' + (checked ? " is-selected" : "") + '">' +
+            '<input type="checkbox" data-check-fb="' + esc(f.id) + '"' + (checked ? " checked" : "") + " />" +
+            '<div>' +
+              '<div class="cmt-meta">' +
+                "<span>" + esc(who) + "</span>" +
+                "<span>真实 IP: " + esc(f.ipRaw) + "</span>" +
+                (f.photoSize ? "<span>附件: " + esc(fmtBytes(f.photoSize)) + "</span>" : "") +
+                "<span>" + esc(fmtTime(f.createdAt)) + "</span>" +
+              "</div>" +
+              (f.body ? '<div class="cmt-text">' + esc(f.body) + "</div>" : '<div class="cmt-text cmt-muted">（仅附带图片意见）</div>') +
+              (f.photoUrl
+                ? '<div class="fb-thumb-wrap"><img class="fb-thumb" src="' + esc(f.photoUrl) + '" data-preview="' + esc(f.photoUrl) + '" data-cap="' + esc("意见 " + f.id + " / " + who + " / " + f.ipRaw) + '" alt="意见附图" loading="lazy" /></div>'
+                : "") +
+            "</div>" +
+            '<div class="cmt-actions">' +
+              '<button class="btn-danger" type="button" data-del-fb="' + esc(f.id) + '">删除</button>' +
+            "</div>" +
+          "</div>"
+        );
+      })
+      .join("");
+
+    list.querySelectorAll("[data-check-fb]").forEach(function (cb) {
+      cb.addEventListener("change", function () {
+        var id = cb.getAttribute("data-check-fb");
+        if (cb.checked) state.selectedFeedback.add(id);
+        else state.selectedFeedback.delete(id);
+        var row = cb.closest(".cmt-row");
+        if (row) row.classList.toggle("is-selected", cb.checked);
+        updateSelectionUI();
+      });
+    });
+
+    list.querySelectorAll("[data-preview]").forEach(function (img) {
+      img.addEventListener("click", function () {
+        $("previewImg").src = img.getAttribute("data-preview");
+        $("previewCaption").textContent = img.getAttribute("data-cap") || "";
+        $("previewModal").hidden = false;
+      });
+    });
+
+    list.querySelectorAll("[data-del-fb]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        runBatch("delete_feedback", [btn.getAttribute("data-del-fb")], "确定删除该条用户意见及其附件？");
+      });
+    });
+
+    updateSelectionUI();
+  }
+
   function loadOverview() {
     var q = encodeURIComponent($("adminSearchInput").value.trim());
     var status = encodeURIComponent($("statusFilter").value);
@@ -231,19 +300,24 @@
         $("statActive").textContent = String(s.activePhotos || 0);
         $("statExpired").textContent = String(s.expiredPhotos || 0);
         $("statComments").textContent = String(s.totalComments || 0);
+        if ($("statFeedback")) $("statFeedback").textContent = String(s.totalFeedback || 0);
         $("statUsers").textContent = String(s.totalUsers || 0);
         $("statStorage").textContent = fmtBytes(s.totalBytes || 0);
 
         state.pins = data.pins || [];
         state.comments = data.comments || [];
+        state.feedback = data.feedback || [];
         state.selectedPins.clear();
         state.selectedComments.clear();
+        state.selectedFeedback.clear();
 
         $("tabPinsCount").textContent = String(state.pins.length);
         $("tabCommentsCount").textContent = String(state.comments.length);
+        if ($("tabFeedbackCount")) $("tabFeedbackCount").textContent = String(state.feedback.length);
 
         renderPins();
         renderComments();
+        renderFeedback();
       })
       .catch(function (err) {
         if (err && err.message !== "unauth") {
@@ -310,8 +384,10 @@
         });
         $("pinsGrid").hidden = state.tab !== "pins";
         $("commentsList").hidden = state.tab !== "comments";
+        if ($("feedbackList")) $("feedbackList").hidden = state.tab !== "feedback";
         $("pinBatchActions").hidden = state.tab !== "pins";
         $("commentBatchActions").hidden = state.tab !== "comments";
+        if ($("feedbackBatchActions")) $("feedbackBatchActions").hidden = state.tab !== "feedback";
         $("statusFilter").hidden = state.tab !== "pins";
         $("sortSelect").hidden = state.tab !== "pins";
         updateSelectionUI();
@@ -333,10 +409,14 @@
         state.selectedPins.clear();
         if (on) state.pins.forEach(function (p) { state.selectedPins.add(p.id); });
         renderPins();
-      } else {
+      } else if (state.tab === "comments") {
         state.selectedComments.clear();
         if (on) state.comments.forEach(function (c) { state.selectedComments.add(c.id); });
         renderComments();
+      } else {
+        state.selectedFeedback.clear();
+        if (on) state.feedback.forEach(function (f) { state.selectedFeedback.add(f.id); });
+        renderFeedback();
       }
     });
 
@@ -352,6 +432,12 @@
       var ids = Array.from(state.selectedComments);
       runBatch("delete_comments", ids, "确定批量删除这 " + ids.length + " 条留言？");
     });
+    if ($("batchDeleteFeedbackBtn")) {
+      $("batchDeleteFeedbackBtn").addEventListener("click", function () {
+        var ids = Array.from(state.selectedFeedback);
+        runBatch("delete_feedback", ids, "确定批量删除这 " + ids.length + " 条用户意见及附图？");
+      });
+    }
     $("purgeExpiredBtn").addEventListener("click", function () {
       runBatch("purge_expired_r2", [], "立即扫描并清理所有到期/未通过留存评议的 R2 图片文件？");
     });

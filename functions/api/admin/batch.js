@@ -72,6 +72,20 @@ export async function onRequestPost(context) {
     return json({ ok: true, affected });
   }
 
+  if (action === "delete_feedback") {
+    let affected = 0;
+    for (const fid of ids) {
+      const fb = await env.DB.prepare("SELECT photo_key FROM feedback WHERE id = ?").bind(fid).first();
+      if (!fb) continue;
+      if (fb.photo_key) {
+        try { await env.PHOTOS.delete(fb.photo_key); } catch {}
+      }
+      await env.DB.prepare("DELETE FROM feedback WHERE id = ?").bind(fid).run();
+      affected += 1;
+    }
+    return json({ ok: true, affected });
+  }
+
   if (action === "purge_expired_r2") {
     const res = await env.DB.prepare("SELECT * FROM pins WHERE photo_status = 'active'").all();
     const rows = res.results || [];

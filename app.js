@@ -9,17 +9,13 @@
   const mobile = window.matchMedia('(max-width: 760px)');
   const main = $('#main');
   const dialog = $('.preview-dialog');
-  const intro = $('#intro');
   const cursor = $('.view-cursor');
   let currentPage = '';
   let film = null;
   let framePending = false;
   let resizeTimer;
   let toastTimer;
-  let introFrame;
-  let introClosing = false;
   let activePreview = null;
-  let focusBeforeIntro = null;
   let observer;
   let effectObserver;
   let archiveFilter = 'all';
@@ -28,7 +24,6 @@
   $('#brand-name').textContent = config.name.toUpperCase();
   $('#brand-role').textContent = config.role;
   $('.identity').setAttribute('aria-label', `${config.name} home`);
-  $('.intro-signature').textContent = config.fullName;
 
   function experience() {
     return `<div class="experience">${config.experience.map((item, i) => `<div class="experience-row"><span class="year">${i === 0 ? '<i class="current-dot"></i>' : ''}${escapeHTML(item.year)}</span><strong>${escapeHTML(item.company)}</strong><span class="position">${escapeHTML(item.role)}</span></div>`).join('')}</div>`;
@@ -75,26 +70,75 @@
   }
 
   function contactMarkup() {
-    return `<section class="contact" id="contact"><div class="contact-frame reveal" aria-hidden="true"><span>F·</span><span>18</span></div><div class="contact-body reveal"><h2>Frame 18 is <em>still unexposed.</em></h2><p>Tell me what it should feel like. I’ll build it.</p><div class="contact-email"><a href="mailto:${escapeHTML(config.email)}?subject=Frame%2018">${escapeHTML(config.email)}</a><button class="copy-email" aria-label="Copy email address"><span>▢</span> Copy</button></div></div></section>`;
+    return `<section class="contact" id="contact">
+      <div class="contact-avatar-stage reveal" id="contactAvatarStage">
+        <div class="contact-avatar-glow" aria-hidden="true"></div>
+        <img class="contact-avatar-png" src="assets/qilulu-avatar.png?v=20261204k" alt="QILULU avatar" loading="lazy" draggable="false" />
+        <span class="contact-avatar-tag" aria-hidden="true">FRAME 18 / PNG</span>
+      </div>
+      <div class="contact-body reveal">
+        <h2>Frame 18 is <em>still unexposed.</em></h2>
+        <p>Tell me what it should feel like. I’ll build it.</p>
+        <div class="contact-email">
+          <a href="mailto:${escapeHTML(config.email)}?subject=Frame%2018">${escapeHTML(config.email)}</a>
+          <button class="copy-email" type="button" aria-label="Copy email address"><span>▢</span> Copy</button>
+        </div>
+      </div>
+      <div class="contact-feedback reveal" id="mcFeedbackHost"></div>
+    </section>`;
   }
 
   function footerMarkup() {
-    return `<footer class="footer"><div class="footer-pin"><div class="footer-top"><span>Independent mind.<br>Endless possibilities.</span><button data-top aria-label="Back to top">↑</button></div><div class="footer-word" aria-hidden="true">${escapeHTML(config.name.toUpperCase())}</div><div class="footer-bottom"><span>Design with intent. Engineer with care.</span><span>© ${new Date().getFullYear()} ${escapeHTML(config.name)}</span><button class="replay-button" data-replay aria-label="Replay opening animation">సంచారి?</button></div></div></footer>`;
+    return `<footer class="footer" id="siteFooter">
+      <div class="footer-pin" id="footerCodeStage">
+        <canvas class="footer-code-canvas" id="footerCodeCanvas" aria-hidden="true"></canvas>
+        <div class="footer-top">
+          <span>Independent mind.<br>Endless possibilities.</span>
+          <button data-top type="button" aria-label="Back to top">↑</button>
+        </div>
+        <div class="footer-word" id="footerWord" aria-hidden="true">${escapeHTML(config.name.toUpperCase())}</div>
+        <div class="footer-bottom">
+          <span>Design with intent. Engineer with care.</span>
+          <span>© ${new Date().getFullYear()} ${escapeHTML(config.name)}</span>
+        </div>
+      </div>
+    </footer>`;
   }
 
+  let currentZenPreset = (() => {
+    const s = new URLSearchParams(location.search).get('style');
+    if (s === '2' || s === 'cyan' || s === 'transcendence-cyan') return 'transcendence-cyan';
+    if (s === '3' || s === 'gold' || s === 'transcendence-gold') return 'transcendence-gold';
+    return 'obsidian';
+  })();
+
   function renderHome() {
-    const words = ['I’m', `<span class="name">${escapeHTML(config.name)}</span>,`, ...escapeHTML(config.headline).split(' '), `<em>${escapeHTML(config.headlineEnd)}.</em>`];
-    const marquee = '<span>Data Products</span><b>·</b><span>UI/UX</span><b>·</b><span>Experimental</span><b>·</b><span>Applied AI</span><b>·</b>';
-    main.innerHTML = `<section class="hero"><div class="hero-layout"><h1 aria-label="I’m ${escapeHTML(config.name)}, ${escapeHTML(config.headline)} ${escapeHTML(config.headlineEnd)}.">${words.map((word, i) => `<span class="hero-word" style="--i:${i}" aria-hidden="true">${word}</span>`).join(' ')}</h1>${experience()}</div><div class="hero-bottom"><span>DESIGN MEETS ENGINEERING</span><span>SCROLL TO EXPLORE <span class="arrow">↓</span></span></div></section>
-      <div class="marquee" aria-label="Data Products, UI/UX, Experimental, Applied AI"><div class="marquee-track" aria-hidden="true">${Array.from({ length: 4 }, () => `<div class="marquee-segment">${marquee}</div>`).join('')}</div></div>
-      <section class="film-section" aria-label="Selected work — a film in 17 frames"><div class="film-pin"><div class="film-track">
+    const marquee = '<span>Interactive Map</span><b>/</b><span>3D Puzzle</span><b>/</b><span>WebGL2 Glyph Art</span><b>/</b><span>Experiments</span><b>/</b>';
+    main.innerHTML = `<section class="zen-hero" id="zenHero" aria-label="QILULU">
+        <canvas class="zen-glyph-canvas" id="zenGlyphCanvas"></canvas>
+        <a href="#/" class="zen-code-brand" aria-label="QILULU">
+          <span class="zen-code-prefix">&gt;_</span><span class="zen-code-name">QILULU</span><span class="zen-code-caret" aria-hidden="true"></span>
+        </a>
+        <div class="zen-style-switch" role="group" aria-label="切换禅雅塔视觉风格">
+          <button type="button" data-zen-preset="obsidian" class="${currentZenPreset === 'obsidian' ? 'is-active' : ''}">01 曜石禅</button>
+          <span class="zen-sw-sep">/</span>
+          <button type="button" data-zen-preset="transcendence-cyan" class="${currentZenPreset === 'transcendence-cyan' ? 'is-active' : ''}">02 蓝青圣</button>
+          <span class="zen-sw-sep">/</span>
+          <button type="button" data-zen-preset="transcendence-gold" class="${currentZenPreset === 'transcendence-gold' ? 'is-active' : ''}">03 金光圣</button>
+        </div>
+        <button type="button" class="zen-scroll-cue" id="zenScrollCue" aria-label="Scroll to works">
+          <span class="zen-scroll-line"></span>
+        </button>
+      </section>
+      <div class="marquee" aria-label="Interactive Map, 3D Puzzle, WebGL2 Glyph Art, Experiments"><div class="marquee-track" aria-hidden="true">${Array.from({ length: 4 }, () => `<div class="marquee-segment">${marquee}</div>`).join('')}</div></div>
+      <section class="film-section" id="works" aria-label="Selected work — a film in 17 frames"><div class="film-pin"><div class="film-track">
         ${filmIntro('A', 'Case studies', 'Products I designed and built end to end. Open one for the whole story.', '03 FRAMES')}
         ${config.projects.filter(p => p.category === 'case').map(cardMarkup).join('')}
         ${filmIntro('B', 'Pro', 'On the bench for the store. Every piece runs live on the showcase.', '08 FRAMES', '<a href="#/fun?show=pro">ALL EXPERIMENTS →</a>')}
         ${config.projects.filter(p => p.category === 'pro').map(cardMarkup).join('')}
         ${filmIntro('C', 'Free,<br>for everyone.', 'Small explorations. Big possibilities. Pick a frame and it comes to life.', '06 FRAMES', '<a href="#/fun?show=free">EXPLORE THE ARCHIVE →</a>')}
         ${config.projects.filter(p => p.category === 'free').map(cardMarkup).join('')}
-      </div><div class="film-hud"><div class="film-hud-left"><span class="film-counter">FRAME 01 / 17 · CASE STUDIES</span><div class="film-progress"><i></i></div></div><div class="film-controls"><span>SCROLL TO ADVANCE</span><button data-film-step="-1" aria-label="Previous frame">←</button><button data-film-step="1" aria-label="Next frame">→</button></div></div></div></section>
+      </div><div class="film-hud"><div class="film-hud-left"><span class="film-counter">FRAME 01 / 17 / CASE STUDIES</span><div class="film-progress"><i></i></div></div><div class="film-controls"><span>SCROLL TO ADVANCE</span><button data-film-step="-1" aria-label="Previous frame">←</button><button data-film-step="1" aria-label="Next frame">→</button></div></div></div></section>
       ${contactMarkup()}${footerMarkup()}`;
   }
 
@@ -143,6 +187,7 @@
     closeMenu(false);
     observer?.disconnect();
     effectObserver?.disconnect();
+    window.HomeInteractive?.unmount();
     film = null;
     cursor.classList.remove('visible');
     if (pathname === '/fun') {
@@ -150,23 +195,32 @@
       archiveFilter = new URLSearchParams(query).get('show') || 'all';
       if (!['all', 'pro', 'free'].includes(archiveFilter)) archiveFilter = 'all';
       archiveQuery = '';
+      window.ZenyattaGlyphHero?.unmount();
       renderArchive();
     } else if (pathname === '/about') {
-      currentPage = 'about'; renderAbout();
+      currentPage = 'about';
+      window.ZenyattaGlyphHero?.unmount();
+      renderAbout();
     } else if (pathname.startsWith('/project/')) {
-      currentPage = 'project'; renderProject(pathname.slice(9));
+      currentPage = 'project';
+      window.ZenyattaGlyphHero?.unmount();
+      renderProject(pathname.slice(9));
     } else {
-      currentPage = 'work'; renderHome();
+      currentPage = 'work';
+      renderHome();
+      window.ZenyattaGlyphHero?.mount($('#zenGlyphCanvas'), currentZenPreset);
     }
-    document.title = `${currentPage === 'fun' ? 'Experimentos' : currentPage === 'about' ? 'About' : currentPage === 'project' ? 'Selected work' : 'Design & Engineering'} — ${config.name}`;
+    document.title = currentPage === 'work' ? config.name : `${currentPage === 'fun' ? 'Experimentos' : currentPage === 'about' ? 'About' : 'Selected work'} — ${config.name}`;
     $$('[data-nav]').forEach(link => {
       const active = link.dataset.nav === (currentPage === 'project' ? 'work' : currentPage);
       link.classList.toggle('active', active);
       if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
     });
     window.scrollTo({ top: 0, behavior: 'instant' });
+    document.body.classList.toggle('on-zen-hero', currentPage === 'work');
     bindReveals();
     bindCardEffects();
+    window.HomeInteractive?.mount();
     if (currentPage === 'work') setupFilm();
     main.focus({ preventScroll: true });
     scheduleUpdate();
@@ -235,6 +289,7 @@
     const y = window.scrollY;
     const max = document.documentElement.scrollHeight - window.innerHeight;
     $('.page-progress').style.transform = `scaleX(${max > 0 ? y / max : 0})`;
+    document.body.classList.toggle('on-zen-hero', currentPage === 'work' && y < window.innerHeight * 0.55);
     if (film) {
       const distance = Math.max(0, Math.min(film.distance, y - film.offset));
       film.track.style.transform = `translate3d(${-distance}px,0,0)`;
@@ -286,7 +341,7 @@
     if (dialog.open) dialog.close();
     activePreview = null;
     $('#preview-content').innerHTML = '';
-    if (intro.hidden && !$('.mobile-nav').classList.contains('open')) document.body.classList.remove('locked');
+    if (!$('.mobile-nav').classList.contains('open')) document.body.classList.remove('locked');
   }
 
   function closeMenu(restoreFocus = true) {
@@ -296,7 +351,7 @@
     $('.menu-toggle').setAttribute('aria-expanded', 'false');
     $('.menu-toggle').setAttribute('aria-label', 'Open navigation');
     main.inert = false;
-    if (intro.hidden && !dialog.open) document.body.classList.remove('locked');
+    if (!dialog.open) document.body.classList.remove('locked');
     if (restoreFocus && wasOpen) $('.menu-toggle').focus();
   }
 
@@ -334,77 +389,19 @@
     }
   }
 
-  const chapters = [
-    ['VALUE', 'It started with', 'curiosity.'],
-    ['QUESTION', 'What if things', 'felt different?'],
-    ['EXPLORE', 'A little further.', 'A little deeper.'],
-    ['CONNECT', 'Between design', 'and engineering.'],
-    ['MAKE', 'Turn a thought', 'into a feeling.'],
-    ['REFINE', 'Every little detail', 'has a purpose.'],
-    ['BECOME', 'Still learning.', 'Always making.'],
-    ['BEGIN', 'Welcome to', 'my little corner.']
-  ];
-
-  function playIntro() {
-    if (!intro.hidden || introClosing) return;
-    closeMenu(false);
-    focusBeforeIntro = document.activeElement;
-    intro.hidden = false;
-    intro.classList.remove('leaving');
-    document.body.classList.add('locked');
-    main.inert = true;
-    $('#header').inert = true;
-    $('.skip-intro').focus();
-    const duration = reducedMotion.matches ? 900 : 7600;
-    const start = performance.now();
-    let previous = -1;
-    function tick(now) {
-      const progress = Math.min(1, (now - start) / duration);
-      const chapter = Math.min(7, Math.floor(progress * 8));
-      if (chapter !== previous) {
-        const [word, first, second] = chapters[chapter];
-        $('.intro-count').textContent = `${pad(chapter + 1)} / 08`;
-        $('.intro-chapter').textContent = `N° ${pad(chapter + 1)} — ${word}`;
-        $('.intro-copy h2').innerHTML = `${first} <em>${second}</em>`;
-        $('.intro-word').textContent = word;
-        $('.globe-text').textContent = `${word} `.repeat(220);
-        $('.intro-copy').classList.remove('changing');
-        void $('.intro-copy').offsetWidth;
-        $('.intro-copy').classList.add('changing');
-        previous = chapter;
-      }
-      $('.intro-track i').style.transform = `scaleX(${progress})`;
-      if (progress < 1) introFrame = requestAnimationFrame(tick); else finishIntro();
-    }
-    introFrame = requestAnimationFrame(tick);
-  }
-
-  function finishIntro() {
-    if (intro.hidden || introClosing) return;
-    introClosing = true;
-    cancelAnimationFrame(introFrame);
-    intro.classList.add('leaving');
-    try { sessionStorage.setItem('portfolio-intro-seen', '1'); } catch {}
-    setTimeout(() => {
-      intro.hidden = true;
-      intro.classList.remove('leaving');
-      introClosing = false;
-      document.body.classList.remove('locked');
-      main.inert = false;
-      $('#header').inert = false;
-      if (focusBeforeIntro?.isConnected) focusBeforeIntro.focus({ preventScroll: true });
-      else main.focus({ preventScroll: true });
-      // Restart the short word reveal when the curtain rises.
-      $$('.hero-word').forEach(word => { word.style.animation = 'none'; void word.offsetWidth; word.style.animation = ''; });
-    }, reducedMotion.matches ? 20 : 850);
-  }
-
   document.addEventListener('click', event => {
     const target = event.target.closest('button,a');
     if (!target) return;
     if (target.matches('[data-preview]')) openPreview(target.dataset.preview);
-    else if (target.matches('[data-replay]')) playIntro();
-    else if (target.matches('.skip-intro')) finishIntro();
+    else if (target.matches('[data-zen-preset]')) {
+      currentZenPreset = target.dataset.zenPreset;
+      window.ZenyattaGlyphHero?.setPreset(currentZenPreset);
+      $$('[data-zen-preset]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.zenPreset === currentZenPreset));
+    }
+    else if (target.matches('#zenScrollCue')) {
+      const works = $('#works') || $('.marquee');
+      if (works) works.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+    }
     else if (target.matches('.menu-toggle')) toggleMenu();
     else if (target.matches('.copy-email')) copyEmail();
     else if (target.matches('[data-top]')) window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
@@ -427,7 +424,7 @@
   document.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch') return;
     const hoverTarget = event.target.closest('[data-cursor]');
-    const show = hoverTarget && !dialog.open && intro.hidden && !mobile.matches && !reducedMotion.matches;
+    const show = hoverTarget && !dialog.open && !mobile.matches && !reducedMotion.matches;
     cursor.classList.toggle('visible', Boolean(show));
     if (show) {
       cursor.style.left = `${event.clientX}px`;
@@ -445,17 +442,12 @@
 
   document.addEventListener('focusin', event => {
     const card = event.target.closest('.film-track .project-card');
-    if (!card || !film || intro.hidden === false) return;
+    if (!card || !film) return;
     const rect = card.getBoundingClientRect();
     if (rect.left < 0 || rect.right > innerWidth) goToFrame(film.cards.indexOf(card));
   });
 
   document.addEventListener('keydown', event => {
-    if (!intro.hidden) {
-      if (event.key === 'Escape') finishIntro();
-      if (event.key === 'Tab') { event.preventDefault(); $('.skip-intro').focus(); }
-      return;
-    }
     if ($('.mobile-nav').classList.contains('open')) {
       if (event.key === 'Escape') { closeMenu(); return; }
       if (event.key === 'Tab') {
@@ -487,7 +479,4 @@
   document.fonts.ready.then(() => { if (currentPage === 'work') setupFilm(); });
 
   route();
-  let seen = false;
-  try { seen = sessionStorage.getItem('portfolio-intro-seen') === '1'; } catch {}
-  if (!seen && currentPage === 'work' && !reducedMotion.matches && location.hash !== '#/contact') playIntro();
 })();

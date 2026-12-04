@@ -2,7 +2,7 @@ export async function onRequestGet(context) {
   const { env, params } = context;
   const key = decodeURIComponent(String(params.key || "")).trim();
   // Strict filename whitelist to prevent arbitrary R2 key probing
-  if (!/^[pt]_[a-z0-9]{6,16}\.(webp|jpg|png)$/.test(key)) {
+  if (!/^[ptf]_[a-z0-9]{6,16}\.(webp|jpg|png)$/.test(key)) {
     return new Response("Not Found", { status: 404 });
   }
 

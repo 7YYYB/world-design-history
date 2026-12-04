@@ -30,10 +30,17 @@ export async function onRequestGet(context) {
   ).all();
   const allComments = commentsRes.results || [];
 
+  const feedbackRes = await env.DB.prepare(
+    `SELECT * FROM feedback ORDER BY created_at DESC LIMIT 300`
+  ).all();
+  const allFeedback = feedbackRes.results || [];
+
   const usersCountRow = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM users").first();
   const activeCount = allPins.filter((p) => p.photo_status === "active").length;
   const expiredCount = allPins.length - activeCount;
-  const totalBytes = allPins.reduce((acc, p) => acc + Number(p.photo_size || 0), 0);
+  const pinBytes = allPins.reduce((acc, p) => acc + Number(p.photo_size || 0), 0);
+  const fbBytes = allFeedback.reduce((acc, f) => acc + Number(f.photo_size || 0), 0);
+  const totalBytes = pinBytes + fbBytes;
 
   let filteredPins = allPins.filter((p) => {
     if (status === "active" && p.photo_status !== "active") return false;
@@ -79,12 +86,27 @@ export async function onRequestGet(context) {
     return hay.includes(q);
   });
 
+  const filteredFeedback = allFeedback.filter((f) => {
+    if (!q) return true;
+    const hay = [
+      f.id,
+      f.author_name || "",
+      f.ip_raw,
+      f.ip_display,
+      f.body || ""
+    ]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(q);
+  });
+
   return json({
     stats: {
       totalPins: allPins.length,
       activePhotos: activeCount,
       expiredPhotos: expiredCount,
       totalComments: allComments.length,
+      totalFeedback: allFeedback.length,
       totalUsers: Number((usersCountRow && usersCountRow.cnt) || 0),
       totalBytes
     },
@@ -121,6 +143,16 @@ export async function onRequestGet(context) {
       ipDisplay: c.ip_display,
       body: c.body,
       createdAt: Number(c.created_at)
+    })),
+    feedback: filteredFeedback.map((f) => ({
+      id: f.id,
+      authorName: f.author_name || null,
+      ipRaw: f.ip_raw,
+      ipDisplay: f.ip_display,
+      body: f.body || "",
+      photoUrl: f.photo_key ? `/api/media/${encodeURIComponent(f.photo_key)}` : null,
+      photoSize: Number(f.photo_size || 0),
+      createdAt: Number(f.created_at)
     }))
   });
 }

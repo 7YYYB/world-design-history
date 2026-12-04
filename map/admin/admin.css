@@ -312,7 +312,20 @@ button:disabled { opacity: 0.35; cursor: not-allowed; }
 }
 .cmt-row.is-selected { border-color: var(--accent); }
 .cmt-meta { font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); margin-bottom: 5px; display: flex; flex-wrap: wrap; gap: 10px; }
-.cmt-text { font-size: 0.84rem; line-height: 1.5; }
+.cmt-text { font-size: 0.84rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.cmt-muted { color: var(--dim); font-style: italic; }
+.fb-thumb-wrap { margin-top: 8px; }
+.fb-thumb {
+  display: block;
+  max-width: 220px;
+  max-height: 140px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  cursor: zoom-in;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.fb-thumb:hover { border-color: var(--border-strong); transform: translateY(-1px); }
 .cmt-actions { display: flex; gap: 6px; }
 
 .empty-state {

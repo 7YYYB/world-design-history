@@ -3,30 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#101318" />
-    <meta name="description" content="An independent portfolio. Design with intent. Engineer with care." />
-    <title>Kedhar — Design & Engineering</title>
+    <meta name="theme-color" content="#06080d" />
+    <meta name="description" content="QILULU — Interactive visual experiments, cartography, 3D puzzles and generative WebGL2 works." />
+    <title>QILULU</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=20261203e" />
-    <script defer src="config.js?v=20261203e"></script>
-    <script defer src="app.js?v=20261203e"></script>
+    <link rel="stylesheet" href="styles.css?v=20261204k" />
+    <script defer src="zenyatta-glyph.js?v=20261204k"></script>
+    <script defer src="config.js?v=20261204k"></script>
+    <script defer src="home-interactive.js?v=20261204k"></script>
+    <script defer src="app.js?v=20261204k"></script>
   </head>
-  <body>
+  <body class="on-zen-hero">
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="grain" aria-hidden="true"></div>
     <div class="page-progress" aria-hidden="true"></div>
     <header class="site-header" id="header">
-      <a href="#/" class="identity" aria-label="Kedhar home">
-        <strong id="brand-name">KEDHAR</strong>
-        <span id="brand-role">AI ENGINEER + DEVELOPER</span>
+      <a href="#/" class="identity" aria-label="QILULU home">
+        <strong id="brand-name">QILULU</strong>
+        <span id="brand-role">INTERACTIVE ARCHIVE</span>
       </a>
       <nav class="desktop-nav" aria-label="Main navigation">
         <a href="#/" data-nav="work">WORK</a>
         <a href="#/fun" data-nav="fun">EXPERIMENTOS</a>
         <a href="#/about" data-nav="about">ABOUT</a>
       </nav>
-      <button class="replay-button" data-replay aria-label="Replay opening animation">సంచారి?</button>
       <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span></button>
     </header>
     <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" inert>
@@ -45,18 +46,6 @@
       <div id="preview-content"></div>
       <div class="preview-bottom"><span>MOVE YOUR CURSOR. EXPLORE THE FRAME.</span><button class="preview-restart">REPLAY ↻</button></div>
     </dialog>
-    <div class="intro" id="intro" role="dialog" aria-modal="true" aria-label="Opening animation" hidden>
-      <div class="intro-top"><span class="intro-signature">Kedhareswer</span><span class="intro-count">01 / 08</span></div>
-      <button class="skip-intro">SKIP INTRO <span>→</span></button>
-      <div class="intro-art" aria-hidden="true">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="globe"><div class="globe-text"></div><div class="globe-line"></div><div class="globe-line line-two"></div><div class="globe-line line-three"></div></div>
-        <div class="intro-cross cross-one">+</div><div class="intro-cross cross-two">+</div>
-        <div class="scan-line"></div><div class="intro-coordinate">12° 55′ N<br>78° 30′ E</div>
-      </div>
-      <div class="intro-copy"><p class="eyebrow intro-chapter">N° 01 — VALUE</p><h2>It started with <em>curiosity.</em></h2></div>
-      <div class="intro-bottom"><div class="intro-track"><i></i></div><span class="intro-word">VALUE</span></div>
-    </div>
     <noscript><p class="noscript">Please enable JavaScript to explore this interactive portfolio.</p></noscript>
   </body>
 </html>

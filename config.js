@@ -1,9 +1,9 @@
 // Edit this file to personalize the website. All images are local placeholders.
 window.PORTFOLIO = {
-  name: 'Kedhar',
-  fullName: 'Kedhareswer',
-  role: 'AI ENGINEER + DEVELOPER',
-  email: 'hello@example.com',
+  name: 'QILULU',
+  fullName: 'QILULU',
+  role: 'INTERACTIVE ARCHIVE',
+  email: '1578735630@qq.com',
   location: 'Based on Earth. Open to everywhere.',
   headline: 'an AI engineer who',
   headlineEnd: 'designs',

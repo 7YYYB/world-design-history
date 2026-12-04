@@ -34,8 +34,8 @@
     ultHoldSec: 5.0,     // Exact 5.0s full-lit hold before smooth dim-down
     exhaleSec: 2.4,
     restSec: 1.0,
-    zoom: 1.05,
-    centerY: 0.50,
+    zoom: 1.04,
+    centerY: 0.52,
     accent: [0.12, 0.86, 1.0],
     bloomTint: [0.68, 0.90, 1.38],
     orbs: [
@@ -152,34 +152,34 @@
     }
 
     // Exact tight signed distance to Zenyatta's REAL 1080p head silhouette in zen-obsidian.jpg
-    // Covers crown, temples, left ear-pod + jaw hinges, and full chin down to v=0.672
-    // Strictly spares nearby floating orbs (right cheek orb [0.648,0.518], front-left orb [0.432,0.695])
+    // Covers crown, temples, left ear-pod + jaw hinges, and full chin down to v=0.668
+    // Cuts cleanly ABOVE the bright collarbone highlight so zero collarbone sliver moves with the head!
     float sdRealHead(vec2 p, float artAspect) {
       // 1. Cranium dome + upper face
-      vec2 pDome = (p - vec2(0.533, 0.368)) * vec2(artAspect / 0.175, 1.0 / 0.186);
+      vec2 pDome = (p - vec2(0.534, 0.368)) * vec2(artAspect / 0.174, 1.0 / 0.186);
       float dDome = (length(pDome) - 1.0) * 0.18;
 
-      // 2. Left ear-pod & lower dual mechanical hinge housing
+      // 2. Left ear-pod & lower mechanical hinge housing (stops cleanly above collarbone at v=0.495)
       vec2 pA = vec2(p.x * artAspect, p.y);
-      float dEar = sdSegment2D(pA, vec2(0.443 * artAspect, 0.355), vec2(0.460 * artAspect, 0.518)) - 0.044;
+      float dEar = sdSegment2D(pA, vec2(0.443 * artAspect, 0.355), vec2(0.456 * artAspect, 0.492)) - 0.040;
 
-      // 3. Jawline & chin shield tapering cleanly down to chin tip (v = 0.672, right edge u <= 0.606)
-      vec2 pChin = (p - vec2(0.556, 0.552)) * vec2(artAspect / 0.086, 1.0 / 0.122);
+      // 3. Jawline & chin shield tapering cleanly down to chin tip (v = 0.668, right edge u <= 0.606)
+      vec2 pChin = (p - vec2(0.558, 0.552)) * vec2(artAspect / 0.084, 1.0 / 0.118);
       float dChin = (length(pChin) - 1.0) * 0.105;
 
-      // 4. Lower left jaw transition cheek (bridges ear-hinge cleanly into chin)
-      float dJawL = sdSegment2D(pA, vec2(0.478 * artAspect, 0.535), vec2(0.542 * artAspect, 0.630)) - 0.056;
+      // 4. Tight lower left jaw contour staying strictly above the stationary bright collarbone strut!
+      float dJawL = sdSegment2D(pA, vec2(0.494 * artAspect, 0.522), vec2(0.545 * artAspect, 0.618)) - 0.042;
 
-      float d = smin(dDome, dEar, 0.035);
-      d = smin(d, dChin, 0.045);
-      d = smin(d, dJawL, 0.040);
+      float d = smin(dDome, dEar, 0.032);
+      d = smin(d, dChin, 0.042);
+      d = smin(d, dJawL, 0.032);
 
       // Strictly carve out the rear-right floating orb [0.648, 0.518] so it NEVER sticks to his cheek!
       float dCheekOrb = length((p - vec2(0.648, 0.518)) * vec2(artAspect, 1.0)) - 0.088;
       d = max(d, -dCheekOrb);
 
       // Strictly carve out the foreground lower-left shoulder orb [0.432, 0.695]
-      float dFrontOrb = length((p - vec2(0.432, 0.695)) * vec2(artAspect, 1.0)) - 0.106;
+      float dFrontOrb = length((p - vec2(0.432, 0.695)) * vec2(artAspect, 1.0)) - 0.110;
       d = max(d, -dFrontOrb);
 
       return d;
@@ -346,8 +346,8 @@
       vec2 uv = screenToArtUV(vUV);
 
       float edgeX = smoothstep(0.01, 0.14, uv.x) * smoothstep(0.99, 0.86, uv.x);
-      float topFeather = smoothstep(0.005, 0.11, uv.y);
-      float botFeather = smoothstep(0.995, 0.89, uv.y);
+      float topFeather = smoothstep(0.005, 0.10, uv.y);
+      float botFeather = smoothstep(1.00, 0.93, uv.y);
       float inBounds = edgeX * topFeather * botFeather;
 
       if (inBounds <= 0.001) {
@@ -374,9 +374,9 @@
 
         vec2 dVec = (cuv - oc) * vec2(artAspect, 1.0);
         float dist = length(dVec);
-        float radAdj = orad * 1.24;
+        float radAdj = orad * 1.12;
 
-        float mask = 1.0 - smoothstep(radAdj * 0.56, radAdj * 1.18, dist);
+        float mask = 1.0 - smoothstep(radAdj * 0.56, radAdj * 1.08, dist);
         if (mask > maxOrbMask) {
           maxOrbMask = mask;
           weightedEnergy = e;
@@ -415,29 +415,35 @@
       float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;
       float edge = clamp(sqrt(gx * gx + gy * gy) * 1.65, 0.0, 1.0);
 
-      vec3 crushed = max(src - vec3(0.036, 0.044, 0.068), vec3(0.0)) * 1.18;
+      // Gentle obsidian grading that preserves full sculpted metallic shoulders, neck pistons & arms!
+      vec3 crushed = max(src - vec3(0.018, 0.024, 0.042), vec3(0.0)) * 1.24;
       float lum = lumaOf(crushed);
       float blueSat = clamp((src.b - src.r) * 1.75, 0.0, 1.0);
-      float isCyanGlow = smoothstep(0.16, 0.58, blueSat) * smoothstep(0.06, 0.36, lum);
+      float isCyanGlow = smoothstep(0.16, 0.58, blueSat) * smoothstep(0.05, 0.34, lum);
 
-      vec2 bustVec = (cuv - vec2(0.515, 0.58)) * vec2(artAspect * 0.92, 0.85);
-      float bustKeep = 1.0 - smoothstep(0.28, 0.58, length(bustVec));
+      // Generous full-bust keep mask covering neck, collarbone, shoulders, chest & crossed forearms!
+      vec2 bustVec = (cuv - vec2(0.515, 0.72)) * vec2(artAspect * 0.62, 0.68);
+      float bustKeep = 1.0 - smoothstep(0.28, 0.66, length(bustVec));
 
-      vec3 armorCol = crushed * (0.35 + 0.78 * max(bustKeep, maxOrbMask)) + vec3(0.05, 0.22, 0.46) * edge * bustKeep * (0.72 + headBounce * 0.95);
-      armorCol *= mix(0.22, 1.0, max(bustKeep, maxOrbMask));
+      vec3 armorCol = crushed * (0.48 + 0.88 * max(bustKeep, maxOrbMask))
+                    + vec3(0.08, 0.30, 0.60) * edge * bustKeep * (1.05 + headBounce * 1.15);
+      armorCol *= mix(0.26, 1.0, max(bustKeep, maxOrbMask));
 
-      float orbGain = mix(0.07, 1.85, smoothstep(0.03, 1.25, weightedEnergy));
-      vec3 litOrbBoost = mix(vec3(0.01, 0.36, 1.48), vec3(0.24, 1.12, 1.65), smoothstep(0.28, 0.78, lum));
-      vec3 orbCol = crushed * orbGain + litOrbBoost * isCyanGlow * smoothstep(0.22, 1.15, weightedEnergy) * 0.92;
+      // Keep unlit orb metal body sleekly visible (0.26) while dimming its cyan LED ring (0.09)
+      // so sequential / clicked ignition keeps dramatic luminous contrast without blacking out the shoulders!
+      float orbBodyGain = mix(0.26, 1.45, smoothstep(0.03, 1.25, weightedEnergy));
+      float orbRingGain = mix(0.09, 1.88, smoothstep(0.03, 1.25, weightedEnergy));
+      vec3 litOrbBoost = mix(vec3(0.01, 0.36, 1.48), vec3(0.24, 1.12, 1.65), smoothstep(0.24, 0.76, lum));
+      vec3 orbCol = crushed * mix(orbBodyGain, orbRingGain, isCyanGlow)
+                  + litOrbBoost * isCyanGlow * smoothstep(0.20, 1.12, weightedEnergy) * 0.94;
 
       vec3 bgCol = mix(armorCol, orbCol, maxOrbMask);
 
-      // Cleanly replace the resting 2D head footprint behind the moving rigid head with studio backdrop
-      // (strictly sparing all 11 orbs & lower collarbone!)
+      // Erase ONLY the upper resting 2D head behind the moving rigid head — KEEP real 1080p neck/collarbone intact!
       float dOldHead = sdRealHead(cuv, artAspect);
-      float oldHeadErase = (1.0 - smoothstep(-0.004, 0.022, dOldHead))
-                         * (1.0 - smoothstep(0.650, 0.695, cuv.y))
-                         * (1.0 - smoothstep(0.04, 0.42, maxOrbMask));
+      float oldHeadErase = (1.0 - smoothstep(-0.004, 0.020, dOldHead))
+                         * (1.0 - smoothstep(0.575, 0.635, cuv.y))
+                         * (1.0 - smoothstep(0.04, 0.40, maxOrbMask));
 
       float studioGlow = exp(-pow(length((cuv - vec2(0.535, 0.36)) * vec2(artAspect, 1.0)) / 0.42, 2.0));
       vec3 studioBg = vec3(0.008, 0.018, 0.046) * (0.55 + 0.75 * studioGlow) * (1.0 + uAvgEnergy * 0.24);
@@ -452,11 +458,13 @@
       col += vec3(0.08, 0.76, 1.55) * rippleSum;
       col += vec3(0.02, 0.38, 1.32) * orbHaloGlow;
 
-      float outerVig = smoothstep(0.88, 0.28, length((cuv - vec2(0.50, 0.50)) * vec2(1.02, 1.08)));
-      col *= mix(outerVig, 1.0, max(headA, maxOrbMask * smoothstep(0.2, 0.8, weightedEnergy)));
+      // Keep BOTH head AND lower bust/shoulders bright & exempt from outer edge vignette!
+      float outerVig = smoothstep(0.94, 0.34, length((cuv - vec2(0.50, 0.54)) * vec2(0.98, 0.96)));
+      float keepBright = max(max(headA, bustKeep * 0.92), maxOrbMask * smoothstep(0.18, 0.80, weightedEnergy));
+      col *= mix(outerVig, 1.0, keepBright);
 
-      // Preserve maximum crispness on the real 1080p obsidian head inside ASCII_FS
-      float heroFocusMask = headA;
+      // Preserve crisp obsidian detail across BOTH the head AND the sculpted lower shoulders/chest!
+      float heroFocusMask = max(headA, bustKeep * 0.68);
       fragColor = vec4(col * inBounds, clamp(heroFocusMask * inBounds, 0.0, 1.0));
     }
   `;
@@ -630,8 +638,8 @@
       float bloomAtten = mix(0.28, 0.10, heroFocus);
       finalCol += bloomMapped * uBloomTint * bloomAtten;
 
-      float bottomFade = smoothstep(0.0, 0.09, vUV.y);
-      finalCol = mix(vec3(0.020, 0.024, 0.034), finalCol, 0.25 + 0.75 * bottomFade);
+      float bottomFade = smoothstep(0.0, 0.045, vUV.y);
+      finalCol = mix(vec3(0.020, 0.024, 0.034), finalCol, 0.55 + 0.45 * bottomFade);
 
       fragColor = vec4(finalCol, 1.0);
     }

@@ -62,7 +62,18 @@ window.PORTFOLIO = {
       solution: 'Built a multi-pass WebGL2 pipeline with procedural creature point clouds, multi-actor meadow choreography, low-pass smoothed HUD tracking, and interactive cursor following.',
       tags: ['WebGL2 Shaders', 'ASCII Glyph Art', 'Interactive Meadow']
     },
-    { id: 'sunburst', title: 'Crimson Sunburst Preloader', meta: 'Pro · Preloader', image: 'assets/frame-04.jpg', color: '#bb3221', category: 'pro', effect: 'sunburst' },
+    {
+      id: 'sakura-valley',
+      title: '樱花河谷 3D / 桃夭',
+      meta: 'Pro / 3D Painterly Valley / 2026',
+      subtitle: '水墨浮世绘风樱花河谷泛舟 / 实时昼夜与花吹雪',
+      image: 'assets/frame-04-sakura.jpg?v=20261204q',
+      color: '#e59eb3',
+      category: 'pro',
+      appUrl: 'sakura-valley/index.html',
+      actionLabel: 'OPEN 3D',
+      cursorLabel: 'OPEN ↗'
+    },
     { id: 'porcelain', title: 'Porcelain Recipe Hero', meta: 'Pro · Hero', image: 'assets/frame-05.jpg', color: '#d4c8b5', category: 'pro', effect: 'porcelain' },
     { id: 'eclipse', title: 'Crimson Eclipse Landing', meta: 'Pro · Landing page', image: 'assets/frame-06.jpg', color: '#d3482f', category: 'pro', effect: 'eclipse' },
     { id: 'postcard', title: 'Postcard Contact', meta: 'Pro · Component', image: 'assets/frame-07.jpg', color: '#b49771', category: 'pro', effect: 'postcard' },

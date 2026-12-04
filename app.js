@@ -47,21 +47,23 @@
   function cardMarkup(project) {
     const index = config.projects.indexOf(project) + 1;
     const isCase = project.category === 'case';
+    const hasApp = Boolean(project.appUrl);
+    const isLink = isCase || hasApp;
     const e = escapeHTML;
-    const targetHref = project.appUrl ? e(project.appUrl) : `#/project/${e(project.id)}`;
-    const cursorLabel = isCase ? (project.appUrl ? e(project.cursorLabel || 'OPEN ↗') : 'VIEW ↗') : 'PLAY ↗';
-    const actionText = isCase ? e(project.actionLabel || 'CASE STUDY') : '';
-    const open = isCase ? `<a href="${targetHref}"` : `<button type="button" data-preview="${e(project.id)}"`;
-    const close = isCase ? '</a>' : '</button>';
+    const targetHref = hasApp ? e(project.appUrl) : `#/project/${e(project.id)}`;
+    const cursorLabel = isLink ? (hasApp ? e(project.cursorLabel || 'OPEN ↗') : 'VIEW ↗') : 'PLAY ↗';
+    const actionText = isLink ? e(project.actionLabel || (hasApp ? 'OPEN' : 'CASE STUDY')) : '';
+    const open = isLink ? `<a href="${targetHref}"` : `<button type="button" data-preview="${e(project.id)}"`;
+    const close = isLink ? '</a>' : '</button>';
     return `<article class="project-card" data-project="${e(project.id)}" data-number="${index}" style="--accent:${e(project.color)}">
-      ${open} class="project-image" data-cursor="${cursorLabel}" aria-label="${isCase ? (project.appUrl ? 'Open interactive project' : 'View case study') : 'Play preview'}: ${e(project.title)}">
+      ${open} class="project-image" data-cursor="${cursorLabel}" aria-label="${isLink ? (hasApp ? 'Open interactive project' : 'View case study') : 'Play preview'}: ${e(project.title)}">
         <img src="${e(project.image)}" alt="${e(project.title)} — preview frame" loading="lazy" width="1200" height="800" draggable="false">
         ${!isCase ? `<span class="image-label">${project.category.toUpperCase()}</span>` : ''}
-        <span class="image-action"><span class="action-text${isCase ? ' case-action' : ''}">${actionText}</span><span class="circle">↗</span></span>
+        <span class="image-action"><span class="action-text${isLink ? ' case-action' : ''}">${actionText}</span><span class="circle">↗</span></span>
       ${close}
       <div class="project-meta"><span><span class="frame-number">${pad(index)}</span> ▸ ${e(project.meta)}</span><span>${isCase ? '' : project.category === 'pro' ? 'V 1.0.0' : `↗ ${e(project.saves)}`}</span></div>
-      <h3>${isCase ? `<a href="${targetHref}">${e(project.title)}</a>` : `<button data-preview="${e(project.id)}">${e(project.title)}</button>`}</h3>
-      ${isCase ? `<p class="project-subtitle">${e(project.subtitle)}</p>` : `<button class="live-link" data-preview="${e(project.id)}">Open live demo ↗</button>`}
+      <h3>${isLink ? `<a href="${targetHref}">${e(project.title)}</a>` : `<button data-preview="${e(project.id)}">${e(project.title)}</button>`}</h3>
+      ${isCase ? `<p class="project-subtitle">${e(project.subtitle)}</p>` : hasApp ? `<a class="live-link" href="${targetHref}">Open live demo ↗</a>` : `<button class="live-link" data-preview="${e(project.id)}">Open live demo ↗</button>`}
     </article>`;
   }
 

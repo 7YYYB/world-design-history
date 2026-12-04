@@ -318,7 +318,15 @@
   }
 
   function buildExtrusionHeightExpr() {
-    return ["interpolate", ["linear"], ["zoom"], 12.8, 0, 14.1, buildResolvedHeightRawExpr()];
+    return [
+      "interpolate",
+      ["linear"],
+      ["zoom"],
+      12.8,
+      0,
+      14.1,
+      ["case", ["boolean", ["feature-state", "hideLandmarkOsm"], false], 0, buildResolvedHeightRawExpr()]
+    ];
   }
 
   function buildExtrusionColorExpr(p) {
@@ -1673,6 +1681,11 @@
     syncBuildingModeLayers();
     syncTerrainForState();
     applySolarLighting();
+    if (state.is3D && window.TopoLandmarks3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
+      setTimeout(function () {
+        window.TopoLandmarks3D.suppressGenericOsmAtLandmarks(map);
+      }, 280);
+    }
 
     map.easeTo({
       pitch: state.is3D ? 52 : 0,
@@ -2383,6 +2396,9 @@
         clearTimeout(tileEngine.watchdogTimer);
         clearTimeout(tileEngine.postTileSyncTimer);
         tileEngine.postTileSyncTimer = setTimeout(function () {
+          if (window.TopoLandmarks3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
+            window.TopoLandmarks3D.suppressGenericOsmAtLandmarks(map);
+          }
           refreshSpatialDots();
           inspectCenterCrosshair();
         }, 220);
@@ -2561,6 +2577,9 @@
 
         clearTimeout(dotRefreshTimer);
         dotRefreshTimer = setTimeout(function () {
+          if (window.TopoLandmarks3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
+            window.TopoLandmarks3D.suppressGenericOsmAtLandmarks(map);
+          }
           refreshSpatialDots();
           inspectCenterCrosshair();
         }, 180);

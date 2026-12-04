@@ -157,35 +157,35 @@ window.TopoLandmarks3D = (function () {
   function buildSculpture(spec, isDark) {
     var group = new THREE.Group();
     var mats = makeMats(spec, isDark);
-    var H = spec.height;
+    var H = spec.height * 1.15; // Match MapLibre 2.5D 1.15x skyline scale cleanly
     var R = spec.radius;
     var animatedRings = [];
 
     if (spec.type === "corn_tower") {
       // Iconic Songyue Pagoda-inspired paraboloid ribbed tower ("Big Corn" 千玺广场!)
       var pts = [];
-      var segs = 28;
+      var segs = 32;
       for (var i = 0; i <= segs; i++) {
         var t = i / segs;
-        var y = t * H * 0.91;
-        // Authentic gently swelling lower body & parabolic inward taper near crown
-        var profile = 0.96 + 0.08 * Math.sin(t * Math.PI * 0.85) - 0.36 * Math.pow(t, 2.35);
-        pts.push(new THREE.Vector2(Math.max(R * 0.24, R * profile), y));
+        var y = t * H * 0.90;
+        // Authentic gently swelling lower body & parabolic inward taper toward crown
+        var profile = 0.98 + 0.09 * Math.sin(t * Math.PI * 0.88) - 0.42 * Math.pow(t, 2.25);
+        pts.push(new THREE.Vector2(Math.max(R * 0.22, R * profile), y));
       }
-      pts.push(new THREE.Vector2(R * 0.12, H * 0.96));
-      pts.push(new THREE.Vector2(0.4, H));
-      var lathe = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), mats.body);
+      pts.push(new THREE.Vector2(R * 0.14, H * 0.955));
+      pts.push(new THREE.Vector2(0.5, H));
+      var lathe = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), mats.body);
       group.add(lathe);
 
-      // 18 unmistakable illuminated horizontal golden corn-louver rings
-      var ringCount = 18;
+      // 20 unmistakable illuminated horizontal golden corn-louver rings all the way up
+      var ringCount = 20;
       for (var r = 1; r <= ringCount; r++) {
         var rt = r / (ringCount + 1);
-        var ry = rt * H * 0.90;
-        var rProf = 0.96 + 0.08 * Math.sin(rt * Math.PI * 0.85) - 0.36 * Math.pow(rt, 2.35);
-        var rad = R * rProf + 1.3;
+        var ry = rt * H * 0.89;
+        var rProf = 0.98 + 0.09 * Math.sin(rt * Math.PI * 0.88) - 0.42 * Math.pow(rt, 2.25);
+        var rad = R * rProf + 1.4;
         var ringMat = mats.ringGlow.clone();
-        var torus = new THREE.Mesh(new THREE.TorusGeometry(rad, Math.max(0.75, R * 0.032), 6, 28), ringMat);
+        var torus = new THREE.Mesh(new THREE.TorusGeometry(rad, Math.max(0.85, R * 0.036), 6, 32), ringMat);
         torus.rotation.x = Math.PI / 2;
         torus.position.y = ry;
         torus.userData.phase = rt * Math.PI * 2;
@@ -193,28 +193,43 @@ window.TopoLandmarks3D = (function () {
         animatedRings.push(torus);
       }
 
-      // 12 vertical champagne architectural fins accentuating the corn cob texture
-      for (var f = 0; f < 12; f++) {
-        var ang = (f / 12) * Math.PI * 2;
-        var fin = new THREE.Mesh(new THREE.BoxGeometry(1.1, H * 0.88, 2.6), mats.trim);
-        fin.position.set(Math.cos(ang) * (R * 0.92), H * 0.44, Math.sin(ang) * (R * 0.92));
-        fin.rotation.y = -ang;
-        group.add(fin);
+      // 16 vertical champagne architectural ribs curving with the paraboloid ("corn kernel grid")
+      for (var f = 0; f < 16; f++) {
+        var ang = (f / 16) * Math.PI * 2;
+        var ribPts = [];
+        for (var rs = 0; rs <= 14; rs++) {
+          var rst = rs / 14;
+          var rProf2 = 0.98 + 0.09 * Math.sin(rst * Math.PI * 0.88) - 0.42 * Math.pow(rst, 2.25);
+          var rr2 = R * rProf2 + 0.7;
+          ribPts.push(new THREE.Vector3(Math.cos(ang) * rr2, rst * H * 0.89, Math.sin(ang) * rr2));
+        }
+        var ribTube = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ribPts), 14, 0.55, 4, false),
+          mats.trim
+        );
+        group.add(ribTube);
       }
 
-      // Luminous golden crown cupola & spire
-      var crown = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.14, R * 0.56, H * 0.09, 12), mats.trim);
+      // Luminous golden Songyue-pagoda tapered crown cupola & pinnacle spire
+      var crown = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.16, R * 0.62, H * 0.095, 16), mats.trim);
       crown.position.y = H * 0.935;
       group.add(crown);
-      var spire = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.4, H * 0.07, 8), mats.ringGlow);
-      spire.position.y = H * 0.99;
+      var crownGlowRing = new THREE.Mesh(new THREE.TorusGeometry(R * 0.58, 1.35, 8, 28), mats.ringGlow.clone());
+      crownGlowRing.rotation.x = Math.PI / 2;
+      crownGlowRing.position.y = H * 0.90;
+      crownGlowRing.userData.phase = 0;
+      group.add(crownGlowRing);
+      animatedRings.push(crownGlowRing);
+
+      var spire = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 1.8, H * 0.08, 8), mats.ringGlow);
+      spire.position.y = H * 1.00;
       group.add(spire);
 
-      // Sculptural circular podium plinth
-      var plinth = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.38, R * 1.46, 12, 24), mats.glass);
-      plinth.position.y = 6;
+      // Sculptural circular lakeside podium plinth
+      var plinth = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.35, R * 1.44, 14, 24), mats.glass);
+      plinth.position.y = 7;
       group.add(plinth);
-      addGroundHaloAndBeacon(group, mats, R * 1.4, H * 1.03);
+      addGroundHaloAndBeacon(group, mats, R * 1.5, H * 1.04);
     } else if (spec.type === "waist_lattice") {
       // Iconic slim-waist twisted hyperboloid diagrid tower (Canton Tower / Tokyo Skytree)
       var coreH = H * 0.76;
@@ -739,9 +754,47 @@ window.TopoLandmarks3D = (function () {
     };
   }
 
+  function suppressGenericOsmAtLandmarks(map) {
+    if (!map || !map.getLayer("building-3d")) return;
+    if (map.getZoom() < 12.2) return;
+    var center = map.getCenter();
+    var w = map.getCanvas().clientWidth || window.innerWidth;
+    var h = map.getCanvas().clientHeight || window.innerHeight;
+
+    for (var i = 0; i < LANDMARKS.length; i++) {
+      var lm = LANDMARKS[i];
+      if (Math.abs(lm.lat - center.lat) > 0.12 || Math.abs(lm.lng - center.lng) > 0.14) continue;
+      var pt = map.project([lm.lng, lm.lat]);
+      if (pt.x < -80 || pt.x > w + 80 || pt.y < -80 || pt.y > h + 80) continue;
+
+      var pad = Math.max(14, Math.min(44, Math.round(lm.radius * 0.55)));
+      var box = [
+        [pt.x - pad, pt.y - pad],
+        [pt.x + pad, pt.y + pad]
+      ];
+      var feats = [];
+      try {
+        feats = map.queryRenderedFeatures(box, { layers: ["building-3d", "building-footprint"] }) || [];
+      } catch (_) {}
+
+      for (var j = 0; j < feats.length; j++) {
+        var f = feats[j];
+        if (f && f.id !== undefined && f.id !== null) {
+          try {
+            map.setFeatureState(
+              { source: "openmaptiles", sourceLayer: "building", id: f.id },
+              { hideLandmarkOsm: true }
+            );
+          } catch (_) {}
+        }
+      }
+    }
+  }
+
   return {
     LANDMARKS: LANDMARKS,
     createCustomLayer: createCustomLayer,
-    buildGlowGeoJson: buildGlowGeoJson
+    buildGlowGeoJson: buildGlowGeoJson,
+    suppressGenericOsmAtLandmarks: suppressGenericOsmAtLandmarks
   };
 })();

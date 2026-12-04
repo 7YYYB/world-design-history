@@ -472,7 +472,7 @@
   }
 
   /* =========================================================================
-     5. Minecraft-Style Feedback Chat Box (意见收集系统, Shared Auth)
+     5. Authentic In-Game Minecraft Chat HUD Feedback System (意见收集系统)
      ========================================================================= */
   function mountMinecraftFeedback() {
     const host = document.getElementById('mcFeedbackHost');
@@ -482,7 +482,7 @@
       user: null,
       ipDisplay: '',
       messages: [],
-      sysNotices: [],
+      sysEvents: [],
       pendingBlob: null,
       pendingPreviewUrl: '',
       pendingName: '',
@@ -492,15 +492,7 @@
     };
 
     host.innerHTML = `
-      <div class="mc-chat" id="mcChatBox" aria-label="意见收集聊天框">
-        <div class="mc-chat-head">
-          <div class="mc-chat-title">
-            <span class="mc-px-dot" aria-hidden="true"></span>
-            <span>FEEDBACK / 意见收集</span>
-          </div>
-          <div class="mc-chat-auth" id="mcAuthStatus"></div>
-        </div>
-
+      <div class="mc-chat" id="mcChatBox" aria-label="Minecraft 风格意见收集聊天框">
         <div class="mc-chat-log" id="mcChatLog" role="log" aria-live="polite"></div>
 
         <div class="mc-attach-strip" id="mcAttachStrip" hidden>
@@ -509,37 +501,30 @@
             <span id="mcAttachName"></span>
             <small id="mcAttachSize"></small>
           </div>
-          <button type="button" class="mc-attach-clear" id="mcAttachClear" aria-label="移除附图">×</button>
+          <button type="button" class="mc-attach-clear" id="mcAttachClear" aria-label="移除附图">[移除]</button>
         </div>
 
         <form class="mc-chat-form" id="mcChatForm" autocomplete="off">
-          <span class="mc-prompt" aria-hidden="true">&gt;</span>
           <input
             type="text"
             class="mc-input"
             id="mcChatInput"
             maxlength="500"
-            placeholder="输入意见按 Enter 发送 (游客限 2 条/分)..."
+            placeholder="输入修改意见，按 Enter 发送..."
             aria-label="输入修改意见"
           />
           <input type="file" id="mcFileInput" accept="image/png,image/jpeg,image/webp" hidden />
-          <button type="button" class="mc-icon-btn" id="mcPhotoBtn" title="登录后可附带修改截图" aria-label="附带截图">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">
-              <rect x="3" y="5" width="18" height="14"></rect>
-              <circle cx="8.5" cy="10" r="1.5"></circle>
-              <path d="M21 15l-5-5-6 6-2.5-2.5L3 18"></path>
-            </svg>
-          </button>
-          <button type="submit" class="mc-send-btn" id="mcSendBtn" aria-label="发送意见">↵</button>
+          <button type="button" class="mc-cmd-btn" id="mcPhotoBtn" title="登录后可附带修改截图" aria-label="附带截图">[图]</button>
+          <button type="submit" class="mc-cmd-btn is-send" id="mcSendBtn" aria-label="发送意见">[发送]</button>
         </form>
 
         <div class="mc-auth-sheet" id="mcAuthSheet" hidden>
           <div class="mc-auth-top">
             <div class="mc-auth-tabs" role="tablist">
-              <button type="button" class="mc-auth-tab is-active" data-mc-mode="login">登录</button>
-              <button type="button" class="mc-auth-tab" data-mc-mode="register">注册</button>
+              <button type="button" class="mc-auth-tab is-active" data-mc-mode="login">登录账号</button>
+              <button type="button" class="mc-auth-tab" data-mc-mode="register">注册新号</button>
             </div>
-            <button type="button" class="mc-auth-close" id="mcAuthClose" aria-label="关闭登录框">×</button>
+            <button type="button" class="mc-auth-close" id="mcAuthClose" aria-label="关闭登录框">[×]</button>
           </div>
           <form class="mc-auth-form" id="mcAuthForm" autocomplete="off">
             <label class="mc-auth-field">
@@ -550,11 +535,11 @@
               <span>KEY</span>
               <input type="password" id="mcAuthPass" minlength="6" maxlength="64" placeholder="密码 (至少 6 位)" required />
             </label>
-            <div class="mc-auth-hint" id="mcAuthHint">登录后可附带修改截图 (单 IP 限注 2 个账号)</div>
+            <div class="mc-auth-hint" id="mcAuthHint">与 TOPOGRAPHICA 地图账号通用，登录后可发修改截图</div>
             <div class="mc-auth-err" id="mcAuthErr" hidden></div>
             <div class="mc-auth-foot">
               <a href="map/index.html" class="mc-auth-link">前往地图 ↗</a>
-              <button type="submit" class="mc-auth-submit" id="mcAuthSubmit">登录账号</button>
+              <button type="submit" class="mc-auth-submit" id="mcAuthSubmit">进入</button>
             </div>
           </form>
         </div>
@@ -570,7 +555,6 @@
     `;
 
     const logEl = host.querySelector('#mcChatLog');
-    const authStatusEl = host.querySelector('#mcAuthStatus');
     const inputEl = host.querySelector('#mcChatInput');
     const fileInput = host.querySelector('#mcFileInput');
     const photoBtn = host.querySelector('#mcPhotoBtn');
@@ -596,9 +580,9 @@
     const lightboxImg = host.querySelector('#mcLightboxImg');
     const lightboxCap = host.querySelector('#mcLightboxCap');
 
-    function pushSysNotice(text, tone = 'info') {
-      state.sysNotices.push({ text, tone, ts: Date.now() });
-      if (state.sysNotices.length > 6) state.sysNotices.shift();
+    function pushSysEvent(html, tone = 'sys') {
+      state.sysEvents.push({ html, tone, ts: Date.now() });
+      if (state.sysEvents.length > 6) state.sysEvents.shift();
       renderLog();
     }
 
@@ -614,33 +598,15 @@
       photoBtn.classList.remove('has-file');
     }
 
-    function renderAuthBar() {
+    function syncInputState() {
       if (state.user) {
-        authStatusEl.innerHTML = `
-          <span class="mc-user-badge">&lt;@${esc(state.user.username)}&gt;</span>
-          <button type="button" class="mc-head-btn" id="mcLogoutBtn">退出</button>
-        `;
         photoBtn.title = '附带修改截图 (自动压缩 <= 1MB)';
         photoBtn.classList.remove('is-locked');
-        inputEl.placeholder = '输入意见或点击右侧附带截图，Enter 发送...';
-        const logoutBtn = authStatusEl.querySelector('#mcLogoutBtn');
-        logoutBtn.addEventListener('click', async () => {
-          await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
-          state.user = null;
-          clearAttachment();
-          renderAuthBar();
-          pushSysNotice('已退出账号，当前以游客 IP 身份留言', 'info');
-        });
+        inputEl.placeholder = '输入意见，可点右侧 [图] 附截图，Enter 发送...';
       } else {
-        authStatusEl.innerHTML = `
-          <span class="mc-guest-tag">${esc(state.ipDisplay || 'IP 游客')}</span>
-          <button type="button" class="mc-head-btn is-accent" id="mcOpenAuthBtn">登录发图</button>
-        `;
         photoBtn.title = '登录后可附带修改截图';
         photoBtn.classList.add('is-locked');
-        inputEl.placeholder = '游客可直接提意见 (每分钟限 2 条)...';
-        const openBtn = authStatusEl.querySelector('#mcOpenAuthBtn');
-        openBtn.addEventListener('click', () => openAuth('login'));
+        inputEl.placeholder = '游客直接输入意见按 Enter (限 2 条/分)...';
       }
     }
 
@@ -665,45 +631,92 @@
       });
       if (state.authMode === 'register') {
         authSubmit.textContent = '注册并登录';
-        authHint.textContent = '单 IP 限注册 2 个账号，与地图注册系统实时互通';
+        authHint.textContent = '单 IP 限注 2 个账号，与地图注册系统实时互通';
       } else {
         authSubmit.textContent = '登录账号';
-        authHint.textContent = '与 TOPOGRAPHICA 地图账号通用，登录后可发图片意见';
+        authHint.textContent = '与 TOPOGRAPHICA 地图账号通用，登录后可发修改截图';
       }
     }
 
     function renderLog() {
+      syncInputState();
       const lines = [];
+
+      // Line 1: Classic Minecraft top helper line with left white indicator bar
       lines.push(
-        `<div class="mc-line is-sys"><span class="mc-sys-tag">[系统]</span> 欢迎留下网站修改意见，IP 免登录可发文字 (2 条/分)，登录后可附带截图。</div>`
+        `<div class="mc-line has-bar">有网站修改建议？在下方输入并按 Enter 投递。</div>`
       );
 
+      // Line 2: Classic Minecraft underlined aqua interactive action line (like "Groq Setup Tutorial (Easy)")
+      if (state.user) {
+        lines.push(
+          `<div class="mc-line has-bar is-spaced">` +
+            `<span class="mc-white">${esc(state.user.username)}</span>取得了进度` +
+            `<span class="mc-green">[已登录可发图]</span> ` +
+            `<button type="button" class="mc-inline-action" id="mcInlinePhotoBtn"><span class="mc-u-aqua">(上传截图)</span></button> ` +
+            `<button type="button" class="mc-inline-action" id="mcLogoutBtn"><span class="mc-u-gray">[退出]</span></button>` +
+          `</div>`
+        );
+      } else {
+        lines.push(
+          `<div class="mc-line has-bar is-spaced">` +
+            `<button type="button" class="mc-inline-action" id="mcOpenAuthBtn">` +
+              `<span class="mc-u-white">登录或注册账号</span> <span class="mc-u-aqua">(可附带修改截图)</span>` +
+            `</button>` +
+          `</div>`
+        );
+        lines.push(
+          `<div class="mc-line has-bar">` +
+            `<span class="mc-gray">${esc(state.ipDisplay || '访客 IP')}</span> ` +
+            `<span class="mc-green">[免登录 限2条/分]</span>` +
+          `</div>`
+        );
+      }
+
+      // Chat messages (no left bar, classic <Player> message format)
       for (let i = 0; i < state.messages.length; i += 1) {
         const m = state.messages[i];
-        const sender = m.authorName
-          ? `<span class="mc-name is-user">&lt;@${esc(m.authorName)}&gt;</span><span class="mc-ip-sub">[${esc(m.ipDisplay)}]</span>`
-          : `<span class="mc-name is-guest">&lt;${esc(m.ipDisplay)}&gt;</span>`;
-        const bodyHtml = m.body ? `<span class="mc-msg-text">${esc(m.body)}</span>` : '';
+        const whoHtml = m.authorName
+          ? `&lt;<span class="mc-green" title="${esc(m.ipDisplay)}">${esc(m.authorName)}</span>&gt;`
+          : `&lt;<span class="mc-white">${esc(m.ipDisplay)}</span>&gt;`;
+        const bodyHtml = m.body ? ` <span class="mc-msg-text">${esc(m.body)}</span>` : '';
         const photoHtml = m.photoUrl
           ? `<div class="mc-msg-img-row"><img class="mc-msg-img" src="${esc(m.photoUrl)}" data-mc-preview="${esc(m.photoUrl)}" data-mc-cap="${esc((m.authorName ? '@' + m.authorName : m.ipDisplay) + ' / ' + fmtChatTime(m.createdAt))}" alt="意见附图" loading="lazy" /></div>`
           : '';
         lines.push(
-          `<div class="mc-line">
-            <div class="mc-line-main">${sender} ${bodyHtml}<span class="mc-time">${esc(fmtChatTime(m.createdAt))}</span></div>
-            ${photoHtml}
-          </div>`
+          `<div class="mc-line is-msg">` +
+            `<div class="mc-line-main">${whoHtml}${bodyHtml}<span class="mc-time">${esc(fmtChatTime(m.createdAt))}</span></div>` +
+            photoHtml +
+          `</div>`
         );
       }
 
-      for (let i = 0; i < state.sysNotices.length; i += 1) {
-        const n = state.sysNotices[i];
+      // Live session advancement / rate-limit notices
+      for (let i = 0; i < state.sysEvents.length; i += 1) {
+        const ev = state.sysEvents[i];
         lines.push(
-          `<div class="mc-line is-sys is-${esc(n.tone)}"><span class="mc-sys-tag">[提示]</span> ${esc(n.text)}</div>`
+          `<div class="mc-line has-bar is-${esc(ev.tone)}">${ev.html}</div>`
         );
       }
 
       logEl.innerHTML = lines.join('');
       logEl.scrollTop = logEl.scrollHeight;
+
+      const openAuthBtn = logEl.querySelector('#mcOpenAuthBtn');
+      if (openAuthBtn) openAuthBtn.addEventListener('click', () => openAuth('login'));
+
+      const inlinePhotoBtn = logEl.querySelector('#mcInlinePhotoBtn');
+      if (inlinePhotoBtn) inlinePhotoBtn.addEventListener('click', () => fileInput.click());
+
+      const logoutBtn = logEl.querySelector('#mcLogoutBtn');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+          await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+          state.user = null;
+          clearAttachment();
+          pushSysEvent(`<span class="mc-yellow">已退出账号，当前以游客 IP 留言</span>`, 'sys');
+        });
+      }
 
       logEl.querySelectorAll('[data-mc-preview]').forEach((img) => {
         img.addEventListener('click', () => {
@@ -722,12 +735,10 @@
         state.user = data.user || null;
         state.ipDisplay = data.ipDisplay || '';
         state.messages = Array.isArray(data.messages) ? data.messages : [];
-        renderAuthBar();
         renderLog();
       } catch {
-        renderAuthBar();
         renderLog();
-        pushSysNotice('意见通道连接失败，请稍后刷新重试', 'err');
+        pushSysEvent(`<span class="mc-red">意见频道连接失败，请稍后刷新重试</span>`, 'err');
       }
     }
 
@@ -755,7 +766,7 @@
         photoBtn.classList.add('has-file');
         inputEl.focus();
       } catch (err) {
-        pushSysNotice((err && err.message) || '图片处理失败', 'err');
+        pushSysEvent(`<span class="mc-red">${esc((err && err.message) || '图片处理失败')}</span>`, 'err');
         fileInput.value = '';
       }
     });
@@ -798,20 +809,26 @@
         }
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          pushSysNotice(data.error || '发送失败，请稍后再试', 'err');
+          pushSysEvent(`<span class="mc-red">[提示] ${esc(data.error || '发送失败，请稍后再试')}</span>`, 'err');
           if (res.status === 401) openAuth('login');
           return;
         }
         inputEl.value = '';
         clearAttachment();
-        state.sysNotices = [];
+        state.sysEvents = [];
         if (data.message) {
           state.messages.push(data.message);
           if (state.messages.length > 60) state.messages.shift();
+          const who = data.message.authorName || data.message.ipDisplay;
+          state.sysEvents.push({
+            html: `${esc(who)}取得了进度<span class="mc-green">[投递修改意见]</span>`,
+            tone: 'ok',
+            ts: Date.now()
+          });
         }
         renderLog();
       } catch {
-        pushSysNotice('网络波动，意见发送失败', 'err');
+        pushSysEvent(`<span class="mc-red">[提示] 网络波动，意见发送失败</span>`, 'err');
       } finally {
         state.sending = false;
         sendBtn.disabled = false;
@@ -852,8 +869,10 @@
         state.user = data.user || null;
         authPass.value = '';
         closeAuth();
-        renderAuthBar();
-        pushSysNotice(`欢迎回来 @${state.user ? state.user.username : ''}，现在可以附带修改截图发送意见`, 'ok');
+        pushSysEvent(
+          `${esc(state.user ? state.user.username : '玩家')}取得了进度<span class="mc-green">[解锁发图权限]</span>`,
+          'ok'
+        );
       } catch {
         authErr.textContent = '网络请求失败';
         authErr.hidden = false;

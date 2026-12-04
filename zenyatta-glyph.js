@@ -184,56 +184,59 @@
       const rot = side * lerp(0.88, -0.02, pose);
       ctx.rotate(rot);
 
-      // Sleek tight silhouette contrast backing (follows exact hand & fingertip spire, NOT a round blob!)
+      // Sleek tight dark obsidian shadow silhouette behind hand so fingers pop in crisp 3D relief over bright chest!
       ctx.save();
+      ctx.shadowColor = 'rgba(1, 4, 14, 0.96)';
+      ctx.shadowBlur = 14;
       ctx.beginPath();
-      ctx.moveTo(-side * 3, 6);
-      ctx.lineTo(side * 15, 2);
-      ctx.quadraticCurveTo(side * 24, -22, side * 20, -48);
-      ctx.quadraticCurveTo(side * 16, -78, side * 5, -108);
-      ctx.lineTo(-side * 2, -112);
-      ctx.lineTo(-side * 4, -40);
+      ctx.moveTo(-side * 4, 8);
+      ctx.lineTo(side * 16, 4);
+      ctx.quadraticCurveTo(side * 26, -22, side * 22, -50);
+      ctx.quadraticCurveTo(side * 17, -82, side * 6, -112);
+      ctx.lineTo(-side * 2, -116);
+      ctx.lineTo(-side * 5, -42);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(2, 6, 16, 0.80)';
+      ctx.fillStyle = 'rgba(1, 5, 14, 0.94)';
       ctx.fill();
       ctx.restore();
 
       // Sculpted angular Omnic back-of-hand armor shell (profile view, pressed flush on inner edge!)
+      ctx.save();
+      ctx.shadowBlur = 0;
       ctx.beginPath();
       ctx.moveTo(-side * 1, 2);
-      ctx.lineTo(side * 12, 0);
-      ctx.quadraticCurveTo(side * 19, -18, side * 17, -42);
-      ctx.lineTo(side * 3, -44);
+      ctx.lineTo(side * 13, 0);
+      ctx.quadraticCurveTo(side * 21, -18, side * 18, -42);
+      ctx.lineTo(side * 3, -45);
       ctx.lineTo(-side * 1, -2);
       ctx.closePath();
       ctx.fillStyle = pal.armorDark;
       ctx.fill();
-      ctx.strokeStyle = pal.edgeBright;
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = pal.coreGlow;
+      ctx.lineWidth = 2.6;
       ctx.stroke();
 
-      // Inner mechanical plate accent on back of palm
+      // Inner mechanical plate bevel on back of palm
       ctx.beginPath();
-      ctx.moveTo(side * 3, -8);
-      ctx.lineTo(side * 12, -10);
-      ctx.lineTo(side * 12, -34);
-      ctx.lineTo(side * 3, -36);
+      ctx.moveTo(side * 4, -9);
+      ctx.lineTo(side * 13, -11);
+      ctx.lineTo(side * 12, -35);
+      ctx.lineTo(side * 4, -37);
       ctx.closePath();
       ctx.fillStyle = pal.armorMid;
       ctx.fill();
 
-      // 4 Graceful Elongated Stepped Omnic Fingers pointing straight up in pressed-palm spire!
-      // Ordered outer-to-inner so silhouette steps naturally like real steepled prayer hands
-      const sway = Math.sin(t * 2.1 + side * 0.4) * 1.1 * pose;
+      // 4 Graceful Elongated Stepped Omnic Fingers tapering cleanly into a sculpted lotus-spire silhouette!
+      const sway = Math.sin(t * 2.1 + side * 0.4) * 1.0 * pose;
       const fingers = [
-        // Pinky (outermost, stepped lower)
-        { x0: side * 16, y0: -38, x1: side * 20, y1: -56, x2: side * 14 + side * sway * 0.6, y2: -76, w: 3.1 },
+        // Pinky (outermost, gracefully stepped lower)
+        { x0: side * 17, y0: -38, x1: side * 21, y1: -56, x2: side * 13 + side * sway * 0.6, y2: -76, w: 3.3 },
         // Ring finger
-        { x0: side * 12, y0: -41, x1: side * 15, y1: -66, x2: side * 9 + side * sway * 0.5,  y2: -94, w: 3.5 },
-        // Middle finger (tallest graceful spire!)
-        { x0: side * 7,  y0: -43, x1: side * 8,  y1: -76, x2: side * 3 + side * sway * 0.3,  y2: -108, w: 3.8 },
-        // Index finger (pressed tight along centerline seam)
-        { x0: side * 2,  y0: -43, x1: side * 2.5,y1: -74, x2: side * 1.0,                    y2: -104, w: 3.6 }
+        { x0: side * 13, y0: -41, x1: side * 16, y1: -66, x2: side * 8 + side * sway * 0.5,  y2: -94, w: 3.7 },
+        // Middle finger (tallest graceful spire meeting at tip!)
+        { x0: side * 7,  y0: -43, x1: side * 8,  y1: -76, x2: side * 2.5 + side * sway * 0.3, y2: -110, w: 4.0 },
+        // Index finger (pressed flush along centerline seam)
+        { x0: side * 2,  y0: -43, x1: side * 2.5,y1: -74, x2: side * 0.8,                    y2: -105, w: 3.8 }
       ];
 
       fingers.forEach(f => {
@@ -241,40 +244,41 @@
         ctx.beginPath();
         ctx.moveTo(f.x0, f.y0);
         ctx.quadraticCurveTo(f.x1, f.y1, f.x2, f.y2);
-        ctx.strokeStyle = pal.edgeBright;
-        ctx.lineWidth = f.w + 2.4;
+        ctx.strokeStyle = pal.coreGlow;
+        ctx.lineWidth = f.w + 2.6;
         ctx.lineCap = 'round';
         ctx.stroke();
 
-        // Dark sleek Omnic finger core
+        // Deep dark sculpted Omnic finger core for razor-sharp readability
         ctx.beginPath();
         ctx.moveTo(f.x0, f.y0);
         ctx.quadraticCurveTo(f.x1, f.y1, f.x2, f.y2);
         ctx.strokeStyle = pal.armorDark;
-        ctx.lineWidth = f.w * 0.85;
+        ctx.lineWidth = f.w * 0.92;
         ctx.stroke();
 
-        // Subtle glowing knuckle joint dot
+        // Crisp glowing knuckle joint accent
         ctx.beginPath();
-        ctx.arc(f.x1, f.y1, 1.9, 0, Math.PI * 2);
+        ctx.arc(f.x1, f.y1, 2.0, 0, Math.PI * 2);
         ctx.fillStyle = pal.coreGlow;
         ctx.fill();
       });
 
       // Near-side articulated thumb resting serenely inward toward heart
       ctx.beginPath();
-      ctx.moveTo(side * 10, -10);
-      ctx.quadraticCurveTo(side * 14, -28, side * 7, -50);
-      ctx.strokeStyle = pal.edgeBright;
-      ctx.lineWidth = 5.4;
+      ctx.moveTo(side * 11, -10);
+      ctx.quadraticCurveTo(side * 15, -28, side * 7, -51);
+      ctx.strokeStyle = pal.coreGlow;
+      ctx.lineWidth = 5.6;
       ctx.lineCap = 'round';
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(side * 10, -10);
-      ctx.quadraticCurveTo(side * 14, -28, side * 7, -50);
-      ctx.strokeStyle = pal.armorMid;
-      ctx.lineWidth = 2.6;
+      ctx.moveTo(side * 11, -10);
+      ctx.quadraticCurveTo(side * 15, -28, side * 7, -51);
+      ctx.strokeStyle = pal.armorDark;
+      ctx.lineWidth = 2.8;
       ctx.stroke();
+      ctx.restore();
 
       ctx.restore();
     }
@@ -377,8 +381,7 @@
         const wrY = lerp(restWrY, ultWrY, pose) + Math.sin(t * 1.8) * 1.8 * pose;
 
         ctx.save();
-        ctx.shadowColor = pal.edgeBright;
-        ctx.shadowBlur = 7 * pose;
+        ctx.shadowBlur = 0;
 
         // Compact metallic elbow ball bridging seamlessly onto Zenyatta's real 1080p upper arm
         ctx.beginPath();
@@ -736,8 +739,8 @@
         vec2 ultUV = vec2((cuv.x - 0.30) / 0.40, (cuv.y - 0.40) / 0.44);
         if (ultUV.x > 0.0 && ultUV.x < 1.0 && ultUV.y > 0.0 && ultUV.y < 1.0) {
           vec4 armsSample = texture(uUltArmsTex, ultUV);
-          col = mix(col, armsSample.rgb * 1.24, armsSample.a * 0.94) + armsSample.rgb * armsSample.a * 0.24;
-          heroFocusMask = max(heroFocusMask, armsSample.a * 0.92);
+          col = mix(col, armsSample.rgb * 1.18, armsSample.a * 0.97);
+          heroFocusMask = max(heroFocusMask, armsSample.a * 0.95);
         }
       }
 

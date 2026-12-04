@@ -50,6 +50,7 @@
   function statusLabel(st) {
     var map = {
       active: "展示中",
+      text_only: "纯文字标记",
       expired_time: "定时到期",
       expired_no_likes: "12h 零赞消散",
       expired_votes: "踩比例消散",
@@ -80,19 +81,21 @@
       .map(function (p) {
         var checked = state.selectedPins.has(p.id);
         var isActive = p.photoStatus === "active" && p.photoUrl;
-        var retLabel = p.retentionMode === "infinite" ? "无限期(社区评议)" : ("定时 " + p.retentionMode);
+        var isTextOnly = p.photoStatus === "text_only";
+        var retLabel = isTextOnly ? "永久文字" : (p.retentionMode === "infinite" ? "无限期(社区评议)" : ("定时 " + p.retentionMode));
+        var authorText = p.authorName ? ("@" + p.authorName) : ("游客 " + p.authorIpDisplay);
         return (
           '<article class="pin-card' + (checked ? " is-selected" : "") + '" data-pin-id="' + esc(p.id) + '">' +
             '<div class="pin-media">' +
               '<input class="pin-check" type="checkbox" data-check-pin="' + esc(p.id) + '"' + (checked ? " checked" : "") + " />" +
               '<span class="pin-status-tag ' + (isActive ? "is-active" : "is-expired") + '">' + esc(statusLabel(p.photoStatus)) + "</span>" +
               (isActive
-                ? '<img src="' + esc(p.thumbUrl || p.photoUrl) + '" data-preview="' + esc(p.photoUrl) + '" data-cap="' + esc(p.id + " / " + p.authorName + " / " + p.authorIpRaw) + '" alt="" loading="lazy" />'
-                : '<div class="pin-expired-box">照片已不可见（仅保留坐标与 ' + p.commentsCount + " 条评论）</div>") +
+                ? '<img src="' + esc(p.thumbUrl || p.photoUrl) + '" data-preview="' + esc(p.photoUrl) + '" data-cap="' + esc(p.id + " / " + authorText + " / " + p.authorIpRaw) + '" alt="" loading="lazy" />'
+                : '<div class="pin-expired-box">' + (isTextOnly ? "纯文字坐标标记" : ("照片已不可见（仅保留坐标与 " + p.commentsCount + " 条评论）")) + "</div>") +
             "</div>" +
             '<div class="pin-body">' +
               '<div class="pin-head">' +
-                '<span class="pin-author">@' + esc(p.authorName) + "</span>" +
+                '<span class="pin-author">' + esc(authorText) + "</span>" +
                 '<span class="pin-time">' + esc(fmtTime(p.createdAt)) + "</span>" +
               "</div>" +
               (p.caption ? '<div class="pin-caption">' + esc(p.caption) + "</div>" : "") +

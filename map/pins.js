@@ -30,7 +30,8 @@ window.TopoPins = (function () {
     selectedFile: null,
     compressedMain: null,
     compressedThumb: null,
-    retentionMode: "24h"
+    retentionMode: "24h",
+    pendingAttachAfterAuth: false
   };
 
   // Interactive 3D Lightbox Zoom + Parallax + Horizontal Drag-Flip Physics
@@ -76,8 +77,8 @@ window.TopoPins = (function () {
   }
 
   function formatCoords(lng, lat) {
-    return Math.abs(lat).toFixed(4) + "° " + (lat >= 0 ? "N" : "S") + "  " +
-      Math.abs(lng).toFixed(4) + "° " + (lng >= 0 ? "E" : "W");
+    return Math.abs(lat).toFixed(4) + "°" + (lat >= 0 ? "N" : "S") + " " +
+      Math.abs(lng).toFixed(4) + "°" + (lng >= 0 ? "E" : "W");
   }
 
   function formatRelativeTime(ts) {
@@ -91,7 +92,7 @@ window.TopoPins = (function () {
   }
 
   function formatRemainingBadge(pin) {
-    if (!pin) return "";
+    if (!pin || pin.isTextOnly || pin.photoStatus === "text_only") return "";
     if (pin.photoStatus !== "active") {
       if (pin.photoStatus === "expired_votes") return "评议隐去";
       if (pin.photoStatus === "expired_no_likes") return "12h 消散";
@@ -277,16 +278,25 @@ window.TopoPins = (function () {
 
     state.pins.forEach(function (pin) {
       var isActive = pin.photoStatus === "active" && pin.thumbUrl;
+      var isTextOnly = pin.isTextOnly || pin.photoStatus === "text_only";
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "user-pin-marker" + (isActive ? " is-photo" : " is-memory");
-      btn.title = pin.caption || pin.placeLabel || ("@" + pin.authorName);
+      btn.className = "user-pin-marker" + (isActive ? " is-photo" : isTextOnly ? " is-note" : " is-memory");
+      var authorLabel = pin.authorName ? ("@" + pin.authorName) : pin.authorIpDisplay;
+      btn.title = pin.caption || pin.placeLabel || authorLabel;
       btn.setAttribute("aria-label", btn.title);
 
       if (isActive) {
         btn.innerHTML =
           '<span class="user-pin-frame">' +
             '<img src="' + esc(pin.thumbUrl) + '" alt="" loading="lazy" />' +
+          "</span>";
+      } else if (isTextOnly) {
+        var snippet = (pin.caption || "").slice(0, 10);
+        btn.innerHTML =
+          '<span class="user-pin-note-pill">' +
+            '<span class="user-pin-note-dot"></span>' +
+            "<span>" + esc(snippet || "坐标笔记") + "</span>" +
           "</span>";
       } else {
         btn.innerHTML = '<span class="user-pin-memory-dot"></span>';
@@ -463,14 +473,16 @@ window.TopoPins = (function () {
 
     // Community Pin Back Face (Instagram Collector Card — Pure Crisp SVG Symbols ONLY!)
     var pin = card.pin;
+    var isTextOnly = Boolean(pin.isTextOnly || pin.photoStatus === "text_only");
     var comments = card.comments || [];
     var badge = formatRemainingBadge(pin);
     var isLiked = pin.myVote === 1;
     var isDisliked = pin.myVote === -1;
     var isBookmarked = Boolean(pin.myBookmarked);
+    var authorDisplay = pin.authorName ? ("@" + pin.authorName) : pin.authorIpDisplay;
 
     var ratioHtml = "";
-    if (pin.retentionMode === "infinite" && pin.photoStatus === "active") {
+    if (!isTextOnly && pin.retentionMode === "infinite" && pin.photoStatus === "active") {
       var totalV = pin.likesCount + pin.dislikesCount;
       var pct = totalV > 0 ? Math.round((pin.likesCount / totalV) * 100) : 100;
       ratioHtml =
@@ -480,7 +492,7 @@ window.TopoPins = (function () {
     }
 
     var expiredNotice = "";
-    if (pin.photoStatus !== "active") {
+    if (!isTextOnly && pin.photoStatus !== "active") {
       var reasonText =
         pin.photoStatus === "expired_votes"
           ? "照片未通过社区留存评议，已隐去画面（评论永久保留）"
@@ -515,10 +527,18 @@ window.TopoPins = (function () {
       : '<div class="back-cmt-empty">暂无留言，留下第一条坐标印记</div>';
 
     var adminTrashHtml = state.isAdmin
-      ? '<button class="back-icon-btn is-danger" type="button" data-op-del-pin title="OP 删除照片/图钉" aria-label="删除">' +
+      ? '<button class="back-icon-btn is-danger" type="button" data-op-del-pin title="OP 删除" aria-label="删除">' +
           '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
         "</button>"
       : "";
+
+    var rightActionBtn = isTextOnly
+      ? '<button class="back-icon-btn" type="button" data-close-card title="关闭" aria-label="关闭">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' +
+        "</button>"
+      : '<button class="back-icon-btn" type="button" data-flip-back title="翻回照片" aria-label="翻回照片">' +
+          '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.6 5.7L4 15.5M4 20v-4.5h4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        "</button>";
 
     var inputPlaceholder = state.user
       ? "以 @" + state.user.username + " 留言..."
@@ -527,18 +547,16 @@ window.TopoPins = (function () {
     els.cardBackContent.innerHTML =
       '<div class="back-header">' +
         '<div class="back-author-wrap">' +
-          '<span class="back-author">@' + esc(pin.authorName) + "</span>" +
-          '<span class="back-coords">' + esc(pin.placeLabel || formatCoords(pin.lng, pin.lat)) + "</span>" +
+          '<span class="back-author">' + esc(authorDisplay) + "</span>" +
+          '<span class="back-coords">' + esc((pin.placeLabel ? pin.placeLabel + "  " : "") + formatCoords(pin.lng, pin.lat)) + "</span>" +
         "</div>" +
         '<div class="back-head-right">' +
           (badge ? '<span class="back-ttl-chip">' + esc(badge) + "</span>" : "") +
           adminTrashHtml +
-          '<button class="back-icon-btn" type="button" data-flip-back title="翻回照片" aria-label="翻回照片">' +
-            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.6 5.7L4 15.5M4 20v-4.5h4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-          "</button>" +
+          rightActionBtn +
         "</div>" +
       "</div>" +
-      (pin.caption ? '<div class="back-caption">' + esc(pin.caption) + "</div>" : "") +
+      (pin.caption ? '<div class="' + (isTextOnly ? "back-text-hero" : "back-caption") + '">' + esc(pin.caption) + "</div>" : "") +
       expiredNotice +
       '<div class="back-comments-scroll" id="backCommentsScroll">' + commentsHtml + "</div>" +
       ratioHtml +
@@ -576,6 +594,8 @@ window.TopoPins = (function () {
     // Bind back-face interactions
     var fBtn = els.cardBackContent.querySelector("[data-flip-back]");
     if (fBtn) fBtn.addEventListener("click", function () { setFlipped(false); });
+    var cBtn = els.cardBackContent.querySelector("[data-close-card]");
+    if (cBtn) cBtn.addEventListener("click", closeLightbox);
 
     els.cardBackContent.querySelectorAll("[data-vote]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -626,16 +646,24 @@ window.TopoPins = (function () {
     var opDelBtn = els.cardBackContent.querySelector("[data-op-del-pin]");
     if (opDelBtn) {
       opDelBtn.addEventListener("click", function () {
-        var keepCmt = window.confirm("点击「确定」仅删照片（保留评论）；点击「取消」则中止。如需彻底连评论删除请进入 OP 后台。");
-        if (!keepCmt) return;
+        var action = isTextOnly ? "delete_pins_hard" : "delete_photos_keep_comments";
+        var promptTxt = isTextOnly
+          ? "确定彻底删除这条纯文字坐标标记及其留言？"
+          : "点击「确定」仅删照片（保留评论）；如需彻底连评论删除请进入 OP 后台。";
+        if (!window.confirm(promptTxt)) return;
         apiFetch("/api/admin/batch", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "delete_photos_keep_comments", ids: [pin.id] })
+          body: JSON.stringify({ action: action, ids: [pin.id] })
         }).then(function (res) {
           if (res.ok) {
-            toast("已隐藏并清除云端照片（评论已保留）", 2400);
-            openPinById(pin.id, null, false);
+            if (isTextOnly) {
+              closeLightbox();
+              toast("坐标标记已删除", 2200);
+            } else {
+              toast("已隐藏并清除云端照片（评论已保留）", 2400);
+              openPinById(pin.id, null, false);
+            }
             loadPinsInViewport();
           }
         });
@@ -767,14 +795,19 @@ window.TopoPins = (function () {
       }
     }
 
-    if (els.lightboxTitle) els.lightboxTitle.textContent = pin.caption || pin.placeLabel || ("@" + pin.authorName);
-    if (els.lightboxSub) els.lightboxSub.textContent = "@" + pin.authorName + "  " + pin.authorIpDisplay;
+    var authorLabel = pin.authorName ? ("@" + pin.authorName + "  " + pin.authorIpDisplay) : pin.authorIpDisplay;
+    if (els.lightboxTitle) els.lightboxTitle.textContent = pin.caption || pin.placeLabel || (pin.authorName ? "@" + pin.authorName : pin.authorIpDisplay);
+    if (els.lightboxSub) els.lightboxSub.textContent = authorLabel;
     if (els.lightboxSource) els.lightboxSource.hidden = true;
   }
 
   function openLightbox(cardData, triggerEl) {
     if (!els.photoLightbox || !els.lightboxCard) return;
     state.activeCard = cardData;
+    var isTextOnly = Boolean(
+      cardData && cardData.kind === "pin" && cardData.pin &&
+      (cardData.pin.isTextOnly || cardData.pin.photoStatus === "text_only")
+    );
     lb.lastTriggerEl = triggerEl || null;
     lb.open = true;
     lb.flipped = false;
@@ -785,6 +818,9 @@ window.TopoPins = (function () {
     lb.dragFlipDeg = 0;
     resetImgZoom();
     els.lightboxCard.classList.remove("is-flipped");
+    els.lightboxCard.classList.toggle("is-text-only", isTextOnly);
+    var metaEl = els.lightboxCard.querySelector(".photo-lightbox-meta");
+    if (metaEl) metaEl.hidden = isTextOnly;
 
     renderLightboxFront();
     renderLightboxBack();
@@ -926,9 +962,10 @@ window.TopoPins = (function () {
       }, { passive: false });
     }
 
-    // Horizontal Drag to Flip (when zoom === 1) OR Pan (when zoom > 1)
+    // Horizontal Drag to Flip (when zoom === 1 and NOT a text-only card) OR Pan (when zoom > 1)
     els.lightboxCard.addEventListener("pointerdown", function (e) {
       if (!lb.open) return;
+      if (els.lightboxCard.classList.contains("is-text-only")) return;
       if (e.target.closest("button, a, input, textarea, .back-comments-scroll")) return;
       lb.dragStartX = e.clientX;
       lb.dragStartY = e.clientY;
@@ -986,36 +1023,57 @@ window.TopoPins = (function () {
   }
 
   /* ------------------------------------------------------------------------
-     Auth Modal (Username + Password, max 2/IP) & Pin Upload Composer (+ 标记)
+     Swiss-Architectural Coordinate Note/Photo Sheet & Minimalist Auth
      ------------------------------------------------------------------------ */
   function openPinEntry() {
     if (!els.pinModal) return;
     els.pinModal.hidden = false;
-    if (state.user) {
-      showComposerView();
-    } else {
-      showAuthView("login");
-    }
+    // Open directly into the Coordinate Composer for ALL users (no photo required!)
+    showComposerView();
+    setTimeout(function () {
+      if (els.pinCaptionInput) els.pinCaptionInput.focus();
+    }, 40);
   }
 
   function closePinModal() {
+    state.pendingAttachAfterAuth = false;
     if (els.pinModal) els.pinModal.hidden = true;
   }
 
-  function showAuthView(mode) {
+  function showAuthView(mode, customHint) {
     if (!els.pinAuthView || !els.pinComposerView) return;
     els.pinAuthView.hidden = false;
     els.pinComposerView.hidden = true;
     els.pinModal.setAttribute("data-auth-mode", mode);
     if (els.authTabLogin) els.authTabLogin.classList.toggle("is-active", mode === "login");
     if (els.authTabRegister) els.authTabRegister.classList.toggle("is-active", mode === "register");
-    if (els.authSubmitBtn) els.authSubmitBtn.textContent = mode === "register" ? "注册并开始标记" : "登录账号";
+    if (els.authLimitTag) els.authLimitTag.hidden = mode !== "register";
+    if (els.authSubmitBtn) els.authSubmitBtn.textContent = mode === "register" ? "注册 ↵" : "登录 ↵";
     if (els.authHintLine) {
-      els.authHintLine.textContent = mode === "register"
-        ? "用户名 + 密码即可秒注册（每 IP 限注册 2 个账号）"
-        : "登录后即可在任意坐标上传照片与生成飞行分享链接";
+      els.authHintLine.textContent = customHint || (
+        mode === "register"
+          ? "仅需用户名与密码即可创建账号，解锁上传坐标照片"
+          : "登录后可在任意坐标附加高清照片与专属标识"
+      );
     }
     if (els.authError) els.authError.hidden = true;
+    setTimeout(function () {
+      if (els.authUsername) els.authUsername.focus();
+    }, 30);
+  }
+
+  function syncComposerIdentity() {
+    var loggedIn = Boolean(state.user);
+    if (els.openAuthFromComposerBtn) els.openAuthFromComposerBtn.hidden = loggedIn;
+    if (els.composerUserBox) els.composerUserBox.hidden = !loggedIn;
+    if (els.composerUserTag && state.user) {
+      els.composerUserTag.textContent = "@" + state.user.username;
+    }
+    if (els.composerIdentityNote) {
+      els.composerIdentityNote.textContent = loggedIn
+        ? ""
+        : (state.ipDisplay || "游客 IP 标记");
+    }
   }
 
   function showComposerView() {
@@ -1024,23 +1082,24 @@ window.TopoPins = (function () {
     els.pinComposerView.hidden = false;
     var c = ctx.getCenter ? ctx.getCenter() : { lng: 113.7211, lat: 34.7719 };
     var pname = ctx.getPlaceName ? ctx.getPlaceName() : "";
-    if (els.composerUserTag && state.user) {
-      els.composerUserTag.textContent = "@" + state.user.username;
-    }
-    if (els.composerCoordTag) {
-      els.composerCoordTag.textContent = (pname ? pname + "  " : "") + formatCoords(c.lng, c.lat);
-    }
+    if (els.composerPlaceTag) els.composerPlaceTag.textContent = pname || "当前坐标";
+    if (els.composerCoordTag) els.composerCoordTag.textContent = formatCoords(c.lng, c.lat);
+    syncComposerIdentity();
     if (els.composerError) els.composerError.hidden = true;
   }
 
-  function resetComposerForm() {
+  function clearAttachedPhoto() {
     state.selectedFile = null;
     state.compressedMain = null;
     state.compressedThumb = null;
     if (els.pinFileInput) els.pinFileInput.value = "";
-    if (els.pinPreviewImg) { els.pinPreviewImg.hidden = true; els.pinPreviewImg.src = ""; }
-    if (els.pinDropPlaceholder) els.pinDropPlaceholder.hidden = false;
-    if (els.pinCompressInfo) els.pinCompressInfo.textContent = "自动优化为高清 WebP（上限 1 MB）";
+    if (els.pinPreviewImg) els.pinPreviewImg.src = "";
+    if (els.pinPhotoPreviewWrap) els.pinPhotoPreviewWrap.hidden = true;
+    if (els.pinTtlSection) els.pinTtlSection.hidden = true;
+  }
+
+  function resetComposerForm() {
+    clearAttachedPhoto();
     if (els.pinCaptionInput) els.pinCaptionInput.value = "";
   }
 
@@ -1049,8 +1108,28 @@ window.TopoPins = (function () {
 
     if (els.pinModalBackdrop) els.pinModalBackdrop.addEventListener("click", closePinModal);
     if (els.pinModalClose) els.pinModalClose.addEventListener("click", closePinModal);
+    if (els.pinAuthClose) els.pinAuthClose.addEventListener("click", closePinModal);
+    if (els.openAuthFromComposerBtn) {
+      els.openAuthFromComposerBtn.addEventListener("click", function () {
+        state.pendingAttachAfterAuth = false;
+        showAuthView("login");
+      });
+    }
+    if (els.backToTextComposerBtn) {
+      els.backToTextComposerBtn.addEventListener("click", function () {
+        state.pendingAttachAfterAuth = false;
+        showComposerView();
+      });
+    }
     if (els.authTabLogin) els.authTabLogin.addEventListener("click", function () { showAuthView("login"); });
     if (els.authTabRegister) els.authTabRegister.addEventListener("click", function () { showAuthView("register"); });
+
+    if (els.authTogglePwd && els.authPassword) {
+      els.authTogglePwd.addEventListener("click", function () {
+        var nextType = els.authPassword.type === "password" ? "text" : "password";
+        els.authPassword.type = nextType;
+      });
+    }
 
     if (els.pinAuthForm) {
       els.pinAuthForm.addEventListener("submit", function (e) {
@@ -1075,8 +1154,13 @@ window.TopoPins = (function () {
           state.user = res.data.user;
           if (res.data.ipDisplay) state.ipDisplay = res.data.ipDisplay;
           els.authPassword.value = "";
-          toast(mode === "register" ? ("欢迎加入，@" + state.user.username) : ("已登录 @" + state.user.username), 2200);
+          var openPicker = state.pendingAttachAfterAuth;
+          state.pendingAttachAfterAuth = false;
+          toast(mode === "register" ? ("欢迎 @" + state.user.username) : ("已登录 @" + state.user.username), 2200);
           showComposerView();
+          if (openPicker && els.pinFileInput) {
+            setTimeout(function () { els.pinFileInput.click(); }, 120);
+          }
         }).catch(function () {
           els.authSubmitBtn.disabled = false;
           els.authError.textContent = "网络连接异常，请稍后再试";
@@ -1089,35 +1173,51 @@ window.TopoPins = (function () {
       els.composerLogoutBtn.addEventListener("click", function () {
         apiFetch("/api/auth/logout", { method: "POST" }).then(function () {
           state.user = null;
+          clearAttachedPhoto();
+          syncComposerIdentity();
           toast("已退出当前账号", 1800);
-          showAuthView("login");
         });
       });
     }
 
-    if (els.pinDropZone && els.pinFileInput) {
-      els.pinDropZone.addEventListener("click", function () { els.pinFileInput.click(); });
+    if (els.pinAttachBtn && els.pinFileInput) {
+      els.pinAttachBtn.addEventListener("click", function () {
+        if (!state.user) {
+          state.pendingAttachAfterAuth = true;
+          showAuthView("login", "附加照片需先登录账号（纯文字标记无需登录）");
+          return;
+        }
+        els.pinFileInput.click();
+      });
+
       els.pinFileInput.addEventListener("change", function () {
         var f = els.pinFileInput.files && els.pinFileInput.files[0];
         if (!f) return;
         state.selectedFile = f;
-        els.pinCompressInfo.textContent = "正在浏览器端自动压缩优化...";
         els.composerError.hidden = true;
+        if (els.pinPhotoPreviewWrap) els.pinPhotoPreviewWrap.hidden = false;
+        if (els.pinTtlSection) els.pinTtlSection.hidden = false;
+        if (els.pinCompressInfo) els.pinCompressInfo.textContent = "优化中...";
 
         compressImageDual(f).then(function (res) {
           state.compressedMain = res.main;
           state.compressedThumb = res.thumb;
           var previewUrl = URL.createObjectURL(res.thumb || res.main);
-          els.pinPreviewImg.src = previewUrl;
-          els.pinPreviewImg.hidden = false;
-          els.pinDropPlaceholder.hidden = true;
-          els.pinCompressInfo.textContent =
-            res.width + "×" + res.height + "  已优化至 " + (res.main.size / 1024).toFixed(0) + " KB";
+          if (els.pinPreviewImg) els.pinPreviewImg.src = previewUrl;
+          if (els.pinCompressInfo) {
+            els.pinCompressInfo.textContent =
+              (res.main.size / 1024).toFixed(0) + " KB WebP";
+          }
         }).catch(function (err) {
+          clearAttachedPhoto();
           els.composerError.textContent = err.message || "图片处理失败";
           els.composerError.hidden = false;
         });
       });
+    }
+
+    if (els.pinRemovePhotoBtn) {
+      els.pinRemovePhotoBtn.addEventListener("click", clearAttachedPhoto);
     }
 
     document.querySelectorAll(".ttl-pill[data-ttl]").forEach(function (btn) {
@@ -1128,8 +1228,8 @@ window.TopoPins = (function () {
         });
         if (els.ttlExplain) {
           els.ttlExplain.textContent = state.retentionMode === "infinite"
-            ? "12h 无人点赞自动隐去画面，之后由赞踩比例共决留存（评论永久保留）"
-            : "到期后自动清除照片文件，坐标下的评论仍永久保留";
+            ? "12h 零赞隐去 / 赞踩共决"
+            : "到期清图留评";
         }
       });
     });
@@ -1137,31 +1237,56 @@ window.TopoPins = (function () {
     if (els.pinComposerForm) {
       els.pinComposerForm.addEventListener("submit", function (e) {
         e.preventDefault();
-        if (!state.compressedMain) {
-          els.composerError.textContent = "请先选择一张照片";
+        var caption = (els.pinCaptionInput.value || "").trim();
+        var hasPhoto = Boolean(state.compressedMain);
+
+        if (!hasPhoto && !caption) {
+          els.composerError.textContent = "写点什么，或附上一张照片";
           els.composerError.hidden = false;
           return;
         }
+        if (hasPhoto && !state.user) {
+          state.pendingAttachAfterAuth = false;
+          showAuthView("login", "附加照片需先登录账号");
+          return;
+        }
+
         var c = ctx.getCenter ? ctx.getCenter() : { lng: 113.7211, lat: 34.7719 };
         var placeLabel = ctx.getPlaceName ? ctx.getPlaceName() : "";
-        var fd = new FormData();
-        fd.append("photo", state.compressedMain, "photo.webp");
-        if (state.compressedThumb) fd.append("thumb", state.compressedThumb, "thumb.webp");
-        fd.append("lng", String(c.lng));
-        fd.append("lat", String(c.lat));
-        fd.append("placeLabel", placeLabel);
-        fd.append("caption", (els.pinCaptionInput.value || "").trim());
-        fd.append("retentionMode", state.retentionMode);
 
         els.pinPublishBtn.disabled = true;
-        els.pinPublishBtn.textContent = "上传中...";
+        els.pinPublishBtn.textContent = "发布中...";
         els.composerError.hidden = true;
 
-        apiFetch("/api/pins", { method: "POST", body: fd }).then(function (res) {
+        var reqPromise;
+        if (hasPhoto) {
+          var fd = new FormData();
+          fd.append("photo", state.compressedMain, "photo.webp");
+          if (state.compressedThumb) fd.append("thumb", state.compressedThumb, "thumb.webp");
+          fd.append("lng", String(c.lng));
+          fd.append("lat", String(c.lat));
+          fd.append("placeLabel", placeLabel);
+          fd.append("caption", caption);
+          fd.append("retentionMode", state.retentionMode);
+          reqPromise = apiFetch("/api/pins", { method: "POST", body: fd });
+        } else {
+          reqPromise = apiFetch("/api/pins", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              lng: c.lng,
+              lat: c.lat,
+              placeLabel: placeLabel,
+              caption: caption
+            })
+          });
+        }
+
+        reqPromise.then(function (res) {
           els.pinPublishBtn.disabled = false;
-          els.pinPublishBtn.textContent = "插在当前坐标并生成链接";
+          els.pinPublishBtn.textContent = "发布 ↵";
           if (!res.ok || !res.data.pin) {
-            els.composerError.textContent = (res.data && res.data.error) || "上传失败";
+            els.composerError.textContent = (res.data && res.data.error) || "发布失败";
             els.composerError.hidden = false;
             return;
           }
@@ -1173,12 +1298,12 @@ window.TopoPins = (function () {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(shareUrl).catch(function () {});
           }
-          toast("坐标照片已发布，分享链接已复制", 3000);
+          toast("已发布至当前坐标，分享链接已复制", 2800);
           openLightbox({ kind: "pin", pin: createdPin, comments: [] }, null);
         }).catch(function () {
           els.pinPublishBtn.disabled = false;
-          els.pinPublishBtn.textContent = "插在当前坐标并生成链接";
-          els.composerError.textContent = "网络错误，上传未完成";
+          els.pinPublishBtn.textContent = "发布 ↵";
+          els.composerError.textContent = "网络异常，发布未完成";
           els.composerError.hidden = false;
         });
       });
@@ -1206,25 +1331,35 @@ window.TopoPins = (function () {
       pinModal: $("pinModal"),
       pinModalBackdrop: $("pinModalBackdrop"),
       pinModalClose: $("pinModalClose"),
+      pinAuthClose: $("pinAuthClose"),
       pinAuthView: $("pinAuthView"),
       pinComposerView: $("pinComposerView"),
+      openAuthFromComposerBtn: $("openAuthFromComposerBtn"),
+      backToTextComposerBtn: $("backToTextComposerBtn"),
       authTabLogin: $("authTabLogin"),
       authTabRegister: $("authTabRegister"),
+      authLimitTag: $("authLimitTag"),
       pinAuthForm: $("pinAuthForm"),
       authUsername: $("authUsername"),
       authPassword: $("authPassword"),
+      authTogglePwd: $("authTogglePwd"),
       authHintLine: $("authHintLine"),
       authError: $("authError"),
       authSubmitBtn: $("authSubmitBtn"),
-      composerUserTag: $("composerUserTag"),
+      composerPlaceTag: $("composerPlaceTag"),
       composerCoordTag: $("composerCoordTag"),
+      composerUserBox: $("composerUserBox"),
+      composerUserTag: $("composerUserTag"),
       composerLogoutBtn: $("composerLogoutBtn"),
+      composerIdentityNote: $("composerIdentityNote"),
       pinComposerForm: $("pinComposerForm"),
-      pinDropZone: $("pinDropZone"),
+      pinAttachBtn: $("pinAttachBtn"),
       pinFileInput: $("pinFileInput"),
+      pinPhotoPreviewWrap: $("pinPhotoPreviewWrap"),
       pinPreviewImg: $("pinPreviewImg"),
-      pinDropPlaceholder: $("pinDropPlaceholder"),
+      pinRemovePhotoBtn: $("pinRemovePhotoBtn"),
       pinCompressInfo: $("pinCompressInfo"),
+      pinTtlSection: $("pinTtlSection"),
       pinCaptionInput: $("pinCaptionInput"),
       ttlExplain: $("ttlExplain"),
       composerError: $("composerError"),

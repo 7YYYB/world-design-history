@@ -51,9 +51,12 @@ export async function onRequestGet(context) {
 
   await evaluatePinList(env, context, rows);
 
-  // Return active photos OR expired pins that still have comments (keep memories visible!)
+  // Keep active photo pins, text-only coordinate notes, and expired pins that have comments
   const visible = rows.filter(
-    (p) => p.photo_status === "active" || Number(p.comments_count || 0) > 0
+    (p) =>
+      p.photo_status === "active" ||
+      p.photo_status === "text_only" ||
+      Number(p.comments_count || 0) > 0
   );
 
   return json({
@@ -64,73 +67,114 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
   const { request, env } = context;
   const user = await getSessionUser(request, env);
-  if (!user) {
-    return json({ error: "请先登录账号后再上传坐标照片" }, 401);
-  }
-
   const geo = getClientGeo(request);
   const ipHash = await getIpHash(geo.ipRaw, env);
-  const rl = await checkRateLimit(env.DB, `pin:${user.id}`, 8, 10 * 60 * 1000);
+
+  const rlKey = user ? `pin:u:${user.id}` : `pin:ip:${ipHash}`;
+  const rl = await checkRateLimit(env.DB, rlKey, 10, 10 * 60 * 1000);
   if (!rl.ok) {
-    return json({ error: "上传过于频繁，请稍后再试" }, 429);
+    return json({ error: "发布过于频繁，请稍后再试" }, 429);
   }
 
-  let form;
-  try {
-    form = await request.formData();
-  } catch {
-    return json({ error: "请使用表单上传照片" }, 400);
-  }
+  const ct = String(request.headers.get("Content-Type") || "").toLowerCase();
+  let photoFile = null;
+  let thumbFile = null;
+  let lng = NaN;
+  let lat = NaN;
+  let placeLabel = "";
+  let caption = "";
+  let retentionRaw = "24h";
 
-  const photoFile = form.get("photo");
-  const thumbFile = form.get("thumb");
-  const lng = Number(form.get("lng"));
-  const lat = Number(form.get("lat"));
-  const placeLabel = String(form.get("placeLabel") || "").trim().slice(0, 64);
-  const caption = String(form.get("caption") || "").trim().slice(0, 140);
-  const retentionRaw = String(form.get("retentionMode") || "24h").trim();
-  const retentionMode =
-    retentionRaw === "infinite" || RETENTION_MS[retentionRaw] ? retentionRaw : "24h";
+  if (ct.includes("application/json")) {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "请求格式错误" }, 400);
+    }
+    lng = Number(body.lng);
+    lat = Number(body.lat);
+    placeLabel = String(body.placeLabel || "").trim().slice(0, 64);
+    caption = String(body.caption || "").trim().slice(0, 260);
+    retentionRaw = String(body.retentionMode || "24h").trim();
+  } else {
+    let form;
+    try {
+      form = await request.formData();
+    } catch {
+      return json({ error: "请求格式错误" }, 400);
+    }
+    const maybePhoto = form.get("photo");
+    if (maybePhoto && typeof maybePhoto.arrayBuffer === "function" && maybePhoto.size > 0) {
+      photoFile = maybePhoto;
+    }
+    const maybeThumb = form.get("thumb");
+    if (maybeThumb && typeof maybeThumb.arrayBuffer === "function" && maybeThumb.size > 0) {
+      thumbFile = maybeThumb;
+    }
+    lng = Number(form.get("lng"));
+    lat = Number(form.get("lat"));
+    placeLabel = String(form.get("placeLabel") || "").trim().slice(0, 64);
+    caption = String(form.get("caption") || "").trim().slice(0, 260);
+    retentionRaw = String(form.get("retentionMode") || "24h").trim();
+  }
 
   if (!Number.isFinite(lng) || !Number.isFinite(lat) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
     return json({ error: "无效的地理坐标" }, 400);
   }
-  if (!photoFile || typeof photoFile.arrayBuffer !== "function") {
-    return json({ error: "请选择一张照片" }, 400);
+
+  const hasPhoto = Boolean(photoFile);
+  if (!hasPhoto && !caption) {
+    return json({ error: "请输入留言内容，或添加一张照片" }, 400);
   }
 
-  const mime = String(photoFile.type || "image/webp").toLowerCase();
-  if (!ALLOWED_MIME.has(mime)) {
-    return json({ error: "仅支持 WebP / JPEG / PNG 图片格式" }, 400);
-  }
-
-  const photoBuf = await photoFile.arrayBuffer();
-  if (!photoBuf.byteLength || photoBuf.byteLength > MAX_PHOTO_BYTES) {
-    return json({ error: "图片大小不可超过 1 MB" }, 413);
+  // Rule: attaching a photo requires login; text-only coordinate notes work both logged-in & guest (IP-only)!
+  if (hasPhoto && !user) {
+    return json({ error: "上传照片需要先登录账号" }, 401);
   }
 
   const id = randomId(8);
-  const ext = mime === "image/png" ? "png" : mime === "image/jpeg" ? "jpg" : "webp";
-  const photoKey = `p_${id}.${ext}`;
+  let photoKey = "";
   let thumbKey = "";
-
-  await env.PHOTOS.put(photoKey, photoBuf, {
-    httpMetadata: { contentType: mime }
-  });
-
-  if (thumbFile && typeof thumbFile.arrayBuffer === "function") {
-    const thumbMime = String(thumbFile.type || "image/webp").toLowerCase();
-    const thumbBuf = await thumbFile.arrayBuffer();
-    if (ALLOWED_MIME.has(thumbMime) && thumbBuf.byteLength > 0 && thumbBuf.byteLength <= MAX_THUMB_BYTES) {
-      thumbKey = `t_${id}.webp`;
-      await env.PHOTOS.put(thumbKey, thumbBuf, {
-        httpMetadata: { contentType: thumbMime }
-      });
-    }
-  }
-
+  let photoSize = 0;
+  let photoStatus = "text_only";
+  let retentionMode = "permanent";
+  let expiresAt = null;
   const now = Date.now();
-  const expiresAt = retentionMode === "infinite" ? null : now + RETENTION_MS[retentionMode];
+
+  if (hasPhoto) {
+    const mime = String(photoFile.type || "image/webp").toLowerCase();
+    if (!ALLOWED_MIME.has(mime)) {
+      return json({ error: "仅支持 WebP / JPEG / PNG 图片格式" }, 400);
+    }
+    const photoBuf = await photoFile.arrayBuffer();
+    if (!photoBuf.byteLength || photoBuf.byteLength > MAX_PHOTO_BYTES) {
+      return json({ error: "图片大小不可超过 1 MB" }, 413);
+    }
+
+    const ext = mime === "image/png" ? "png" : mime === "image/jpeg" ? "jpg" : "webp";
+    photoKey = `p_${id}.${ext}`;
+    photoSize = photoBuf.byteLength;
+    await env.PHOTOS.put(photoKey, photoBuf, {
+      httpMetadata: { contentType: mime }
+    });
+
+    if (thumbFile) {
+      const thumbMime = String(thumbFile.type || "image/webp").toLowerCase();
+      const thumbBuf = await thumbFile.arrayBuffer();
+      if (ALLOWED_MIME.has(thumbMime) && thumbBuf.byteLength > 0 && thumbBuf.byteLength <= MAX_THUMB_BYTES) {
+        thumbKey = `t_${id}.webp`;
+        await env.PHOTOS.put(thumbKey, thumbBuf, {
+          httpMetadata: { contentType: thumbMime }
+        });
+      }
+    }
+
+    photoStatus = "active";
+    retentionMode =
+      retentionRaw === "infinite" || RETENTION_MS[retentionRaw] ? retentionRaw : "24h";
+    expiresAt = retentionMode === "infinite" ? null : now + RETENTION_MS[retentionMode];
+  }
 
   await env.DB.prepare(
     `INSERT INTO pins (
@@ -138,12 +182,12 @@ export async function onRequestPost(context) {
       lng, lat, place_label, caption, photo_key, thumb_key, photo_size,
       photo_status, retention_mode, expires_at,
       likes_count, dislikes_count, bookmarks_count, comments_count, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, 0, 0, 0, 0, ?)`
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, ?)`
   )
     .bind(
       id,
-      user.id,
-      user.username,
+      user ? user.id : "",
+      user ? user.username : "",
       geo.ipRaw,
       geo.ipDisplay,
       lng,
@@ -152,7 +196,8 @@ export async function onRequestPost(context) {
       caption,
       photoKey,
       thumbKey,
-      photoBuf.byteLength,
+      photoSize,
+      photoStatus,
       retentionMode,
       expiresAt,
       now

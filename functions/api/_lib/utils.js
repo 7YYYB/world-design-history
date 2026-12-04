@@ -359,13 +359,14 @@ export function serializePublicPin(p, myVote = 0, myBookmarked = false) {
   const total = likes + dislikes;
   return {
     id: p.id,
-    authorName: p.author_name,
+    authorName: p.author_name || null,
     authorIpDisplay: p.author_ip_display,
     lng: Number(p.lng),
     lat: Number(p.lat),
     placeLabel: p.place_label || "",
     caption: p.caption || "",
     photoStatus: p.photo_status,
+    isTextOnly: p.photo_status === "text_only",
     photoUrl: active ? `/api/media/${encodeURIComponent(p.photo_key)}` : null,
     thumbUrl: active
       ? `/api/media/${encodeURIComponent(p.thumb_key || p.photo_key)}`

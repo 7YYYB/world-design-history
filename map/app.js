@@ -67,38 +67,30 @@
   };
 
   /* ------------------------------------------------------------------------
-     Personal Universe Hidden Portal Beacons (Links qilulu.com 3D Works)
+     Secret Exact-Name /tp Destinations (Zero Visible Map Markers or Cards)
+     Only triggered when user enters `/tp <exact secret name>` cleanly.
      ------------------------------------------------------------------------ */
-  var UNIVERSE_PORTALS = [
+  var SECRET_DESTINATIONS = [
     {
-      id: "portal-sakura",
-      title: "桃夭 / 樱花河谷 3D",
-      sub: "京都鸭川秘境 / 水墨浮世绘泛舟与实时花吹雪",
+      title: "樱花河谷 3D",
       lng: 135.7722,
       lat: 35.0186,
       href: "../sakura-valley/",
-      color: "#f4a8be",
-      keywords: ["樱花河谷", "桃夭", "sakura", "鸭川"]
+      exactNames: ["桃夭", "樱花河谷", "樱花河谷3d", "樱花河谷 3d", "桃夭 / 樱花河谷 3d"]
     },
     {
-      id: "portal-catomino",
-      title: "Catomino 吸猫小屋",
-      sub: "郑州秘密坐标 / 3D 治愈系拼猫与自由撸猫小屋",
+      title: "吸猫小屋",
       lng: 113.6894,
       lat: 34.7706,
       href: "../catomino/",
-      color: "#f2ba72",
-      keywords: ["吸猫小屋", "catomino", "吸猫", "猫屋"]
+      exactNames: ["吸猫小屋", "catomino", "catomino 吸猫小屋"]
     },
     {
-      id: "portal-ascii",
-      title: "ASCII 阳光花丛字符场",
-      sub: "维港海滨 / WebGL2 实时生物字符粒子场",
+      title: "阳光花丛字符场",
       lng: 114.1656,
       lat: 22.2832,
       href: "../ascii/",
-      color: "#7ce8f5",
-      keywords: ["字符场", "ascii", "阳光花丛", "glyph"]
+      exactNames: ["阳光花丛字符场", "ascii glyph field", "ascii 阳光花丛字符场"]
     }
   ];
 
@@ -208,7 +200,6 @@
   var userMarker = null;
   var dotMarkers = [];
   var radioMarkers = [];
-  var portalMarkers = [];
   var issMarker = null;
   var quakeMarkers = [];
   var issTimer = null;
@@ -1771,55 +1762,6 @@
     runAutopilotStep();
   }
 
-  /* ------------------------------------------------------------------------
-     Personal Universe Hidden Portal Beacons (qilulu.com 3D Works)
-     ------------------------------------------------------------------------ */
-  function openPortalCard(portal) {
-    if (!portal || !els.portalCard) return;
-    if (els.portalCardTitle) els.portalCardTitle.textContent = portal.title;
-    if (els.portalCardSub) els.portalCardSub.textContent = portal.sub;
-    if (els.portalCardLink) els.portalCardLink.href = portal.href;
-    els.portalCard.style.setProperty("--portal-color", portal.color || "#ffd278");
-    els.portalCard.hidden = false;
-  }
-
-  function closePortalCard() {
-    if (els.portalCard) els.portalCard.hidden = true;
-  }
-
-  function mountUniversePortals() {
-    if (!map || portalMarkers.length) return;
-    UNIVERSE_PORTALS.forEach(function (portal) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "universe-portal-marker";
-      btn.style.setProperty("--portal-color", portal.color);
-      btn.title = portal.title + " / 点击探索";
-      btn.setAttribute("aria-label", portal.title);
-      btn.innerHTML =
-        '<span class="portal-prism" aria-hidden="true"></span>' +
-        '<span class="portal-label">' + escapeHtml(portal.title.split(" / ")[0]) + "</span>";
-      btn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        stopAutopilot(true);
-        openPortalCard(portal);
-      });
-      var mk = new maplibregl.Marker({ element: btn, anchor: "center" })
-        .setLngLat([portal.lng, portal.lat])
-        .addTo(map);
-      portalMarkers.push({ portal: portal, marker: mk, el: btn });
-    });
-    syncPortalMarkerVisibility();
-  }
-
-  function syncPortalMarkerVisibility() {
-    if (!map || !portalMarkers.length) return;
-    var show = map.getZoom() >= 10.5;
-    portalMarkers.forEach(function (item) {
-      item.el.classList.toggle("is-hidden-zoom", !show);
-    });
-  }
-
   function renderCmdResults(items) {
     state.cmdResults = items || [];
     state.cmdSelectedIdx = items.length ? 0 : -1;
@@ -1899,16 +1841,17 @@
       return;
     }
 
-    // Match Hidden Personal Universe Portals (/tp 樱花河谷, /tp 吸猫小屋, /tp 字符场)
-    var qPortalLow = query.toLowerCase();
-    for (var pi = 0; pi < UNIVERSE_PORTALS.length; pi++) {
-      var pt = UNIVERSE_PORTALS[pi];
-      if (pt.keywords.some(function (kw) { return qPortalLow.indexOf(kw.toLowerCase()) !== -1 || kw.toLowerCase().indexOf(qPortalLow) !== -1; })) {
+    // Exact full-name secret /tp teleport -> fly silently and enter directly with zero popup card
+    var qSecret = query.toLowerCase().replace(/\s+/g, " ").trim();
+    for (var pi = 0; pi < SECRET_DESTINATIONS.length; pi++) {
+      var sd = SECRET_DESTINATIONS[pi];
+      if (sd.exactNames.indexOf(qSecret) !== -1) {
         stopAutopilot(true);
-        teleportTo(pt.lng, pt.lat, pt.title, 15.6, null, {
-          onArrive: function () { openPortalCard(pt); }
+        teleportTo(sd.lng, sd.lat, sd.title, 15.6, null, {
+          onArrive: function () {
+            window.location.href = sd.href;
+          }
         });
-        showToast("/tp " + pt.title, 2400);
         return;
       }
     }
@@ -2361,11 +2304,6 @@
       cmdAutoBtn: $("cmdAutoBtn"),
       autopilotPill: $("autopilotPill"),
       autopilotLabel: $("autopilotLabel"),
-      portalCard: $("portalCard"),
-      portalCardTitle: $("portalCardTitle"),
-      portalCardSub: $("portalCardSub"),
-      portalCardLink: $("portalCardLink"),
-      portalCardClose: $("portalCardClose"),
       compassBtn: $("compassBtn"),
       compassNeedle: $("compassNeedle"),
       zoomInBtn: $("zoomInBtn"),
@@ -2472,16 +2410,12 @@
     if (els.autopilotPill) {
       els.autopilotPill.addEventListener("click", function () { stopAutopilot(false); });
     }
-    if (els.portalCardClose) {
-      els.portalCardClose.addEventListener("click", closePortalCard);
-    }
     updateThemeButtonUI();
 
     // Global "/" or Cmd/Ctrl+K opens the Minecraft /tp command bar cleanly
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
         if (autopilot.active) { stopAutopilot(false); return; }
-        if (els.portalCard && !els.portalCard.hidden) { closePortalCard(); return; }
         var pinModalEl = $("pinModal");
         if (pinModalEl && !pinModalEl.hidden) { pinModalEl.hidden = true; return; }
         if (window.TopoPins && window.TopoPins.isLightboxOpen()) { closePhotoLightbox(); return; }
@@ -3063,7 +2997,6 @@
           });
         }
 
-        mountUniversePortals();
         startNocturnalTrafficPulse();
 
         // Smooth cinematic cloud descent on normal entry (skipped for ?pin= shared arrival flight)
@@ -3073,7 +3006,6 @@
 
         map.on("dragstart", function () {
           if (autopilot.active) stopAutopilot(false);
-          closePortalCard();
         });
 
         updateTelemetry();
@@ -3092,10 +3024,7 @@
         }, 420);
       });
 
-      map.on("zoomend", function () {
-        syncScaleDrivenLayers();
-        syncPortalMarkerVisibility();
-      });
+      map.on("zoomend", syncScaleDrivenLayers);
 
       map.on("move", function () {
         updateTelemetry();

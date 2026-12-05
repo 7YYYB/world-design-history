@@ -15,9 +15,19 @@ window.TopoFlight = (function () {
       upright: false,
       weight: 28,
       svg:
-        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-          '<path d="M24 5C25.2 5 26 7.4 26 11.2V19.2L41.5 28.4V31.4L26 26.8V35.8L31.4 39.6V42L24 39.9L16.6 42V39.6L22 35.8V26.8L6.5 31.4V28.4L22 19.2V11.2C22 7.4 22.8 5 24 5Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>' +
-          '<path d="M24 8.5V37.5" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.6" stroke-linecap="round"/>' +
+        '<svg viewBox="0 0 56 56" overflow="visible" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<filter id="fl-mb-jet" x="-60%" y="-40%" width="220%" height="220%"><feGaussianBlur stdDeviation="0.7 3.2"/></filter>' +
+            '<linearGradient id="fl-wake-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity="0.52"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient>' +
+          "</defs>" +
+          '<g class="flight-motion-trail" filter="url(#fl-mb-jet)">' +
+            '<rect x="19.2" y="31" width="2.4" height="22" rx="1.2" fill="url(#fl-wake-g)"/>' +
+            '<rect x="34.4" y="31" width="2.4" height="22" rx="1.2" fill="url(#fl-wake-g)"/>' +
+          "</g>" +
+          '<path d="M28 5C29.7 5 30.8 7.6 30.8 12.2V21.5L47.8 31.6V35.2L30.8 30.2V40.6L37.4 45.2V48.1L28 45.6L18.6 48.1V45.2L25.2 40.6V30.2L8.2 35.2V31.6L25.2 21.5V12.2C25.2 7.6 26.3 5 28 5Z" fill="currentColor"/>' +
+          '<path d="M28 5C29.7 5 30.8 7.6 30.8 12.2V21.5L47.8 31.6V35.2L30.8 30.2V40.6L37.4 45.2V48.1L28 45.6V5Z" fill="#000" fill-opacity="0.14"/>' +
+          '<rect x="19" y="24.2" width="2.8" height="6.2" rx="1.4" fill="currentColor"/>' +
+          '<rect x="34.2" y="24.2" width="2.8" height="6.2" rx="1.4" fill="currentColor"/>' +
         "</svg>"
     },
     {
@@ -26,10 +36,17 @@ window.TopoFlight = (function () {
       upright: false,
       weight: 24,
       svg:
-        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-          '<path d="M24 6L39.5 38.5L24 31.2L8.5 38.5L24 6Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>' +
-          '<path d="M24 6V31.2M24 31.2L27.5 37.5L24 31.2Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>' +
-          '<path d="M24 6L28.5 33.4" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.45"/>' +
+        '<svg viewBox="0 0 56 56" overflow="visible" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<filter id="fl-mb-paper" x="-60%" y="-40%" width="220%" height="220%"><feGaussianBlur stdDeviation="0.6 2.8"/></filter>' +
+            '<linearGradient id="fl-paper-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity="0.44"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient>' +
+          "</defs>" +
+          '<g class="flight-motion-trail" filter="url(#fl-mb-paper)">' +
+            '<rect x="26.8" y="38" width="2.4" height="19" rx="1.2" fill="url(#fl-paper-w)"/>' +
+          "</g>" +
+          '<path d="M28 6.5L10 44.5L25.2 37.6L28 6.5Z" fill="currentColor"/>' +
+          '<path d="M28 6.5L46 44.5L30.8 37.6L28 6.5Z" fill="currentColor" fill-opacity="0.82"/>' +
+          '<path d="M28 6.5L25.2 37.6L28 45.5L30.8 37.6L28 6.5Z" fill="currentColor" fill-opacity="0.54"/>' +
         "</svg>"
     },
     {
@@ -38,11 +55,16 @@ window.TopoFlight = (function () {
       upright: true,
       weight: 16,
       svg:
-        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-          '<path d="M24 6C16.2 6 11.2 11.8 11.2 19C11.2 25.5 16.6 30.2 19.8 34H28.2C31.4 30.2 36.8 25.5 36.8 19C36.8 11.8 31.8 6 24 6Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.35"/>' +
-          '<path d="M24 6C19.5 10.5 18.5 23.5 21.2 34M24 6C28.5 10.5 29.5 23.5 26.8 34M12.2 19H35.8" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.5"/>' +
-          '<path d="M20.5 34L21.2 38M27.5 34L26.8 38" stroke="currentColor" stroke-width="1"/>' +
-          '<rect x="20.4" y="38" width="7.2" height="4.5" rx="1.2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.2"/>' +
+        '<svg viewBox="0 0 56 56" overflow="visible" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<filter id="fl-mb-burner" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.1"/></filter>' +
+          "</defs>" +
+          '<circle class="flight-glow-pulse" cx="28" cy="39.5" r="4.2" fill="#ffc970" opacity="0.68" filter="url(#fl-mb-burner)"/>' +
+          '<path d="M28 6.5C18.5 6.5 12.6 13.1 12.6 21.6C12.6 29.2 18.8 34.4 23 39.2H33C37.2 34.4 43.4 29.2 43.4 21.6C43.4 13.1 37.5 6.5 28 6.5Z" fill="currentColor"/>' +
+          '<path d="M28 6.5C22.4 11.4 21.6 26.8 24.4 39.2H31.6C34.4 26.8 33.6 11.4 28 6.5Z" fill="#000" fill-opacity="0.16"/>' +
+          '<path d="M28 6.5C37.5 6.5 43.4 13.1 43.4 21.6C43.4 29.2 37.2 34.4 33 39.2H28V6.5Z" fill="#000" fill-opacity="0.09"/>' +
+          '<rect x="23.4" y="42.4" width="9.2" height="5.8" rx="1.6" fill="currentColor" fill-opacity="0.9"/>' +
+          '<path d="M24.6 39.2L25.2 42.4M31.4 39.2L30.8 42.4" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.72"/>' +
         "</svg>"
     },
     {
@@ -51,26 +73,52 @@ window.TopoFlight = (function () {
       upright: false,
       weight: 14,
       svg:
-        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-          '<ellipse cx="24" cy="22" rx="8.6" ry="15.5" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.35"/>' +
-          '<path d="M24 6.5V37.5M18.6 10.5C21.5 16.5 21.5 27.5 18.6 33.5M29.4 10.5C26.5 16.5 26.5 27.5 29.4 33.5" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.48"/>' +
-          '<path d="M18.2 32.5L13.5 38.5H19.5M29.8 32.5L34.5 38.5H28.5" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>' +
-          '<path d="M24 37.5V41.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>' +
+        '<svg viewBox="0 0 56 56" overflow="visible" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<filter id="fl-mb-blimp" x="-60%" y="-40%" width="220%" height="220%"><feGaussianBlur stdDeviation="0.9 2.6"/></filter>' +
+            '<linearGradient id="fl-blimp-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity="0.46"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient>' +
+          "</defs>" +
+          '<g class="flight-motion-trail" filter="url(#fl-mb-blimp)">' +
+            '<rect x="25.8" y="44" width="4.4" height="14" rx="2.2" fill="url(#fl-blimp-w)"/>' +
+          "</g>" +
+          '<path d="M21 37.5L14.5 44.5H23.2L24.5 39.5Z" fill="currentColor" fill-opacity="0.76"/>' +
+          '<path d="M35 37.5L41.5 44.5H32.8L31.5 39.5Z" fill="currentColor" fill-opacity="0.62"/>' +
+          '<ellipse cx="28" cy="24.5" rx="10.4" ry="18.2" fill="currentColor"/>' +
+          '<path d="M28 6.3A10.4 18.2 0 0 1 28 42.7V6.3Z" fill="#000" fill-opacity="0.16"/>' +
+          '<rect x="26.8" y="38.5" width="2.4" height="9.2" rx="1.2" fill="currentColor" fill-opacity="0.88"/>' +
         "</svg>"
     },
     {
       id: "helicopter",
       label: "直升机",
       upright: false,
-      weight: 12,
+      weight: 16,
       svg:
-        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-          '<ellipse cx="24" cy="19.5" rx="5.6" ry="9.2" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.3"/>' +
-          '<path d="M24 28.7V40.5M20.2 39.2H27.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>' +
-          '<g class="flight-rotor">' +
-            '<path d="M9.5 19.5H38.5M24 5V34" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.82"/>' +
-            '<circle cx="24" cy="19.5" r="2.1" fill="currentColor"/>' +
+        '<svg viewBox="0 0 56 56" overflow="visible" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<filter id="fl-mb-rotor" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.45"/></filter>' +
+            '<filter id="fl-mb-tail" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="1.1"/></filter>' +
+          "</defs>" +
+          '<!-- Solid sculpted skids & fuselage & tail boom -->' +
+          '<rect x="18.4" y="14.5" width="1.9" height="17.5" rx="0.95" fill="currentColor" fill-opacity="0.68"/>' +
+          '<rect x="35.7" y="14.5" width="1.9" height="17.5" rx="0.95" fill="currentColor" fill-opacity="0.68"/>' +
+          '<rect x="19.5" y="18.5" width="17" height="1.5" rx="0.75" fill="currentColor" fill-opacity="0.56"/>' +
+          '<rect x="19.5" y="26.5" width="17" height="1.5" rx="0.75" fill="currentColor" fill-opacity="0.56"/>' +
+          '<path d="M28 11C32.4 11 35 15.6 35 21.8C35 26.8 32.8 30.8 30.1 32.6L29.6 46.8C29.6 47.7 28.9 48.4 28 48.4C27.1 48.4 26.4 47.7 26.4 46.8L25.9 32.6C23.2 30.8 21 26.8 21 21.8C21 15.6 23.6 11 28 11Z" fill="currentColor"/>' +
+          '<path d="M28 11C32.4 11 35 15.6 35 21.8C35 26.8 32.8 30.8 30.1 32.6L29.6 46.8C29.6 47.7 28.9 48.4 28 48.4V11Z" fill="#000" fill-opacity="0.14"/>' +
+          '<path d="M23.5 16.4C24.5 13.7 26.2 12.6 28 12.6C29.8 12.6 31.5 13.7 32.5 16.4C31.1 17.3 29.6 17.7 28 17.7C26.4 17.7 24.9 17.3 23.5 16.4Z" fill="#000" fill-opacity="0.28"/>' +
+          '<rect x="21.5" y="42.4" width="13" height="2.6" rx="1.3" fill="currentColor" fill-opacity="0.88"/>' +
+          '<ellipse cx="31.8" cy="46.2" rx="1.6" ry="3.8" fill="currentColor" opacity="0.42" filter="url(#fl-mb-tail)"/>' +
+          '<!-- High-speed motion-blurred spinning main rotor disc -->' +
+          '<circle class="flight-rotor-disc" cx="28" cy="22.5" r="20.5" fill="currentColor" fill-opacity="0.11" filter="url(#fl-mb-rotor)"/>' +
+          '<g class="flight-rotor" filter="url(#fl-mb-rotor)">' +
+            '<path d="M28 22.5 L21.5 3.6 A20.5 20.5 0 0 1 31.5 2.3 Z" fill="currentColor" fill-opacity="0.62"/>' +
+            '<path d="M28 22.5 L34.5 41.4 A20.5 20.5 0 0 1 24.5 42.7 Z" fill="currentColor" fill-opacity="0.62"/>' +
+            '<path d="M28 22.5 L46.9 16.0 A20.5 20.5 0 0 1 48.2 26.0 Z" fill="currentColor" fill-opacity="0.46"/>' +
+            '<path d="M28 22.5 L9.1 29.0 A20.5 20.5 0 0 1 7.8 19.0 Z" fill="currentColor" fill-opacity="0.46"/>' +
           "</g>" +
+          '<circle cx="28" cy="22.5" r="2.7" fill="currentColor"/>' +
+          '<circle cx="28" cy="22.5" r="1.2" fill="#000" fill-opacity="0.34"/>' +
         "</svg>"
     },
     {
@@ -79,9 +127,18 @@ window.TopoFlight = (function () {
       upright: false,
       weight: 12,
       svg:
-        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-          '<path d="M24 9L43 32.5L24 25.5L5 32.5L24 9Z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>' +
-          '<path d="M24 9V34.5M14.5 24.5H33.5" stroke="currentColor" stroke-width="1" stroke-opacity="0.6" stroke-linecap="round"/>' +
+        '<svg viewBox="0 0 56 56" overflow="visible" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<filter id="fl-mb-glide" x="-60%" y="-40%" width="220%" height="220%"><feGaussianBlur stdDeviation="0.55 3.0"/></filter>' +
+            '<linearGradient id="fl-glide-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity="0.42"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient>' +
+          "</defs>" +
+          '<g class="flight-motion-trail" filter="url(#fl-mb-glide)">' +
+            '<rect x="7.4" y="34" width="1.8" height="19" rx="0.9" fill="url(#fl-glide-w)"/>' +
+            '<rect x="46.8" y="34" width="1.8" height="19" rx="0.9" fill="url(#fl-glide-w)"/>' +
+          "</g>" +
+          '<path d="M28 11.5L6.5 36.2L28 28.4V11.5Z" fill="currentColor"/>' +
+          '<path d="M28 11.5L49.5 36.2L28 28.4V11.5Z" fill="currentColor" fill-opacity="0.80"/>' +
+          '<rect x="26.5" y="17.5" width="3" height="23.5" rx="1.5" fill="currentColor" fill-opacity="0.92"/>' +
         "</svg>"
     },
     {
@@ -91,24 +148,36 @@ window.TopoFlight = (function () {
       weight: 10,
       longHaulBoost: 36,
       svg:
-        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-          '<path d="M24 5.5C28.4 11.2 29.8 18.6 29.2 31H18.8C18.2 18.6 19.6 11.2 24 5.5Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>' +
-          '<path d="M18.8 25.5L13 33.5L19.5 31.2M29.2 25.5L35 33.5L28.5 31.2" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>' +
-          '<circle cx="24" cy="18.2" r="2.3" stroke="currentColor" stroke-width="1.15"/>' +
-          '<path d="M21.8 34.5L24 42.5L26.2 34.5" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<svg viewBox="0 0 56 56" overflow="visible" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<filter id="fl-mb-flame" x="-80%" y="-40%" width="260%" height="240%"><feGaussianBlur stdDeviation="1.0 3.6"/></filter>' +
+            '<linearGradient id="fl-flame-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff4c4"/><stop offset="40%" stop-color="#ffbb52" stop-opacity="0.9"/><stop offset="100%" stop-color="#ff6e3a" stop-opacity="0"/></linearGradient>' +
+          "</defs>" +
+          '<g class="flight-motion-trail flight-flame-pulse" filter="url(#fl-mb-flame)">' +
+            '<path d="M23.5 37H32.5L28 58Z" fill="url(#fl-flame-g)"/>' +
+          "</g>" +
+          '<path d="M21.8 28.5L14.2 38.2L22.5 35.6Z" fill="currentColor" fill-opacity="0.78"/>' +
+          '<path d="M34.2 28.5L41.8 38.2L33.5 35.6Z" fill="currentColor" fill-opacity="0.64"/>' +
+          '<path d="M28 5.8C33.2 12.2 34.8 21.4 34 36.8H22C21.2 21.4 22.8 12.2 28 5.8Z" fill="currentColor"/>' +
+          '<path d="M28 5.8C33.2 12.2 34.8 21.4 34 36.8H28V5.8Z" fill="#000" fill-opacity="0.15"/>' +
+          '<circle cx="28" cy="20.5" r="2.8" fill="#000" fill-opacity="0.34"/>' +
         "</svg>"
     },
     {
       id: "ufo",
       label: "未知飞行器",
       upright: true,
-      weight: 3,
+      weight: 4,
       svg:
-        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-          '<path d="M16.5 22C16.5 16.8 19.9 13.5 24 13.5C28.1 13.5 31.5 16.8 31.5 22" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.3"/>' +
-          '<ellipse cx="24" cy="23.5" rx="15.5" ry="5.2" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.35"/>' +
-          '<circle cx="16" cy="24" r="1.1" fill="currentColor"/><circle cx="24" cy="25.2" r="1.1" fill="currentColor"/><circle cx="32" cy="24" r="1.1" fill="currentColor"/>' +
-          '<path d="M19 30.5L16.5 38.5M29 30.5L31.5 38.5" stroke="currentColor" stroke-width="0.85" stroke-dasharray="2 3" stroke-opacity="0.5"/>' +
+        '<svg viewBox="0 0 56 56" overflow="visible" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<filter id="fl-mb-ufo" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.6"/></filter>' +
+          "</defs>" +
+          '<ellipse class="flight-glow-pulse" cx="28" cy="33.5" rx="13.5" ry="5.5" fill="#7be8ff" opacity="0.46" filter="url(#fl-mb-ufo)"/>' +
+          '<path d="M18.8 25.5C18.8 19.2 22.9 15.2 28 15.2C33.1 15.2 37.2 19.2 37.2 25.5H18.8Z" fill="currentColor" fill-opacity="0.72"/>' +
+          '<ellipse cx="28" cy="27.2" rx="18.2" ry="6.2" fill="currentColor"/>' +
+          '<ellipse cx="28" cy="28.6" rx="15.2" ry="3.8" fill="#000" fill-opacity="0.18"/>' +
+          '<circle cx="18.2" cy="27.2" r="1.4" fill="#7be8ff"/><circle cx="28" cy="28.6" r="1.5" fill="#7be8ff"/><circle cx="37.8" cy="27.2" r="1.4" fill="#7be8ff"/>' +
         "</svg>"
     }
   ];
@@ -473,8 +542,9 @@ window.TopoFlight = (function () {
         angleDeg = Math.sin(now * 0.004) * 5;
       }
 
-      // Gentle scale lift at mid-flight (aircraft rises visually higher off the ground)
+      // Gentle scale lift & dynamic cruise speed variable for motion-blur intensity + floating shadow
       var craftScale = 0.88 + 0.34 * arch;
+      craftEl.style.setProperty("--flight-speed", arch.toFixed(3));
       craftEl.style.transform =
         "translate3d(" + scrNow.x.toFixed(1) + "px," + scrNow.y.toFixed(1) + "px,0)";
       craftGlyphEl.style.transform =

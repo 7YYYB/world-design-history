@@ -1698,6 +1698,9 @@
     autopilot.active = false;
     clearTimeout(autopilot.timer);
     autopilot.timer = null;
+    if (!silent && window.TopoFlight && window.TopoFlight.isFlying()) {
+      window.TopoFlight.cancel();
+    }
     if (els.autopilotPill) els.autopilotPill.hidden = true;
     if (els.cmdAutoBtn) els.cmdAutoBtn.classList.remove("is-active");
     if (!silent) showToast("已退出自动巡航模式", 1800);
@@ -3074,6 +3077,7 @@
       });
 
       map.on("moveend", function () {
+        if (window.TopoFlight && window.TopoFlight.isFlying()) return;
         if (els.centerReticle) els.centerReticle.classList.remove("is-panning");
         inspectCenterCrosshair();
         syncScaleDrivenLayers();

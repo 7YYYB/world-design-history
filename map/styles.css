@@ -3083,7 +3083,7 @@ html[data-solar="dawn"][data-theme="dark"] {
   top: 22px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 26;
+  z-index: 42;
   display: inline-flex;
   align-items: center;
   gap: 8px;

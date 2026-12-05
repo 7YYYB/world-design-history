@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#141311">
+  <title>WOODCRAFT / QILULU</title>
+  <link rel="icon" href="../assets/favicon.svg?v=20261204p" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=20261204p" />
+  <link rel="stylesheet" href="./style.css?v=13">
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="3D 阳光庭院劈柴画布"></canvas>
+
+  <!-- Minimalist Loading Veil -->
+  <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
+    <div class="loading-box">
+      <div class="loading-title">WOODCRAFT</div>
+      <div class="loading-bar-track">
+        <div id="loading-bar-fill" class="loading-bar-fill"></div>
+      </div>
+      <div id="loading-detail" class="loading-detail">正在准备庭院材质与声场</div>
+    </div>
+  </div>
+
+  <!-- Frameless Top-Center Dismissible Hint -->
+  <div id="hint-overlay" class="hint-overlay" aria-live="polite">
+    <span>拖拽旋转视角</span>
+    <span class="slash">/</span>
+    <span>左键劈柴</span>
+    <span class="slash">/</span>
+    <span>右键检视武器</span>
+  </div>
+
+  <!-- Minimalist Floating Toast -->
+  <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+  <!-- Floating 3D-Projected Score & MISS Layer -->
+  <div id="float-layer" class="float-layer" aria-hidden="true"></div>
+
+  <!-- Frameless Pure-White Editorial Top HUD -->
+  <header class="hud-top">
+    <div class="hud-left">
+      <div class="score-line">
+        <span id="hud-points" class="score-value">0</span>
+        <div id="hud-combo" class="combo-inline hidden">
+          <span id="hud-combo-text">x1.00</span>
+          <div class="combo-line-track">
+            <div id="hud-combo-bar" class="combo-line-fill"></div>
+          </div>
+        </div>
+      </div>
+      <div class="score-meta">
+        <span>已劈 <strong id="hud-logs">0</strong></span>
+        <span class="meta-sep">/</span>
+        <span>柴堆 <strong id="hud-pieces">10</strong></span>
+      </div>
+    </div>
+
+    <nav class="hud-right" aria-label="庭院信息与菜单">
+      <a class="hud-text-btn hud-home-link" href="../index.html" title="返回 QILULU">← QILULU</a>
+      <span class="hud-divider" aria-hidden="true"></span>
+      <span id="hud-clock" class="hud-clock" title="庭院昼夜时间（每 10 分钟完整流转 1 天）">
+        <span id="clock-day">D1</span>
+        <span id="clock-time">13:30</span>
+      </span>
+      <span class="hud-divider" aria-hidden="true"></span>
+      <button id="btn-workshop" class="hud-text-btn" type="button" title="打开工坊 (快捷键 U)">
+        <span id="btn-axe-name">现代劈柴斧</span>
+        <span id="workshop-afford-dot" class="afford-dot hidden" aria-hidden="true"></span>
+      </button>
+      <span class="hud-divider" aria-hidden="true"></span>
+      <button id="btn-sound" class="hud-icon-btn active" type="button" title="开关声音 (快捷键 M)" aria-label="开关声音">
+        <svg id="sound-svg-on" class="sound-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="sound-svg-off" class="sound-svg hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Frameless Bottom-Left Material & Weapon Line -->
+  <div class="bottom-left-meta">
+    <span id="species-badge" class="species-name">橡木原木 1.0x</span>
+    <span class="meta-sep">/</span>
+    <span id="axe-effect-tag" class="effect-tag">经典原版劈砍</span>
+  </div>
+
+  <!-- Frameless Pure-White Close-Up Weapon Inspection Overlay -->
+  <div id="inspect-hud" class="inspect-hud hidden" aria-live="polite">
+    <div class="inspect-meta-top">
+      <span id="inspect-rarity" class="inspect-rarity">普通</span>
+      <span class="meta-sep">/</span>
+      <span id="inspect-origin" class="inspect-origin">现实 · 经典</span>
+    </div>
+    <h3 id="inspect-name" class="inspect-name">现代劈柴斧</h3>
+    <div id="inspect-stats" class="inspect-stats">倍率 1.0x / 破硬 Lv.1 / 经典原版劈砍手感</div>
+    <p id="inspect-desc" class="inspect-desc"></p>
+    <div class="inspect-foot">
+      <span class="inspect-controls">拖拽 360° 旋转 / 滚轮缩放 / 右键或 ESC 返回</span>
+      <button id="btn-exit-inspect" class="inspect-exit-link" type="button">返回劈柴</button>
+    </div>
+  </div>
+
+  <!-- Minimalist Editorial Side Panel (Single 30000 Crate / 20-Lv Talent Ladder / Encyclopedia) -->
+  <aside id="workshop-drawer" class="workshop-drawer" aria-label="庭院工坊" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-head-left">
+        <span class="drawer-kicker">WORKSHOP</span>
+        <div class="drawer-wallet-inline">
+          <strong id="drawer-points">0</strong>
+          <span>积分</span>
+        </div>
+      </div>
+      <button id="btn-close-workshop" class="drawer-close" type="button" aria-label="关闭工坊">✕</button>
+    </div>
+
+    <div class="drawer-tabs" role="tablist">
+      <button id="tab-axes" class="drawer-tab active" role="tab" aria-selected="true" type="button">命运盲盒</button>
+      <button id="tab-mastery" class="drawer-tab" role="tab" aria-selected="false" type="button">技艺修行</button>
+      <button id="tab-codex" class="drawer-tab" role="tab" aria-selected="false" type="button">劈物图鉴</button>
+    </div>
+
+    <!-- Tab 1: Single 30,000 Equal-Odds Blind Box + Reel Spinner -->
+    <div id="panel-axes" class="drawer-body" role="tabpanel">
+      <div id="equipped-weapon-card" class="equipped-strip"></div>
+
+      <section class="crate-stage">
+        <div class="crate-stage-head">
+          <div>
+            <h2 class="crate-title">命运盲盒</h2>
+            <p class="crate-sub">18 件武器全收录 · 严格 1/18 均等概率 · 只看运气</p>
+          </div>
+          <span class="crate-price">30,000</span>
+        </div>
+
+        <!-- Horizontal Reel Spinner -->
+        <div id="gacha-reel-wrap" class="reel-wrap">
+          <div class="reel-needle" aria-hidden="true"></div>
+          <div id="gacha-reel-track" class="reel-track"></div>
+        </div>
+
+        <button id="btn-roll-crate" class="primary-action-btn" type="button">开启命运盲盒 · 30,000 积分</button>
+        <div id="crate-perk-note" class="crate-perk-note"></div>
+      </section>
+
+      <div id="gacha-reveal-box" class="gacha-reveal hidden" aria-live="polite"></div>
+
+      <section class="pool-section">
+        <div class="section-label">奖池一览（全部 18 件 · 每件均等 5.56%）</div>
+        <div id="gacha-pool-list" class="pool-grid"></div>
+      </section>
+    </div>
+
+    <!-- Tab 2: 20-Level Milestone Talent Ladder -->
+    <div id="panel-mastery" class="drawer-body hidden" role="tabpanel">
+      <div id="mastery-summary" class="panel-summary"></div>
+      <div id="mastery-list" class="ladder-list"></div>
+    </div>
+
+    <!-- Tab 3: 17-Object Discovery Encyclopedia -->
+    <div id="panel-codex" class="drawer-body hidden" role="tabpanel">
+      <div id="codex-summary" class="panel-summary"></div>
+      <div id="codex-list" class="codex-grid"></div>
+    </div>
+
+    <div class="drawer-foot">
+      <span class="foot-hint">快捷键 U 开关 · F / 右键检视武器</span>
+      <div class="reset-wrap">
+        <button id="btn-reset-save" class="reset-btn" type="button">重置</button>
+        <button id="btn-reset-confirm" class="reset-confirm-btn hidden" type="button">确认清空?</button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="./vendor/three.min.js"></script>
+  <script src="./textures.js?v=12"></script>
+  <script src="./audio.js?v=12"></script>
+  <script src="./woodSlice.js?v=12"></script>
+  <script src="./axe.js?v=12"></script>
+  <script src="./scene.js?v=12"></script>
+  <script src="./game.js?v=12"></script>
+</body>
+</html>

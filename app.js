@@ -119,7 +119,7 @@
     const featured = getFeaturedProjects();
     const totalLabel = pad(featured.length);
     const firstTitle = escapeHTML((featured[0]?.title || 'Selected Works').toUpperCase());
-    const marquee = '<span>Interactive Map</span><b>/</b><span>3D Cozy Puzzle</span><b>/</b><span>WebGL2 Glyph Art</span><b>/</b><span>Sakura Valley 3D</span><b>/</b><span>Slit-Scan Films</span><b>/</b><span>Gengar Desk Lamp</span><b>/</b>';
+    const marquee = '<span>Interactive Map</span><b>/</b><span>3D Cozy Puzzle</span><b>/</b><span>WebGL2 Glyph Art</span><b>/</b><span>Sakura Valley</span><b>/</b><span>Film Time Blocks</span><b>/</b><span>Gengar Lamp</span><b>/</b><span>Woodcraft</span><b>/</b>';
     main.innerHTML = `<section class="zen-hero" id="zenHero" aria-label="QILULU">
         <canvas class="zen-glyph-canvas" id="zenGlyphCanvas"></canvas>
         <a href="#/" class="zen-code-brand" aria-label="QILULU">
@@ -130,7 +130,7 @@
           <span class="zen-scroll-line"></span>
         </button>
       </section>
-      <div class="marquee" aria-label="Interactive Map, 3D Cozy Puzzle, WebGL2 Glyph Art, Sakura Valley 3D, Slit-Scan Films, Gengar Desk Lamp"><div class="marquee-track" aria-hidden="true">${Array.from({ length: 4 }, () => `<div class="marquee-segment">${marquee}</div>`).join('')}</div></div>
+      <div class="marquee" aria-label="Interactive Map, 3D Cozy Puzzle, WebGL2 Glyph Art, Sakura Valley, Film Time Blocks, Gengar Lamp, Woodcraft"><div class="marquee-track" aria-hidden="true">${Array.from({ length: 4 }, () => `<div class="marquee-segment">${marquee}</div>`).join('')}</div></div>
       <section class="film-section" id="works" aria-label="Selected work — ${featured.length} interactive spaces" style="--film-accent:${escapeHTML(featured[0]?.color || '#38e8ff')}"><div class="film-pin"><div class="film-track">
         ${filmIntro('01', 'Selected<br>works.', 'Interactive worlds, maps, 3D puzzles, and real-time shaders crafted to explore directly in the browser.', `${totalLabel} LIVE WORKS`, '<a href="#/fun">EXPLORE ALL EXPERIMENTS →</a>')}
         ${featured.map((project, idx) => cardMarkup(project, idx + 1, true)).join('')}
@@ -139,7 +139,10 @@
   }
 
   function renderArchive() {
-    main.innerHTML = `<section class="page-heading"><p class="eyebrow">THE PLAYGROUND / AN ONGOING COLLECTION</p><h1>Experimen<em>tos.</em></h1><p>A place for the what-ifs. Little experiments in motion, interaction, and making things feel a little more alive.</p></section><div class="archive-tools"><div class="filter-tabs" role="group" aria-label="Filter experiments"><button data-filter="all">All <sup>14</sup></button><button data-filter="pro">Pro <sup>08</sup></button><button data-filter="free">Free <sup>06</sup></button></div><input class="search-field" type="search" placeholder="Search experiments..." aria-label="Search experiments"></div><p class="results-count" role="status" aria-live="polite"></p><section class="archive-grid" aria-label="Experiments"></section>${contactMarkup()}${footerMarkup()}`;
+    const nonCase = config.projects.filter(p => p.category !== 'case');
+    const proCount = nonCase.filter(p => p.category === 'pro').length;
+    const freeCount = nonCase.filter(p => p.category === 'free').length;
+    main.innerHTML = `<section class="page-heading"><p class="eyebrow">THE PLAYGROUND / AN ONGOING COLLECTION</p><h1>Experimen<em>tos.</em></h1><p>A place for the what-ifs. Little experiments in motion, interaction, and making things feel a little more alive.</p></section><div class="archive-tools"><div class="filter-tabs" role="group" aria-label="Filter experiments"><button data-filter="all">All <sup>${pad(nonCase.length)}</sup></button><button data-filter="pro">Pro <sup>${pad(proCount)}</sup></button><button data-filter="free">Free <sup>${pad(freeCount)}</sup></button></div><input class="search-field" type="search" placeholder="Search experiments..." aria-label="Search experiments"></div><p class="results-count" role="status" aria-live="polite"></p><section class="archive-grid" aria-label="Experiments"></section>${contactMarkup()}${footerMarkup()}`;
     updateArchive();
   }
 

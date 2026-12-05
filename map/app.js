@@ -7,9 +7,107 @@
 (function () {
   "use strict";
 
+  /* ------------------------------------------------------------------------
+     On-Demand Lazy Script Loader (Eliminates ~1.1 MB Render-Blocking JS)
+     Loads hls.js only when playing an .m3u8 radio stream, and three.js only
+     when entering 2.5D sculptural landmark mode.
+     ------------------------------------------------------------------------ */
+  var lazyPromises = {};
+  function loadExternalScript(key, urls, checkFn) {
+    if (checkFn()) return Promise.resolve(true);
+    if (lazyPromises[key]) return lazyPromises[key];
+    lazyPromises[key] = new Promise(function (resolve, reject) {
+      var idx = 0;
+      function tryNext() {
+        if (checkFn()) { resolve(true); return; }
+        if (idx >= urls.length) {
+          delete lazyPromises[key];
+          reject(new Error("Failed to load " + key));
+          return;
+        }
+        var s = document.createElement("script");
+        s.src = urls[idx++];
+        s.async = true;
+        s.onload = function () {
+          if (checkFn()) resolve(true);
+          else tryNext();
+        };
+        s.onerror = function () {
+          s.remove();
+          tryNext();
+        };
+        document.head.appendChild(s);
+      }
+      tryNext();
+    });
+    return lazyPromises[key];
+  }
+
+  window.TopoLazy = {
+    loadThree: function () {
+      return loadExternalScript(
+        "three",
+        [
+          "https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js",
+          "https://unpkg.com/three@0.147.0/build/three.min.js"
+        ],
+        function () { return typeof window.THREE !== "undefined"; }
+      );
+    },
+    loadHls: function () {
+      return loadExternalScript(
+        "hls",
+        [
+          "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js",
+          "https://unpkg.com/hls.js@1.5.17/dist/hls.min.js"
+        ],
+        function () { return typeof window.Hls !== "undefined"; }
+      );
+    }
+  };
+
+  /* ------------------------------------------------------------------------
+     Personal Universe Hidden Portal Beacons (Links qilulu.com 3D Works)
+     ------------------------------------------------------------------------ */
+  var UNIVERSE_PORTALS = [
+    {
+      id: "portal-sakura",
+      title: "桃夭 / 樱花河谷 3D",
+      sub: "京都鸭川秘境 / 水墨浮世绘泛舟与实时花吹雪",
+      lng: 135.7722,
+      lat: 35.0186,
+      href: "../sakura-valley/",
+      color: "#f4a8be",
+      keywords: ["樱花河谷", "桃夭", "sakura", "鸭川"]
+    },
+    {
+      id: "portal-catomino",
+      title: "Catomino 吸猫小屋",
+      sub: "郑州秘密坐标 / 3D 治愈系拼猫与自由撸猫小屋",
+      lng: 113.6894,
+      lat: 34.7706,
+      href: "../catomino/",
+      color: "#f2ba72",
+      keywords: ["吸猫小屋", "catomino", "吸猫", "猫屋"]
+    },
+    {
+      id: "portal-ascii",
+      title: "ASCII 阳光花丛字符场",
+      sub: "维港海滨 / WebGL2 实时生物字符粒子场",
+      lng: 114.1656,
+      lat: 22.2832,
+      href: "../ascii/",
+      color: "#7ce8f5",
+      keywords: ["字符场", "ascii", "阳光花丛", "glyph"]
+    }
+  ];
+
   var state = {
+    themeMode: "auto", // "auto" (follows local timezone sunlight) | "dark" | "light"
     theme: "dark",
+    solarPhase: "night",
     is3D: false,
+    threeMounted: false,
     anchorName: "香港 中环",
     currentAdmin: {
       country: "中国",
@@ -110,6 +208,7 @@
   var userMarker = null;
   var dotMarkers = [];
   var radioMarkers = [];
+  var portalMarkers = [];
   var issMarker = null;
   var quakeMarkers = [];
   var issTimer = null;
@@ -118,6 +217,15 @@
   var geocodeCtrl = null;
   var panIdleTimer = null;
   var dotRefreshTimer = null;
+  var trafficPulseTimer = null;
+  var trafficPulseStep = 0;
+  var radioBreathRaf = null;
+  var autopilot = {
+    active: false,
+    timer: null,
+    queue: [],
+    idx: 0
+  };
   var geocodeTimer = null;
   var els = {};
 
@@ -196,26 +304,29 @@
 
   /* ------------------------------------------------------------------------
      Architectural Maquette Sculptural Cartographic Palette & Expressions
+     Supports real-time solar phase tinting (Golden Hour / Dawn / Dusk / Night)
      ------------------------------------------------------------------------ */
-  function getPalette(theme) {
+  function getPalette(theme, solarPhase) {
+    var phase = solarPhase || state.solarPhase || "night";
     if (theme === "light") {
+      var isGolden = phase === "golden" || phase === "dawn";
       return {
-        bg: "#f4f3ef",
-        landcover: "#ecebe6",
-        wood: "#cdebd8",
-        grass: "#dff3e6",
-        landuseCommercial: "#f9dce6",
+        bg: isGolden ? "#f6f2e8" : "#f4f3ef",
+        landcover: isGolden ? "#efeae0" : "#ecebe6",
+        wood: isGolden ? "#d4ead4" : "#cdebd8",
+        grass: isGolden ? "#e5f1df" : "#dff3e6",
+        landuseCommercial: isGolden ? "#fae0df" : "#f9dce6",
         landuseEducation: "#f9f0cc",
         landuseHospital: "#fbe0d2",
-        landuseResidential: "#ece7f8",
+        landuseResidential: isGolden ? "#f1eaf4" : "#ece7f8",
         landuseIndustrial: "#e0e7f5",
-        park: "#d3eedf",
+        park: isGolden ? "#d8eed8" : "#d3eedf",
         parkLine: "#a6d6bc",
-        water: "#cde5f7",
-        waterLine: "#8fb7dc",
+        water: isGolden ? "#cde1ef" : "#cde5f7",
+        waterLine: isGolden ? "#9bb3cc" : "#8fb7dc",
         aeroway: "#dedcd6",
-        hillShadow: "#dad9d3",
-        hillHighlight: "#ffffff",
+        hillShadow: isGolden ? "#dbd4c6" : "#dad9d3",
+        hillHighlight: isGolden ? "#fffaf0" : "#ffffff",
         contourMinor: "rgba(18, 19, 22, 0.14)",
         contourMajor: "rgba(18, 19, 22, 0.34)",
         contourLabel: "#565a62",
@@ -226,39 +337,41 @@
         roadMotorway: "#34373d",
         railBase: "#9a95b8",
         railTick: "#f4f3ef",
-        bldgShadow: "rgba(32, 36, 44, 0.085)",
+        bldgShadow: isGolden ? "rgba(68, 48, 32, 0.105)" : "rgba(32, 36, 44, 0.095)",
         bldgBase: "rgba(255, 253, 249, 0.72)",
         bldgMid: "rgba(226, 218, 244, 0.88)",
         bldgHigh: "rgba(247, 211, 223, 0.90)",
         bldgTower: "rgba(202, 228, 248, 0.92)",
-        extrudeBase: "#faf8f3",
-        extrudeMid: "#e7e1f2",
-        extrudeHigh: "#f1d5df",
-        extrudeTower: "#c9e0f4",
-        extrudeSupertall: "#ecd9b2",
+        extrudePlinth: isGolden ? "#efeae0" : "#ecebe4",
+        extrudeBase: isGolden ? "#fcf7ee" : "#faf8f3",
+        extrudeMid: isGolden ? "#eee4e8" : "#e7e1f2",
+        extrudeHigh: isGolden ? "#f5d7d2" : "#f1d5df",
+        extrudeTower: isGolden ? "#d8e3f0" : "#c9e0f4",
+        extrudeSupertall: isGolden ? "#f2cfa0" : "#ecd9b2",
         buildingStroke: "#93969e",
         labelText: "#1a1b1f",
-        labelHalo: "#f4f3ef"
+        labelHalo: isGolden ? "#f6f2e8" : "#f4f3ef"
       };
     }
 
+    var isTwilight = phase === "dusk" || phase === "dawn";
     return {
-      bg: "#08090a",
-      landcover: "#0b0c0e",
+      bg: isTwilight ? "#0a0a10" : "#08090a",
+      landcover: isTwilight ? "#0e0e16" : "#0b0c0e",
       wood: "#142a21",
       grass: "#10211a",
-      landuseCommercial: "#2b1c24",
+      landuseCommercial: isTwilight ? "#311e2a" : "#2b1c24",
       landuseEducation: "#2a2518",
       landuseHospital: "#2e1f19",
-      landuseResidential: "#1e1b2b",
+      landuseResidential: isTwilight ? "#221e32" : "#1e1b2b",
       landuseIndustrial: "#181f2d",
       park: "#162d23",
       parkLine: "#28503e",
-      water: "#0f2031",
-      waterLine: "#3b5f80",
+      water: isTwilight ? "#132036" : "#0f2031",
+      waterLine: isTwilight ? "#526b92" : "#3b5f80",
       aeroway: "#1a1d24",
       hillShadow: "#000000",
-      hillHighlight: "#3a3f49",
+      hillHighlight: isTwilight ? "#464558" : "#3a3f49",
       contourMinor: "rgba(255, 255, 255, 0.14)",
       contourMajor: "rgba(255, 255, 255, 0.32)",
       contourLabel: "#aeb4be",
@@ -266,22 +379,23 @@
       roadSecondary: "#383f4d",
       roadPrimaryCasing: "#181b22",
       roadPrimary: "#667084",
-      roadMotorway: "#9da7bc",
+      roadMotorway: isTwilight ? "#a9adc4" : "#9da7bc",
       railBase: "#6b648f",
       railTick: "#12141a",
-      bldgShadow: "rgba(0, 0, 0, 0.42)",
+      bldgShadow: "rgba(0, 0, 0, 0.44)",
       bldgBase: "rgba(25, 29, 37, 0.80)",
       bldgMid: "rgba(49, 41, 72, 0.88)",
       bldgHigh: "rgba(74, 42, 56, 0.90)",
       bldgTower: "rgba(35, 62, 86, 0.92)",
+      extrudePlinth: "#1d222e",
       extrudeBase: "#2b3344",
-      extrudeMid: "#404d6c",
-      extrudeHigh: "#684d64",
-      extrudeTower: "#5c9bc4",
-      extrudeSupertall: "#dbb46c",
+      extrudeMid: isTwilight ? "#484d72" : "#404d6c",
+      extrudeHigh: isTwilight ? "#78546d" : "#684d64",
+      extrudeTower: isTwilight ? "#6a9ec8" : "#5c9bc4",
+      extrudeSupertall: isTwilight ? "#e8bd78" : "#dbb46c",
       buildingStroke: "#4d5566",
       labelText: "#e2e4ea",
-      labelHalo: "#08090a"
+      labelHalo: isTwilight ? "#0a0a10" : "#08090a"
     };
   }
 
@@ -332,12 +446,15 @@
   function buildExtrusionColorExpr(p) {
     var h = buildResolvedHeightRawExpr();
     return [
-      "case",
-      ["<=", h, 17], p.extrudeBase,
-      ["<=", h, 28], p.extrudeMid,
-      ["<=", h, 46], p.extrudeHigh,
-      ["<=", h, 120], p.extrudeTower,
-      p.extrudeSupertall || p.extrudeTower
+      "interpolate",
+      ["linear"],
+      h,
+      0, p.extrudePlinth || p.extrudeBase,
+      16, p.extrudeBase,
+      36, p.extrudeMid,
+      78, p.extrudeHigh,
+      145, p.extrudeTower,
+      250, p.extrudeSupertall || p.extrudeTower
     ];
   }
 
@@ -430,9 +547,28 @@
       { id: "roads-primary-casing", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 13, filter: ["in", ["get", "class"], ["literal", ["primary", "trunk"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": p.roadPrimaryCasing, "line-width": ["interpolate", ["linear"], ["zoom"], 13, 3.2, 16, 6.4] } },
       { id: "roads-primary", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ["primary", "trunk"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": p.roadPrimary, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.0, 16, 3.4] } },
       { id: "roads-motorway", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["==", ["get", "class"], "motorway"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": p.roadMotorway, "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.1, 16, 4.2] } },
+      {
+        id: "roads-night-pulse",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        minzoom: 11.2,
+        filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary"]]],
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+          visibility: state.theme === "dark" ? "visible" : "none"
+        },
+        paint: {
+          "line-color": "#ffd996",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11.5, 1.0, 15.5, 1.75],
+          "line-opacity": ["interpolate", ["linear"], ["zoom"], 11.2, 0, 12.2, 0.34, 16, 0.42],
+          "line-dasharray": [0.9, 18]
+        }
+      },
       { id: "transit-rail-base", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 10.5, filter: ["in", ["get", "class"], ["literal", ["rail", "transit"]]], paint: { "line-color": p.railBase, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 16, 2.5], "line-opacity": 0.78 } },
       { id: "transit-rail-ticks", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 11.5, filter: ["in", ["get", "class"], ["literal", ["rail", "transit"]]], paint: { "line-color": p.railTick, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.7, 16, 1.4], "line-dasharray": [3, 3] } },
-      { id: "building-shadow", type: "fill", source: "openmaptiles", "source-layer": "building", minzoom: 13, layout: { visibility: state.is3D ? "none" : "visible" }, paint: { "fill-color": p.bldgShadow, "fill-translate": [2.8, 2.8] } },
+      { id: "building-shadow", type: "fill", source: "openmaptiles", "source-layer": "building", minzoom: 13, layout: { visibility: "visible" }, paint: { "fill-color": p.bldgShadow, "fill-opacity": state.is3D ? (state.theme === "dark" ? 0.55 : 0.48) : 1, "fill-translate": state.is3D ? [3.4, 3.4] : [2.8, 2.8] } },
       { id: "building-footprint", type: "fill", source: "openmaptiles", "source-layer": "building", minzoom: 12.5, paint: { "fill-color": buildBuildingColorExpr(p), "fill-opacity": state.is3D ? 0.32 : 1 } },
       { id: "building-outline-line", type: "line", source: "openmaptiles", "source-layer": "building", minzoom: 13, layout: { visibility: state.is3D ? "none" : "visible" }, paint: { "line-color": p.buildingStroke, "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.55, 16, 1.05], "line-opacity": 0.92 } },
       {
@@ -515,19 +651,70 @@
     } catch (_) {}
   }
 
+  function resolveAutoThemeForSolar(phase) {
+    if (phase === "morning" || phase === "midday" || phase === "golden") return "light";
+    return "dark";
+  }
+
+  function updateThemeButtonUI() {
+    if (!els.themeBtn) return;
+    els.themeBtn.classList.toggle("is-active", state.themeMode === "auto");
+    if (els.themeBtnLabel) {
+      els.themeBtnLabel.textContent =
+        state.themeMode === "auto" ? "时区" :
+        state.themeMode === "dark" ? "夜色" : "纸白";
+    }
+  }
+
+  function applyResolvedTheme(nextTheme, forceRepaint) {
+    var changed = nextTheme !== state.theme;
+    state.theme = nextTheme;
+    document.documentElement.setAttribute("data-theme", state.theme);
+    if (weatherCanvasCtrl) weatherCanvasCtrl.setTheme(state.theme);
+    if (window.TopoPins && typeof window.TopoPins.syncTheme === "function") {
+      window.TopoPins.syncTheme();
+    }
+    if (!map) return;
+    if (changed || forceRepaint) {
+      var hadTerrain = Boolean(map.getTerrain());
+      if (changed && hadTerrain) map.setTerrain(null);
+      applyThemeToMap();
+      applySolarLighting();
+      if (changed && (hadTerrain || shouldEnableTerrain())) {
+        requestAnimationFrame(function () {
+          syncTerrainForState();
+        });
+      }
+    }
+  }
+
   function syncCultureAndSolar(lat, lng, placeInfo) {
     if (!window.TopoCulture) return;
+    var prevPhase = state.solarPhase;
     state.activeRegion = window.TopoCulture.resolveRegion(lat, lng, placeInfo);
     state.solarInfo = window.TopoCulture.computeSolarPhase(lat, lng, new Date());
 
     if (els.solarBadge && state.solarInfo) {
       els.solarBadge.textContent = state.solarInfo.label + " " + state.solarInfo.localTime;
     }
+    if (state.solarInfo) {
+      state.solarPhase = state.solarInfo.phase || "night";
+      document.documentElement.setAttribute("data-solar", state.solarPhase);
+    }
     if (weatherCanvasCtrl && state.solarInfo && typeof weatherCanvasCtrl.setSolarPhase === "function") {
-      weatherCanvasCtrl.setSolarPhase(state.solarInfo.phase);
+      weatherCanvasCtrl.setSolarPhase(state.solarPhase);
     }
 
-    applySolarLighting();
+    if (state.themeMode === "auto" && state.solarInfo) {
+      var desired = resolveAutoThemeForSolar(state.solarPhase);
+      applyResolvedTheme(desired, prevPhase !== state.solarPhase);
+    } else if (prevPhase !== state.solarPhase) {
+      applyThemeToMap();
+      applySolarLighting();
+    } else {
+      applySolarLighting();
+    }
+
     if (state.is3D) syncTerrainForState();
     if (state.nearbyOpen && !state.selectedPlace) {
       renderNearbySheet();
@@ -659,6 +846,9 @@
         windDir: state.liveWeather.windDir,
         windSpeed: state.liveWeather.windSpeed
       });
+    }
+    if (window.TopoSound && typeof window.TopoSound.setWeather === "function") {
+      window.TopoSound.setWeather(mode);
     }
   }
 
@@ -1372,13 +1562,16 @@
 
     if (!fOpts.skipFlight && window.TopoFlight && typeof window.TopoFlight.fly === "function") {
       var cur = map.getCenter();
-      var fromPt = (fOpts.fromUserLocation && state.userLocation)
-        ? [state.userLocation.lng, state.userLocation.lat]
-        : [cur.lng, cur.lat];
+      var fromPt = (fOpts.fromCoord && typeof fOpts.fromCoord[0] === "number")
+        ? fOpts.fromCoord
+        : (fOpts.fromUserLocation && state.userLocation)
+          ? [state.userLocation.lng, state.userLocation.lat]
+          : [cur.lng, cur.lat];
       window.TopoFlight.fly({
         map: map,
         from: fromPt,
         to: [lng, lat],
+        destLabel: title,
         endZoom: endZoom,
         endPitch: endPitch,
         endBearing: endBearing,
@@ -1452,11 +1645,157 @@
 
   function runAntipodeTeleport() {
     if (!map || !window.TopoBiosphere) return;
+    stopAutopilot(true);
     var c = map.getCenter();
     var anti = window.TopoBiosphere.getAntipode(c.lat, c.lng);
     if (els.citySearchInput) els.citySearchInput.value = "/tp ~-";
     teleportTo(anti.lng, anti.lat, "地球背面", 6.2);
     showToast("/tp ~- → 已穿越地心抵达地球背面", 2800);
+  }
+
+  /* ------------------------------------------------------------------------
+     /auto Ambient Autopilot Cruise (Blends Community Pins + 3D Landmarks)
+     ------------------------------------------------------------------------ */
+  function buildAutopilotQueue() {
+    var list = [];
+    if (window.TopoPins && typeof window.TopoPins.getGlobalPins === "function") {
+      window.TopoPins.getGlobalPins().slice(0, 12).forEach(function (p) {
+        list.push({
+          kind: "pin",
+          pinId: p.id,
+          name: p.placeLabel || p.caption || (p.authorName ? "@" + p.authorName : "社区图钉"),
+          lng: p.lng,
+          lat: p.lat,
+          zoom: 15.6,
+          prefer3D: false
+        });
+      });
+    }
+    if (window.TopoLandmarks3D && Array.isArray(window.TopoLandmarks3D.LANDMARKS)) {
+      window.TopoLandmarks3D.LANDMARKS.forEach(function (lm) {
+        list.push({
+          kind: "landmark",
+          name: lm.name,
+          lng: lm.lng,
+          lat: lm.lat,
+          zoom: 15.5,
+          prefer3D: true
+        });
+      });
+    }
+    // Fisher-Yates shuffle so every cruise feels fresh
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = list[i];
+      list[i] = list[j];
+      list[j] = tmp;
+    }
+    return list;
+  }
+
+  function stopAutopilot(silent) {
+    if (!autopilot.active) return;
+    autopilot.active = false;
+    clearTimeout(autopilot.timer);
+    autopilot.timer = null;
+    if (els.autopilotPill) els.autopilotPill.hidden = true;
+    if (els.cmdAutoBtn) els.cmdAutoBtn.classList.remove("is-active");
+    if (!silent) showToast("已退出自动巡航模式", 1800);
+  }
+
+  function scheduleNextAutopilotHop() {
+    clearTimeout(autopilot.timer);
+    if (!autopilot.active) return;
+    autopilot.timer = setTimeout(runAutopilotStep, 15500);
+  }
+
+  function runAutopilotStep() {
+    if (!autopilot.active || !map) return;
+    if (!autopilot.queue.length || autopilot.idx >= autopilot.queue.length) {
+      autopilot.queue = buildAutopilotQueue();
+      autopilot.idx = 0;
+    }
+    var stop = autopilot.queue[autopilot.idx++];
+    if (!stop) {
+      stopAutopilot(true);
+      return;
+    }
+    if (els.autopilotLabel) els.autopilotLabel.textContent = "巡航 → " + stop.name;
+    if (stop.prefer3D && !state.is3D) {
+      set3DMode(true, true);
+    }
+    teleportTo(stop.lng, stop.lat, stop.name, stop.zoom || 15.5, null, {
+      onArrive: function () {
+        if (!autopilot.active) return;
+        scheduleNextAutopilotHop();
+      }
+    });
+  }
+
+  function startAutopilot() {
+    if (!map) return;
+    closeAllPopovers();
+    if (autopilot.active) {
+      stopAutopilot(false);
+      return;
+    }
+    autopilot.active = true;
+    autopilot.queue = buildAutopilotQueue();
+    autopilot.idx = 0;
+    if (els.autopilotPill) els.autopilotPill.hidden = false;
+    if (els.cmdAutoBtn) els.cmdAutoBtn.classList.add("is-active");
+    if (els.autopilotLabel) els.autopilotLabel.textContent = "自动巡航中";
+    showToast("/auto 自动巡航已开启，拖动地图或轻点顶部胶囊随时退出", 2800);
+    runAutopilotStep();
+  }
+
+  /* ------------------------------------------------------------------------
+     Personal Universe Hidden Portal Beacons (qilulu.com 3D Works)
+     ------------------------------------------------------------------------ */
+  function openPortalCard(portal) {
+    if (!portal || !els.portalCard) return;
+    if (els.portalCardTitle) els.portalCardTitle.textContent = portal.title;
+    if (els.portalCardSub) els.portalCardSub.textContent = portal.sub;
+    if (els.portalCardLink) els.portalCardLink.href = portal.href;
+    els.portalCard.style.setProperty("--portal-color", portal.color || "#ffd278");
+    els.portalCard.hidden = false;
+  }
+
+  function closePortalCard() {
+    if (els.portalCard) els.portalCard.hidden = true;
+  }
+
+  function mountUniversePortals() {
+    if (!map || portalMarkers.length) return;
+    UNIVERSE_PORTALS.forEach(function (portal) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "universe-portal-marker";
+      btn.style.setProperty("--portal-color", portal.color);
+      btn.title = portal.title + " / 点击探索";
+      btn.setAttribute("aria-label", portal.title);
+      btn.innerHTML =
+        '<span class="portal-prism" aria-hidden="true"></span>' +
+        '<span class="portal-label">' + escapeHtml(portal.title.split(" / ")[0]) + "</span>";
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        stopAutopilot(true);
+        openPortalCard(portal);
+      });
+      var mk = new maplibregl.Marker({ element: btn, anchor: "center" })
+        .setLngLat([portal.lng, portal.lat])
+        .addTo(map);
+      portalMarkers.push({ portal: portal, marker: mk, el: btn });
+    });
+    syncPortalMarkerVisibility();
+  }
+
+  function syncPortalMarkerVisibility() {
+    if (!map || !portalMarkers.length) return;
+    var show = map.getZoom() >= 10.5;
+    portalMarkers.forEach(function (item) {
+      item.el.classList.toggle("is-hidden-zoom", !show);
+    });
   }
 
   function renderCmdResults(items) {
@@ -1509,8 +1848,19 @@
       return;
     }
 
+    // Handle /auto (Ambient Autopilot Cruise)
+    if (low === "/auto" || low === "auto" || low === "巡航" || low === "/cruise") {
+      startAutopilot();
+      return;
+    }
+    if (low === "/auto off" || low === "/auto stop" || low === "停止巡航") {
+      stopAutopilot(false);
+      return;
+    }
+
     // Handle /tp @r (Random Teleport)
     if (low === "/tp @r" || low === "@r" || low === "随机" || low === "random" || low === "/random") {
+      stopAutopilot(true);
       runRandomTeleport();
       return;
     }
@@ -1525,6 +1875,20 @@
     if (!query) {
       runRandomTeleport();
       return;
+    }
+
+    // Match Hidden Personal Universe Portals (/tp 樱花河谷, /tp 吸猫小屋, /tp 字符场)
+    var qPortalLow = query.toLowerCase();
+    for (var pi = 0; pi < UNIVERSE_PORTALS.length; pi++) {
+      var pt = UNIVERSE_PORTALS[pi];
+      if (pt.keywords.some(function (kw) { return qPortalLow.indexOf(kw.toLowerCase()) !== -1 || kw.toLowerCase().indexOf(qPortalLow) !== -1; })) {
+        stopAutopilot(true);
+        teleportTo(pt.lng, pt.lat, pt.title, 15.6, null, {
+          onArrive: function () { openPortalCard(pt); }
+        });
+        showToast("/tp " + pt.title, 2400);
+        return;
+      }
     }
 
     // Direct coordinates: /tp 34.77 113.72 or 34.77, 113.72
@@ -1662,43 +2026,150 @@
     }
   }
 
+  function ensureThreeLandmarksMounted() {
+    if (!map || !window.TopoLandmarks3D || state.threeMounted) return Promise.resolve();
+    return window.TopoLazy.loadThree().then(function () {
+      if (!map || state.threeMounted || map.getLayer("parametric-landmarks-3d")) {
+        state.threeMounted = true;
+        return;
+      }
+      try {
+        map.addLayer(
+          window.TopoLandmarks3D.createCustomLayer(function () { return state; }),
+          "water-labels"
+        );
+        state.threeMounted = true;
+        if (state.is3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
+          setTimeout(function () {
+            window.TopoLandmarks3D.suppressGenericOsmAtLandmarks(map);
+          }, 220);
+        }
+      } catch (_) {}
+    }).catch(function () {});
+  }
+
   function syncBuildingModeLayers() {
     if (!map) return;
     if (map.getLayer("building-3d")) map.setLayoutProperty("building-3d", "visibility", state.is3D ? "visible" : "none");
-    if (map.getLayer("building-shadow")) map.setLayoutProperty("building-shadow", "visibility", state.is3D ? "none" : "visible");
+    if (map.getLayer("building-shadow")) {
+      map.setLayoutProperty("building-shadow", "visibility", "visible");
+      map.setPaintProperty("building-shadow", "fill-opacity", state.is3D ? (state.theme === "dark" ? 0.55 : 0.48) : 1);
+      map.setPaintProperty("building-shadow", "fill-translate", state.is3D ? [3.4, 3.4] : [2.8, 2.8]);
+    }
     if (map.getLayer("building-outline-line")) map.setLayoutProperty("building-outline-line", "visibility", state.is3D ? "none" : "visible");
     if (map.getLayer("building-footprint")) map.setPaintProperty("building-footprint", "fill-opacity", state.is3D ? 0.32 : 1);
   }
 
-  function toggle3DMode() {
+  function set3DMode(nextIs3D, skipEase) {
     if (!map) return;
-    state.is3D = !state.is3D;
+    state.is3D = Boolean(nextIs3D);
     document.documentElement.classList.toggle("is-3d", state.is3D);
-    els.toggle3DBtn.classList.toggle("is-active", state.is3D);
-    els.toggle3DBtn.setAttribute("aria-pressed", String(state.is3D));
+    if (els.toggle3DBtn) {
+      els.toggle3DBtn.classList.toggle("is-active", state.is3D);
+      els.toggle3DBtn.setAttribute("aria-pressed", String(state.is3D));
+    }
     if (els.label3DBtn) els.label3DBtn.textContent = state.is3D ? "2.5D 雕塑" : "2D 俯视";
 
     syncBuildingModeLayers();
     syncTerrainForState();
     applySolarLighting();
-    if (state.is3D && window.TopoLandmarks3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
-      setTimeout(function () {
-        window.TopoLandmarks3D.suppressGenericOsmAtLandmarks(map);
-      }, 280);
+    if (state.is3D) {
+      ensureThreeLandmarksMounted().then(function () {
+        if (state.is3D && window.TopoLandmarks3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
+          window.TopoLandmarks3D.suppressGenericOsmAtLandmarks(map);
+        }
+      });
     }
 
-    map.easeTo({
-      pitch: state.is3D ? 52 : 0,
-      bearing: state.is3D ? -20 : 0,
-      zoom: state.is3D ? Math.max(map.getZoom(), 15.3) : map.getZoom(),
-      duration: 780
-    });
+    if (!skipEase) {
+      map.easeTo({
+        pitch: state.is3D ? 52 : 0,
+        bearing: state.is3D ? -20 : 0,
+        zoom: state.is3D ? Math.max(map.getZoom(), 15.3) : map.getZoom(),
+        duration: 780
+      });
+    }
     inspectCenterCrosshair();
+  }
+
+  function toggle3DMode() {
+    set3DMode(!state.is3D, false);
+  }
+
+  /* ------------------------------------------------------------------------
+     Nocturnal Arterial Traffic Light Pulses (Dark Mode Only, ~15fps GPU Dash)
+     ------------------------------------------------------------------------ */
+  function startNocturnalTrafficPulse() {
+    if (trafficPulseTimer) return;
+    var DASH_FRAMES = [
+      [0.9, 17.1],
+      [0, 1.2, 0.9, 15.9],
+      [0, 2.4, 0.9, 14.7],
+      [0, 3.6, 0.9, 13.5],
+      [0, 4.8, 0.9, 12.3],
+      [0, 6.0, 0.9, 11.1],
+      [0, 7.2, 0.9, 9.9],
+      [0, 8.4, 0.9, 8.7],
+      [0, 9.6, 0.9, 7.5],
+      [0, 10.8, 0.9, 6.3],
+      [0, 12.0, 0.9, 5.1],
+      [0, 13.2, 0.9, 3.9],
+      [0, 14.4, 0.9, 2.7],
+      [0, 15.6, 0.9, 1.5],
+      [0, 16.8, 0.9, 0.3]
+    ];
+    trafficPulseTimer = setInterval(function () {
+      if (document.hidden || !map || state.theme !== "dark") return;
+      if (map.getZoom() < 11.2) return;
+      if (window.TopoFlight && window.TopoFlight.isFlying()) return;
+      if (!map.getLayer("roads-night-pulse")) return;
+      trafficPulseStep = (trafficPulseStep + 1) % DASH_FRAMES.length;
+      try {
+        map.setPaintProperty("roads-night-pulse", "line-dasharray", DASH_FRAMES[trafficPulseStep]);
+      } catch (_) {}
+    }, 85);
+  }
+
+  /* ------------------------------------------------------------------------
+     Audio-Reactive Precision Reticle Micro-Breath (Zero CORS Risk on FM)
+     ------------------------------------------------------------------------ */
+  function syncRadioReticleBreath(isPlaying) {
+    var veil = document.querySelector(".optical-focus-veil");
+    if (veil) veil.classList.toggle("is-radio-live", Boolean(isPlaying));
+    if (els.centerReticle) els.centerReticle.classList.toggle("is-radio-live", Boolean(isPlaying));
+
+    if (!isPlaying) {
+      if (radioBreathRaf) {
+        cancelAnimationFrame(radioBreathRaf);
+        radioBreathRaf = null;
+      }
+      document.documentElement.style.setProperty("--radio-scale", "1");
+      document.documentElement.style.setProperty("--radio-ring-scale", "1");
+      return;
+    }
+    if (radioBreathRaf) return;
+    function tick(now) {
+      var playing = window.TopoRadio && window.TopoRadio.isPlaying();
+      if (!playing) {
+        radioBreathRaf = null;
+        document.documentElement.style.setProperty("--radio-scale", "1");
+        document.documentElement.style.setProperty("--radio-ring-scale", "1");
+        return;
+      }
+      var t = now * 0.001;
+      // Subtle organic 1-2px instrument pulse mimicking warm live broadcast modulation
+      var beat = Math.sin(t * 5.2) * 0.45 + Math.sin(t * 2.7 + 0.8) * 0.35 + Math.sin(t * 8.9) * 0.2;
+      var norm = Math.max(0, (beat + 1) * 0.5);
+      document.documentElement.style.setProperty("--radio-scale", (1 + norm * 0.011).toFixed(4));
+      document.documentElement.style.setProperty("--radio-ring-scale", (1 + norm * 0.032).toFixed(4));
+      radioBreathRaf = requestAnimationFrame(tick);
+    }
+    radioBreathRaf = requestAnimationFrame(tick);
   }
 
   function applyThemeToMap() {
     if (!map) return;
-    var p = getPalette(state.theme);
+    var p = getPalette(state.theme, state.solarPhase);
 
     if (map.getLayer("background")) map.setPaintProperty("background", "background-color", p.bg);
     if (map.getLayer("landcover")) map.setPaintProperty("landcover", "fill-color", p.landcover);
@@ -1735,9 +2206,20 @@
     if (map.getLayer("roads-primary-casing")) map.setPaintProperty("roads-primary-casing", "line-color", p.roadPrimaryCasing);
     if (map.getLayer("roads-primary")) map.setPaintProperty("roads-primary", "line-color", p.roadPrimary);
     if (map.getLayer("roads-motorway")) map.setPaintProperty("roads-motorway", "line-color", p.roadMotorway);
+    if (map.getLayer("roads-night-pulse")) {
+      map.setLayoutProperty("roads-night-pulse", "visibility", state.theme === "dark" ? "visible" : "none");
+      map.setPaintProperty(
+        "roads-night-pulse",
+        "line-color",
+        (state.solarPhase === "dusk" || state.solarPhase === "dawn") ? "#f4b8c8" : "#ffd996"
+      );
+    }
     if (map.getLayer("transit-rail-base")) map.setPaintProperty("transit-rail-base", "line-color", p.railBase);
     if (map.getLayer("transit-rail-ticks")) map.setPaintProperty("transit-rail-ticks", "line-color", p.railTick);
-    if (map.getLayer("building-shadow")) map.setPaintProperty("building-shadow", "fill-color", p.bldgShadow);
+    if (map.getLayer("building-shadow")) {
+      map.setPaintProperty("building-shadow", "fill-color", p.bldgShadow);
+      map.setPaintProperty("building-shadow", "fill-opacity", state.is3D ? (state.theme === "dark" ? 0.55 : 0.48) : 1);
+    }
     if (map.getLayer("building-footprint")) {
       map.setPaintProperty("building-footprint", "fill-color", buildBuildingColorExpr(p));
       map.setPaintProperty("building-footprint", "fill-opacity", state.is3D ? 0.32 : 1);
@@ -1763,19 +2245,21 @@
 
   function toggleTheme() {
     if (!map) return;
-    state.theme = state.theme === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", state.theme);
-    if (weatherCanvasCtrl) weatherCanvasCtrl.setTheme(state.theme);
-
-    var hadTerrain = Boolean(map.getTerrain());
-    if (hadTerrain) map.setTerrain(null);
-    applyThemeToMap();
-    applySolarLighting();
-    if (hadTerrain || shouldEnableTerrain()) {
-      requestAnimationFrame(function () {
-        syncTerrainForState();
-      });
+    if (state.themeMode === "auto") {
+      state.themeMode = "dark";
+      applyResolvedTheme("dark", true);
+      showToast("已锁定夜色视图", 1600);
+    } else if (state.themeMode === "dark") {
+      state.themeMode = "light";
+      applyResolvedTheme("light", true);
+      showToast("已锁定纸白视图", 1600);
+    } else {
+      state.themeMode = "auto";
+      var desired = resolveAutoThemeForSolar(state.solarPhase);
+      applyResolvedTheme(desired, true);
+      showToast("已开启实时时区昼夜光影", 1800);
     }
+    updateThemeButtonUI();
   }
 
   /* ------------------------------------------------------------------------
@@ -1793,6 +2277,7 @@
     els.soundBtn.classList.toggle("is-active", radioOn);
     els.soundBtn.setAttribute("aria-pressed", String(radioOn));
     els.soundEq.classList.toggle("is-live", radioPlaying);
+    syncRadioReticleBreath(radioPlaying);
   }
 
   function updateRadioUI(rs) {
@@ -1840,6 +2325,14 @@
       citySearchResults: $("citySearchResults"),
       cmdRandomBtn: $("cmdRandomBtn"),
       antipodeBtn: $("antipodeBtn"),
+      cmdAutoBtn: $("cmdAutoBtn"),
+      autopilotPill: $("autopilotPill"),
+      autopilotLabel: $("autopilotLabel"),
+      portalCard: $("portalCard"),
+      portalCardTitle: $("portalCardTitle"),
+      portalCardSub: $("portalCardSub"),
+      portalCardLink: $("portalCardLink"),
+      portalCardClose: $("portalCardClose"),
       compassBtn: $("compassBtn"),
       compassNeedle: $("compassNeedle"),
       zoomInBtn: $("zoomInBtn"),
@@ -1868,6 +2361,7 @@
       toggle3DBtn: $("toggle3DBtn"),
       label3DBtn: $("label3DBtn"),
       themeBtn: $("themeBtn"),
+      themeBtnLabel: $("themeBtnLabel"),
       soundBtn: $("soundBtn"),
       soundEq: $("soundEq"),
       radioStationBtn: $("radioStationBtn"),
@@ -1931,15 +2425,30 @@
     });
 
     if (els.cmdRandomBtn) {
-      els.cmdRandomBtn.addEventListener("click", runRandomTeleport);
+      els.cmdRandomBtn.addEventListener("click", function () {
+        stopAutopilot(true);
+        runRandomTeleport();
+      });
     }
     if (els.antipodeBtn) {
       els.antipodeBtn.addEventListener("click", runAntipodeTeleport);
     }
+    if (els.cmdAutoBtn) {
+      els.cmdAutoBtn.addEventListener("click", startAutopilot);
+    }
+    if (els.autopilotPill) {
+      els.autopilotPill.addEventListener("click", function () { stopAutopilot(false); });
+    }
+    if (els.portalCardClose) {
+      els.portalCardClose.addEventListener("click", closePortalCard);
+    }
+    updateThemeButtonUI();
 
     // Global "/" or Cmd/Ctrl+K opens the Minecraft /tp command bar cleanly
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        if (autopilot.active) { stopAutopilot(false); return; }
+        if (els.portalCard && !els.portalCard.hidden) { closePortalCard(); return; }
         var pinModalEl = $("pinModal");
         if (pinModalEl && !pinModalEl.hidden) { pinModalEl.hidden = true; return; }
         if (window.TopoPins && window.TopoPins.isLightboxOpen()) { closePhotoLightbox(); return; }
@@ -2450,12 +2959,13 @@
     resolveVectorTiles().then(function () {
       var startLng = 114.1588;
       var startLat = 22.2819;
+      var hasDeepLinkPin = new URLSearchParams(window.location.search).has("pin");
       map = new maplibregl.Map({
         container: "map",
         style: buildCartoStyle(),
         center: [startLng, startLat],
-        zoom: 15.2,
-        pitch: 0,
+        zoom: hasDeepLinkPin ? 10.5 : 12.6,
+        pitch: hasDeepLinkPin ? 0 : 18,
         bearing: 0,
         maxPitch: 62,
         antialias: true,
@@ -2465,7 +2975,8 @@
       installVectorFailover();
 
       map.on("load", function () {
-        // Mount 3D Parametric Landmark Sculptures & Luminous Landmark Ground Aura
+        // Mount Luminous Landmark Ground Aura immediately (pure MapLibre GeoJSON, zero Three.js blocking!)
+        // Three.js parametric 3D sculptures lazy-load cleanly on demand when entering 2.5D mode.
         if (window.TopoLandmarks3D) {
           try {
             if (!map.getSource("landmark-glow-src")) {
@@ -2486,16 +2997,13 @@
                 }
               }, "building-3d");
             }
-            if (!map.getLayer("parametric-landmarks-3d")) {
-              map.addLayer(
-                window.TopoLandmarks3D.createCustomLayer(function () { return state; }),
-                "water-labels"
-              );
+            if (typeof window.THREE !== "undefined") {
+              ensureThreeLandmarksMounted();
             }
           } catch (_) {}
         }
 
-        // Mount Community Photo Pins, 3D Flip/Zoom Lightbox, Auth & /op Handler
+        // Mount Community Photo Pins, Global Star Constellations, 3D Flip/Zoom Lightbox & /op Handler
         if (window.TopoPins) {
           window.TopoPins.init({
             map: map,
@@ -2512,11 +3020,28 @@
                 opts.label,
                 opts.zoom || 15.8,
                 null,
-                { fromUserLocation: Boolean(opts.fromUserLocation), onArrive: opts.onArrive }
+                {
+                  fromCoord: opts.fromCoord || null,
+                  fromUserLocation: Boolean(opts.fromUserLocation),
+                  onArrive: opts.onArrive
+                }
               );
             }
           });
         }
+
+        mountUniversePortals();
+        startNocturnalTrafficPulse();
+
+        // Smooth cinematic cloud descent on normal entry (skipped for ?pin= shared arrival flight)
+        if (!hasDeepLinkPin) {
+          map.easeTo({ center: [startLng, startLat], zoom: 15.2, pitch: 0, duration: 1180 });
+        }
+
+        map.on("dragstart", function () {
+          if (autopilot.active) stopAutopilot(false);
+          closePortalCard();
+        });
 
         updateTelemetry();
         var startPlace = { country: "中国", countryCode: "HK", state: "香港", city: "香港", label: "香港 中环" };
@@ -2534,7 +3059,10 @@
         }, 420);
       });
 
-      map.on("zoomend", syncScaleDrivenLayers);
+      map.on("zoomend", function () {
+        syncScaleDrivenLayers();
+        syncPortalMarkerVisibility();
+      });
 
       map.on("move", function () {
         updateTelemetry();

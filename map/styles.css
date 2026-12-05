@@ -3038,3 +3038,229 @@ html[data-theme="light"] .pin-sheet {
     max-width: 90vw;
   }
 }
+
+/* ==========================================================================
+   V3 UPGRADES: Audio-Reactive Reticle Breath, /auto Cruise Pill & Universe Portals
+   ========================================================================== */
+:root {
+  --radio-scale: 1;
+  --radio-ring-scale: 1;
+}
+
+.optical-focus-veil.is-radio-live .focus-ring-svg {
+  transform: scale(var(--radio-scale, 1));
+  transition: transform 0.08s linear;
+}
+
+.center-reticle.is-radio-live .reticle-ring {
+  transform-origin: 32px 32px;
+  transform: scale(var(--radio-ring-scale, 1));
+  stroke-opacity: 0.96;
+}
+
+/* Solar-phase delicate atmosphere warmth in auto mode */
+html[data-solar="golden"][data-theme="light"] {
+  --bg: #f6f2e8;
+}
+html[data-solar="dusk"][data-theme="dark"],
+html[data-solar="dawn"][data-theme="dark"] {
+  --bg: #0a0a10;
+}
+
+.cmd-chip.is-active {
+  border-color: var(--border-strong);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+.cmd-chip.is-active code {
+  color: inherit;
+}
+
+/* Whisper-Minimal Top-Center Autopilot Pill */
+.autopilot-pill {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: var(--shadow-glass);
+  transition: transform 0.2s var(--ease), border-color 0.2s ease;
+}
+
+.autopilot-pill:hover {
+  transform: translateX(-50%) translateY(-1px);
+  border-color: var(--ink);
+}
+
+.autopilot-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6ee7b7;
+  box-shadow: 0 0 10px rgba(110, 231, 183, 0.85);
+  animation: autoPulse 1.8s ease-in-out infinite;
+}
+
+.autopilot-sep,
+.autopilot-exit {
+  color: var(--ink-muted);
+  font-size: 0.66rem;
+}
+
+@keyframes autoPulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.88); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+/* Personal Universe Hidden Portal Beacons */
+.universe-portal-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 6px;
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--portal-color, #ffd278) 45%, transparent);
+  color: var(--ink);
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  transition: transform 0.22s var(--ease), opacity 0.25s ease, border-color 0.2s ease;
+}
+
+.universe-portal-marker:hover {
+  transform: scale(1.06);
+  border-color: var(--portal-color, #ffd278);
+}
+
+.universe-portal-marker.is-hidden-zoom {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portal-prism {
+  width: 8px;
+  height: 8px;
+  background: var(--portal-color, #ffd278);
+  transform: rotate(45deg);
+  box-shadow: 0 0 12px var(--portal-color, #ffd278);
+  animation: prismSpin 9s linear infinite;
+  flex-shrink: 0;
+}
+
+.portal-label {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@keyframes prismSpin {
+  0% { transform: rotate(45deg); }
+  100% { transform: rotate(405deg); }
+}
+
+/* Minimal Universe Portal Popover Card */
+.portal-card {
+  position: fixed;
+  left: 50%;
+  bottom: 132px;
+  transform: translateX(-50%);
+  z-index: 32;
+  width: min(312px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--glass-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid color-mix(in srgb, var(--portal-color, #ffd278) 48%, var(--border));
+  box-shadow: var(--shadow-glass);
+  color: var(--ink);
+}
+
+.portal-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.portal-card-tag {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: var(--portal-color, #ffd278);
+}
+
+.portal-card-close {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.portal-card-close:hover {
+  color: var(--ink);
+}
+
+.portal-card-title {
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.portal-card-sub {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.portal-card-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: opacity 0.18s ease;
+}
+
+.portal-card-go:hover {
+  opacity: 0.88;
+}
+
+@media (max-width: 640px) {
+  .autopilot-pill {
+    top: 76px;
+    font-size: 0.68rem;
+    height: 30px;
+    padding: 0 11px;
+  }
+}

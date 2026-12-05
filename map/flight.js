@@ -407,11 +407,12 @@ window.TopoFlight = (function () {
     var samples = 96;
     var arcPts = sampleGreatCircle(from, to, samples);
     var totalStr = "总距 " + formatDist(distMeters);
+    var destTag = opts.destLabel ? (" → " + String(opts.destLabel).slice(0, 18)) : "";
 
     craftGlyphEl.innerHTML = craft.svg;
     craftEl.setAttribute("data-craft", craft.id);
-    if (totalEl) totalEl.textContent = craft.label + "  " + totalStr;
-    if (remainEl) remainEl.textContent = formatDist(distMeters);
+    if (totalEl) totalEl.textContent = craft.label + destTag + "  " + totalStr;
+    if (remainEl) remainEl.textContent = "距你 " + formatDist(distMeters);
 
     overlayEl.hidden = false;
     void overlayEl.offsetWidth;
@@ -480,7 +481,11 @@ window.TopoFlight = (function () {
         "rotate(" + angleDeg.toFixed(1) + "deg) scale(" + craftScale.toFixed(3) + ")";
 
       var remainMeters = distMeters * (1 - eased);
-      if (remainEl) remainEl.textContent = remainMeters < 15 ? "已抵达" : formatDist(remainMeters);
+      if (remainEl) {
+        if (remainMeters < 15) remainEl.textContent = "已抵达";
+        else if (rawT > 0.88) remainEl.textContent = "正在降落 " + formatDist(remainMeters);
+        else remainEl.textContent = "距你 " + formatDist(remainMeters);
+      }
 
       if (rawT < 1) {
         flightState.rafId = requestAnimationFrame(frame);

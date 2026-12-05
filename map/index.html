@@ -16,10 +16,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.1.0/dist/index.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 
-  <link rel="stylesheet" href="./styles.css?v=20261204j" />
+  <link rel="stylesheet" href="./styles.css?v=20261205a" />
 </head>
 <body>
   <!-- z-index 0: Procedural Subtle Topographic Backdrop Before Tiles Settle -->
@@ -147,7 +145,9 @@
           <button class="cmd-chip" type="button" id="antipodeBtn" title="穿过地心传送至地球正背面">
             <code>/tp ~-</code><span>背面</span>
           </button>
-          <span class="cmd-tip-text">/tp 地名</span>
+          <button class="cmd-chip" type="button" id="cmdAutoBtn" title="自动乘飞行器巡航全球地标、社区图钉与当地电台">
+            <code>/auto</code><span>巡航</span>
+          </button>
         </div>
 
         <div class="search-results" id="citySearchResults" hidden></div>
@@ -278,12 +278,12 @@
         <span id="label3DBtn">2D 俯视</span>
       </button>
 
-      <button class="dock-btn" id="themeBtn" type="button" title="切换极简黑 / 纸白界面">
+      <button class="dock-btn is-active" id="themeBtn" type="button" title="切换自动时区光影 / 夜色 / 纸白界面">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.25"/>
           <path d="M8 2.5A5.5 5.5 0 0 1 8 13.5V2.5Z" fill="currentColor"/>
         </svg>
-        <span>黑 / 白</span>
+        <span id="themeBtnLabel">时区</span>
       </button>
 
       <button class="dock-btn is-active" id="soundBtn" type="button" aria-pressed="true" title="开关当地实时无线广播">
@@ -457,17 +457,36 @@
     OSM / Open-Meteo / Local FM
   </div>
 
+  <!-- Autopilot Cruise Pill (Only visible during /auto mode) -->
+  <button class="autopilot-pill" id="autopilotPill" type="button" hidden title="点击退出自动巡航">
+    <span class="autopilot-dot" aria-hidden="true"></span>
+    <span id="autopilotLabel">自动巡航</span>
+    <span class="autopilot-sep">/</span>
+    <span class="autopilot-exit">轻点退出</span>
+  </button>
+
+  <!-- Minimal Universe Portal Card (Opens on clicking hidden qilulu.com portal beacons) -->
+  <div class="portal-card" id="portalCard" role="dialog" aria-label="站内宇宙传送点" hidden>
+    <div class="portal-card-head">
+      <span class="portal-card-tag">QILULU PORTAL</span>
+      <button class="portal-card-close" id="portalCardClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="portal-card-title" id="portalCardTitle"></div>
+    <div class="portal-card-sub" id="portalCardSub"></div>
+    <a class="portal-card-go" id="portalCardLink" href="#">进入体验 ↗</a>
+  </div>
+
   <!-- Ephemeral Status Toast -->
   <div class="status-toast" id="statusToast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./sound.js?v=20261204g"></script>
-  <script src="./weather.js?v=20261204g"></script>
-  <script src="./culture.js?v=20261204g"></script>
-  <script src="./biosphere.js?v=20261204g"></script>
-  <script src="./radio.js?v=20261204g"></script>
-  <script src="./landmarks3d.js?v=20261204i"></script>
-  <script src="./flight.js?v=20261204h"></script>
-  <script src="./pins.js?v=20261204j"></script>
-  <script src="./app.js?v=20261204h"></script>
+  <script src="./sound.js?v=20261205a"></script>
+  <script src="./weather.js?v=20261205a"></script>
+  <script src="./culture.js?v=20261205a"></script>
+  <script src="./biosphere.js?v=20261205a"></script>
+  <script src="./radio.js?v=20261205a"></script>
+  <script src="./landmarks3d.js?v=20261205a"></script>
+  <script src="./flight.js?v=20261205a"></script>
+  <script src="./pins.js?v=20261205a"></script>
+  <script src="./app.js?v=20261205a"></script>
 </body>
 </html>

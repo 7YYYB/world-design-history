@@ -463,6 +463,33 @@ window.TopoWeather = (function () {
         }
       }
 
+      // Subtle Real-Time Solar Golden-Hour / Dawn / Dusk Atmospheric Horizon Tint
+      if (solarPhase === "golden" || solarPhase === "dawn" || solarPhase === "dusk") {
+        var solarGrad = ctx.createRadialGradient(
+          width * (solarPhase === "dawn" ? 0.84 : 0.18),
+          height * 0.14,
+          0,
+          width * (solarPhase === "dawn" ? 0.84 : 0.18),
+          height * 0.14,
+          Math.max(width, height) * 0.78
+        );
+        if (solarPhase === "golden") {
+          solarGrad.addColorStop(0, isDark ? "rgba(255, 196, 118, 0.12)" : "rgba(255, 186, 98, 0.14)");
+          solarGrad.addColorStop(0.55, isDark ? "rgba(232, 146, 92, 0.04)" : "rgba(248, 196, 134, 0.05)");
+          solarGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        } else if (solarPhase === "dawn") {
+          solarGrad.addColorStop(0, isDark ? "rgba(244, 178, 162, 0.13)" : "rgba(252, 192, 168, 0.14)");
+          solarGrad.addColorStop(0.55, isDark ? "rgba(154, 132, 198, 0.05)" : "rgba(220, 196, 232, 0.05)");
+          solarGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        } else {
+          solarGrad.addColorStop(0, isDark ? "rgba(218, 142, 168, 0.12)" : "rgba(196, 162, 206, 0.11)");
+          solarGrad.addColorStop(0.55, isDark ? "rgba(96, 112, 178, 0.05)" : "rgba(162, 176, 214, 0.04)");
+          solarGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        }
+        ctx.fillStyle = solarGrad;
+        ctx.fillRect(0, 0, width, height);
+      }
+
       // Subtle atmospheric AQI haze whisper when local PM2.5 / AQI is elevated
       if (aqiLevel > 105) {
         var hazeA = Math.min(isDark ? 0.085 : 0.05, ((aqiLevel - 105) / 240) * (isDark ? 0.085 : 0.05));

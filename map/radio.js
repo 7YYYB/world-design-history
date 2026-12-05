@@ -192,6 +192,7 @@ window.TopoRadio = (function () {
   var lastBucketKey = "";
   var activeRegionId = "";
   var tuneToken = 0;
+  var playToken = 0;
 
   function haversineKm(lng1, lat1, lng2, lat2) {
     var R = 6371;
@@ -256,6 +257,8 @@ window.TopoRadio = (function () {
   function supportsHls() {
     return Boolean(
       (window.Hls && window.Hls.isSupported()) ||
+      window.MediaSource ||
+      window.ManagedMediaSource ||
       audio.canPlayType("application/vnd.apple.mpegurl")
     );
   }
@@ -268,6 +271,7 @@ window.TopoRadio = (function () {
   }
 
   function destroyStream() {
+    playToken += 1;
     clearTimeout(stallTimer);
     cancelAnimationFrame(fadeRaf);
     if (hls) {
@@ -349,19 +353,40 @@ window.TopoRadio = (function () {
     clearTimeout(stallTimer);
     stallTimer = setTimeout(function () {
       if (status === "tuning") handleStreamFailure();
-    }, 3500);
+    }, 4500);
 
-    if (isHls && window.Hls && window.Hls.isSupported()) {
-      hls = new window.Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 14 });
-      hls.on(window.Hls.Events.ERROR, function (_, data) {
-        if (data && data.fatal) handleStreamFailure();
-      });
-      hls.loadSource(st.url);
-      hls.attachMedia(audio);
-      hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
-        if (!enabled || !userActivated) return;
+    var myToken = ++playToken;
+    var nativeHls = Boolean(audio.canPlayType("application/vnd.apple.mpegurl"));
+
+    function attachHlsLib() {
+      if (myToken !== playToken || !enabled || !userActivated) return;
+      if (window.Hls && window.Hls.isSupported()) {
+        hls = new window.Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 14 });
+        hls.on(window.Hls.Events.ERROR, function (_, data) {
+          if (data && data.fatal) handleStreamFailure();
+        });
+        hls.loadSource(st.url);
+        hls.attachMedia(audio);
+        hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
+          if (myToken !== playToken || !enabled || !userActivated) return;
+          audio.play().catch(function () {});
+        });
+      } else if (nativeHls) {
+        audio.src = st.url;
         audio.play().catch(function () {});
-      });
+      } else {
+        handleStreamFailure();
+      }
+    }
+
+    if (isHls && !nativeHls) {
+      if (window.Hls) {
+        attachHlsLib();
+      } else if (window.TopoLazy && typeof window.TopoLazy.loadHls === "function") {
+        window.TopoLazy.loadHls().then(attachHlsLib).catch(handleStreamFailure);
+      } else {
+        handleStreamFailure();
+      }
     } else {
       audio.src = st.url;
       audio.play().catch(function () {});

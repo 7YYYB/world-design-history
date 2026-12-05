@@ -22,9 +22,12 @@ window.TopoPins = (function () {
     user: null,
     isAdmin: false,
     ipDisplay: "",
+    visitorGeo: null,
     pins: [],
+    globalPins: [],
     pinMap: {},
     markers: [],
+    constellationBound: false,
     fetchTimer: null,
     activeCard: null, // { kind: 'pin'|'nature', pin?, photo?, comments: [], flipped: false }
     selectedFile: null,
@@ -218,6 +221,9 @@ window.TopoPins = (function () {
         state.user = res.data.user || null;
         state.isAdmin = Boolean(res.data.isAdmin);
         state.ipDisplay = res.data.ipDisplay || "";
+        if (res.data.geo && typeof res.data.geo.lat === "number" && typeof res.data.geo.lng === "number") {
+          state.visitorGeo = res.data.geo;
+        }
         syncAdminBadge();
       }
       return state;
@@ -314,8 +320,108 @@ window.TopoPins = (function () {
     });
   }
 
+  function buildConstellationGeoJson() {
+    return {
+      type: "FeatureCollection",
+      features: state.globalPins.map(function (p) {
+        return {
+          type: "Feature",
+          properties: {
+            id: p.id,
+            label: p.placeLabel || p.caption || (p.authorName ? "@" + p.authorName : p.authorIpDisplay),
+            hasPhoto: p.photoStatus === "active" && p.thumbUrl ? 1 : 0
+          },
+          geometry: {
+            type: "Point",
+            coordinates: [p.lng, p.lat]
+          }
+        };
+      })
+    };
+  }
+
+  function syncConstellationTheme() {
+    if (!ctx.map) return;
+    var isDark = !ctx.getTheme || ctx.getTheme() !== "light";
+    if (ctx.map.getLayer("community-constellation-halo")) {
+      ctx.map.setPaintProperty("community-constellation-halo", "circle-color", isDark ? "#ffd078" : "#c7852b");
+      ctx.map.setPaintProperty("community-constellation-halo", "circle-opacity", isDark ? 0.32 : 0.22);
+    }
+    if (ctx.map.getLayer("community-constellation-core")) {
+      ctx.map.setPaintProperty("community-constellation-core", "circle-color", isDark ? "#fff4d6" : "#9c5e12");
+      ctx.map.setPaintProperty("community-constellation-core", "circle-stroke-color", isDark ? "rgba(255, 208, 120, 0.72)" : "rgba(255, 250, 240, 0.92)");
+    }
+  }
+
+  function ensureConstellationLayers() {
+    if (!ctx.map) return;
+    var data = buildConstellationGeoJson();
+    if (!ctx.map.getSource("community-constellation-src")) {
+      try {
+        ctx.map.addSource("community-constellation-src", { type: "geojson", data: data });
+        var beforeId = ctx.map.getLayer("place-labels") ? "place-labels" : undefined;
+        ctx.map.addLayer({
+          id: "community-constellation-halo",
+          type: "circle",
+          source: "community-constellation-src",
+          maxzoom: 12.2,
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 9, 6, 14, 11, 20],
+            "circle-color": "#ffd078",
+            "circle-blur": 0.95,
+            "circle-opacity": 0.32
+          }
+        }, beforeId);
+        ctx.map.addLayer({
+          id: "community-constellation-core",
+          type: "circle",
+          source: "community-constellation-src",
+          maxzoom: 12.2,
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 3.2, 7, 4.4, 11, 5.4],
+            "circle-color": "#fff4d6",
+            "circle-stroke-width": 1.3,
+            "circle-stroke-color": "rgba(255, 208, 120, 0.72)"
+          }
+        }, beforeId);
+      } catch (_) {}
+    } else {
+      ctx.map.getSource("community-constellation-src").setData(data);
+    }
+    syncConstellationTheme();
+
+    if (!state.constellationBound) {
+      state.constellationBound = true;
+      ctx.map.on("mouseenter", "community-constellation-core", function () {
+        ctx.map.getCanvas().style.cursor = "pointer";
+      });
+      ctx.map.on("mouseleave", "community-constellation-core", function () {
+        ctx.map.getCanvas().style.cursor = "";
+      });
+      ctx.map.on("click", "community-constellation-core", function (e) {
+        var feat = e && e.features && e.features[0];
+        if (!feat || !feat.properties || !feat.properties.id) return;
+        openPinById(feat.properties.id, null, true);
+      });
+    }
+  }
+
+  function loadGlobalConstellations() {
+    apiFetch("/api/pins?limit=80").then(function (res) {
+      if (!res.ok || !res.data || !Array.isArray(res.data.pins)) return;
+      state.globalPins = res.data.pins;
+      ensureConstellationLayers();
+    }).catch(function () {});
+  }
+
   function loadPinsInViewport() {
     if (!ctx.map) return;
+    // At global/macro zoom (< 10.6), show clean luminous amber star constellations instead of cluttered DOM thumbnails
+    if (ctx.map.getZoom() < 10.6) {
+      clearPinMarkers();
+      ensureConstellationLayers();
+      return;
+    }
     var b = ctx.map.getBounds();
     if (!b) return;
     var url =
@@ -339,7 +445,7 @@ window.TopoPins = (function () {
     state.fetchTimer = setTimeout(loadPinsInViewport, 360);
   }
 
-  function openPinById(pinId, triggerEl, flyFirst) {
+  function openPinById(pinId, triggerEl, flyFirst, isSharedArrival) {
     apiFetch("/api/pins/" + encodeURIComponent(pinId)).then(function (res) {
       if (!res.ok || !res.data || !res.data.pin) {
         toast((res.data && res.data.error) || "该坐标照片不存在或已被移除", 2600);
@@ -350,16 +456,25 @@ window.TopoPins = (function () {
       state.pinMap[pin.id] = pin;
       if (!state.pins.some(function (x) { return x.id === pin.id; })) {
         state.pins.unshift(pin);
-        renderPinMarkers();
+        if (ctx.map && ctx.map.getZoom() >= 10.6) renderPinMarkers();
       }
 
       if (flyFirst && ctx.flyToTarget) {
+        var userLoc = ctx.getUserLocation ? ctx.getUserLocation() : null;
+        var origin = userLoc || (state.visitorGeo && typeof state.visitorGeo.lng === "number" ? state.visitorGeo : null);
+        if (isSharedArrival && origin && ctx.map) {
+          // Position briefly at visitor's own city so the shared-link flight departs dramatically from home
+          ctx.map.jumpTo({ center: [origin.lng, origin.lat], zoom: 9.8, pitch: 0, bearing: 0 });
+          var fromLabel = (state.visitorGeo && state.visitorGeo.region) ? state.visitorGeo.region : "当前所在城市";
+          toast("正从 " + fromLabel + " 起飞前往分享坐标...", 2600);
+        }
         ctx.flyToTarget({
           lng: pin.lng,
           lat: pin.lat,
-          label: pin.placeLabel || ("@" + pin.authorName),
+          label: pin.placeLabel || (pin.authorName ? "@" + pin.authorName : pin.authorIpDisplay),
           zoom: 15.8,
-          fromUserLocation: true,
+          fromCoord: isSharedArrival && origin ? [origin.lng, origin.lat] : null,
+          fromUserLocation: !isSharedArrival,
           onArrive: function () {
             openLightbox({ kind: "pin", pin: pin, comments: comments }, null);
           }
@@ -1295,6 +1410,8 @@ window.TopoPins = (function () {
           resetComposerForm();
           closePinModal();
           updatePinInList(createdPin);
+          state.globalPins.unshift(createdPin);
+          ensureConstellationLayers();
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(shareUrl).catch(function () {});
           }
@@ -1369,20 +1486,23 @@ window.TopoPins = (function () {
 
     bindLightboxGestures();
     bindModalEvents();
-    refreshSession();
+    var sessionPromise = refreshSession();
 
     if (ctx.map) {
       ctx.map.on("moveend", scheduleViewportReload);
       setTimeout(loadPinsInViewport, 500);
+      setTimeout(loadGlobalConstellations, 650);
     }
 
-    // Check URL for shared ?pin=<id> deep-link -> launch aircraft flight right to it!
+    // Check URL for shared ?pin=<id> deep-link -> wait briefly for visitor city geo, then launch cross-city arrival flight!
     var params = new URLSearchParams(window.location.search);
     var sharedPinId = params.get("pin");
     if (sharedPinId) {
-      setTimeout(function () {
-        openPinById(sharedPinId, null, true);
-      }, 900);
+      sessionPromise.then(function () {
+        setTimeout(function () {
+          openPinById(sharedPinId, null, true, true);
+        }, 480);
+      });
     }
   }
 
@@ -1396,6 +1516,9 @@ window.TopoPins = (function () {
     closeLightbox: closeLightbox,
     isLightboxOpen: function () { return lb.open; },
     handleOpCommand: handleOpCommand,
-    reloadPins: loadPinsInViewport
+    reloadPins: loadPinsInViewport,
+    syncTheme: syncConstellationTheme,
+    getGlobalPins: function () { return state.globalPins.slice(); },
+    getVisitorGeo: function () { return state.visitorGeo; }
   };
 })();

@@ -40,6 +40,7 @@ window.TopoPins = (function () {
   // Interactive 3D Lightbox Zoom + Parallax + Horizontal Drag-Flip Physics
   var lb = {
     open: false,
+    isTextOnly: false,
     flipped: false,
     zoom: 1,
     panX: 0,
@@ -64,6 +65,8 @@ window.TopoPins = (function () {
     glareX: 50,
     glareY: 50,
     rafId: null,
+    openTimer: null,
+    closeTimer: null,
     lastTriggerEl: null
   };
 
@@ -278,6 +281,29 @@ window.TopoPins = (function () {
     state.markers = [];
   }
 
+  function formatNoteSnippet(text, maxUnits, cutUnits) {
+    var clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return "坐标笔记";
+    var chars = Array.from(clean);
+    var total = 0;
+    for (var i = 0; i < chars.length; i++) {
+      var cp = chars[i].codePointAt(0);
+      total += cp > 0x2e7f ? 1 : (cp <= 0x00ff ? 0.56 : 0.85);
+    }
+    if (total <= (maxUnits || 8.5)) return clean;
+    var acc = 0;
+    var out = "";
+    var limit = cutUnits || 7.0;
+    for (var j = 0; j < chars.length; j++) {
+      var c = chars[j];
+      var w = c.codePointAt(0) > 0x2e7f ? 1 : (c.codePointAt(0) <= 0x00ff ? 0.56 : 0.85);
+      if (acc + w > limit) break;
+      out += c;
+      acc += w;
+    }
+    return out.replace(/[\s，,。\.、；;：:！!？?…]+$/, "") + "……";
+  }
+
   function renderPinMarkers() {
     if (!ctx.map) return;
     clearPinMarkers();
@@ -298,11 +324,11 @@ window.TopoPins = (function () {
             '<img src="' + esc(pin.thumbUrl) + '" alt="" loading="lazy" />' +
           "</span>";
       } else if (isTextOnly) {
-        var snippet = (pin.caption || "").slice(0, 10);
+        var snippet = formatNoteSnippet(pin.caption, 8.5, 7.0);
         btn.innerHTML =
           '<span class="user-pin-note-pill">' +
             '<span class="user-pin-note-dot"></span>' +
-            "<span>" + esc(snippet || "坐标笔记") + "</span>" +
+            '<span class="user-pin-note-text">' + esc(snippet) + "</span>" +
           "</span>";
       } else {
         btn.innerHTML = '<span class="user-pin-memory-dot"></span>';
@@ -521,27 +547,79 @@ window.TopoPins = (function () {
     applyImgZoomTransform();
   }
 
-  function setFlipped(nextFlipped) {
-    lb.flipped = Boolean(nextFlipped);
-    lb.dragFlipDeg = 0;
-    if (lb.flipped) resetImgZoom();
-    if (els.lightboxCard) {
-      els.lightboxCard.classList.toggle("is-flipped", lb.flipped);
+  function wakeFromSettledBack() {
+    if (!els.lightboxCard || !els.lightboxFlipper) return;
+    if (els.lightboxCard.classList.contains("is-back-settled")) {
+      els.lightboxCard.classList.remove("is-back-settled");
+      els.lightboxCard.classList.add("is-3d-active");
+      els.lightboxFlipper.style.transform = "rotateX(0deg) rotateY(180deg)";
+      void els.lightboxFlipper.offsetWidth;
     }
   }
 
+  function setFlipped(nextFlipped) {
+    if (lb.isTextOnly) return;
+    wakeFromSettledBack();
+    lb.flipped = Boolean(nextFlipped);
+    lb.dragFlipDeg = 0;
+    lb.targetRX = 0;
+    lb.targetRY = 0;
+    if (lb.flipped) resetImgZoom();
+    if (els.lightboxCard) {
+      els.lightboxCard.classList.toggle("is-flipped", lb.flipped);
+      els.lightboxCard.classList.add("is-3d-active");
+    }
+    startLightboxLoop();
+  }
+
   function startLightboxLoop() {
+    if (!lb.open || lb.isTextOnly) return;
     cancelAnimationFrame(lb.rafId);
+    lb.rafId = null;
+
     function tick() {
-      if (!lb.open) return;
+      if (!lb.open || lb.isTextOnly) {
+        lb.rafId = null;
+        return;
+      }
+
+      // Only apply 3D hover tilt on the front photo face; keep the comment back face dead flat & crisp
+      var allowTilt = !lb.flipped && lb.zoom <= 1.02 && !lb.isDraggingCard;
       var baseFlip = lb.flipped ? 180 : 0;
-      var desiredY = baseFlip + lb.dragFlipDeg + (lb.zoom <= 1.02 && !lb.isDraggingCard ? lb.targetRY : 0);
-      var desiredX = (lb.zoom <= 1.02 && !lb.isDraggingCard) ? lb.targetRX : 0;
-      var lerp = lb.isDraggingCard ? 0.34 : 0.11;
+      var desiredY = baseFlip + lb.dragFlipDeg + (allowTilt ? lb.targetRY : 0);
+      var desiredX = allowTilt ? lb.targetRX : 0;
+      var lerp = lb.isDraggingCard ? 0.34 : 0.14;
 
       lb.curRX += (desiredX - lb.curRX) * lerp;
       lb.curRY += (desiredY - lb.curRY) * lerp;
 
+      // Once flipped back face settles at 180deg, flatten into crisp native 2D rendering (zero GPU text blur)
+      if (lb.flipped && !lb.isDraggingCard && Math.abs(lb.curRY - 180) < 0.25 && Math.abs(lb.curRX) < 0.25) {
+        lb.curRY = 180;
+        lb.curRX = 0;
+        if (els.lightboxFlipper) els.lightboxFlipper.style.transform = "";
+        if (els.lightboxCard) {
+          els.lightboxCard.classList.remove("is-3d-active");
+          els.lightboxCard.classList.add("is-back-settled");
+        }
+        lb.rafId = null;
+        return;
+      }
+
+      // Once front photo face settles at rest (0, 0), clear 3D transform for native 1:1 sharpness
+      if (!lb.flipped && !lb.isDraggingCard && Math.abs(desiredX) < 0.05 && Math.abs(desiredY) < 0.05 && Math.abs(lb.curRX) < 0.08 && Math.abs(lb.curRY) < 0.08) {
+        lb.curRX = 0;
+        lb.curRY = 0;
+        if (els.lightboxFlipper) els.lightboxFlipper.style.transform = "";
+        if (els.lightboxCard) els.lightboxCard.classList.remove("is-3d-active");
+        lb.rafId = null;
+        return;
+      }
+
+      if (els.lightboxCard) {
+        els.lightboxCard.classList.remove("is-back-settled");
+        els.lightboxCard.classList.add("is-3d-active");
+      }
       if (els.lightboxFlipper) {
         els.lightboxFlipper.style.transform =
           "rotateX(" + lb.curRX.toFixed(2) + "deg) rotateY(" + lb.curRY.toFixed(2) + "deg)";
@@ -552,6 +630,7 @@ window.TopoPins = (function () {
       }
       lb.rafId = requestAnimationFrame(tick);
     }
+
     lb.rafId = requestAnimationFrame(tick);
   }
 
@@ -918,6 +997,11 @@ window.TopoPins = (function () {
 
   function openLightbox(cardData, triggerEl) {
     if (!els.photoLightbox || !els.lightboxCard) return;
+    clearTimeout(lb.openTimer);
+    clearTimeout(lb.closeTimer);
+    cancelAnimationFrame(lb.rafId);
+    lb.rafId = null;
+
     state.activeCard = cardData;
     var isTextOnly = Boolean(
       cardData && cardData.kind === "pin" && cardData.pin &&
@@ -925,6 +1009,7 @@ window.TopoPins = (function () {
     );
     lb.lastTriggerEl = triggerEl || null;
     lb.open = true;
+    lb.isTextOnly = isTextOnly;
     lb.flipped = false;
     lb.curRX = 0;
     lb.curRY = 0;
@@ -932,7 +1017,7 @@ window.TopoPins = (function () {
     lb.targetRY = 0;
     lb.dragFlipDeg = 0;
     resetImgZoom();
-    els.lightboxCard.classList.remove("is-flipped");
+    els.lightboxCard.classList.remove("is-flipped", "is-back-settled", "is-3d-active");
     els.lightboxCard.classList.toggle("is-text-only", isTextOnly);
     var metaEl = els.lightboxCard.querySelector(".photo-lightbox-meta");
     if (metaEl) metaEl.hidden = isTextOnly;
@@ -943,64 +1028,79 @@ window.TopoPins = (function () {
     els.photoLightbox.hidden = false;
     els.photoLightbox.classList.remove("is-open");
 
-    var dx = 0;
-    var dy = 24;
-    var startScale = 0.22;
-    if (triggerEl && typeof triggerEl.getBoundingClientRect === "function") {
-      var rect = triggerEl.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        dx = rect.left + rect.width / 2 - window.innerWidth / 2;
-        dy = rect.top + rect.height / 2 - window.innerHeight / 2;
-        startScale = 0.16;
-      }
-    }
-
+    if (els.lightboxFlipper) els.lightboxFlipper.style.transform = "";
     els.lightboxCard.style.transition = "none";
     els.lightboxCard.style.opacity = "0";
-    els.lightboxCard.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(" + startScale + ")";
-    if (els.lightboxFlipper) els.lightboxFlipper.style.transform = "rotateX(0deg) rotateY(0deg)";
 
-    void els.lightboxCard.offsetWidth;
-    els.photoLightbox.classList.add("is-open");
-    els.lightboxCard.style.transition = "transform 0.44s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.30s ease";
-    els.lightboxCard.style.opacity = "1";
-    els.lightboxCard.style.transform = "translate3d(0,0,0) scale(1)";
+    if (isTextOnly) {
+      // Zero scale() transform on text-only reading card so Chromium never locks a low-res bitmap cache
+      els.lightboxCard.style.transform = "translate3d(0, 14px, 0)";
+      void els.lightboxCard.offsetWidth;
+      els.photoLightbox.classList.add("is-open");
+      els.lightboxCard.style.transition = "transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease";
+      els.lightboxCard.style.opacity = "1";
+      els.lightboxCard.style.transform = "translate3d(0, 0, 0)";
 
-    setTimeout(function () {
-      if (!lb.open) return;
-      els.lightboxCard.style.transition = "opacity 0.28s ease";
-      startLightboxLoop();
-    }, 450);
+      lb.openTimer = setTimeout(function () {
+        if (!lb.open) return;
+        els.lightboxCard.style.transition = "";
+        els.lightboxCard.style.transform = "";
+      }, 260);
+    } else {
+      var dx = 0;
+      var dy = 20;
+      if (triggerEl && typeof triggerEl.getBoundingClientRect === "function") {
+        var rect = triggerEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          dx = (rect.left + rect.width / 2 - window.innerWidth / 2) * 0.32;
+          dy = (rect.top + rect.height / 2 - window.innerHeight / 2) * 0.32;
+        }
+      }
+      // Keep startScale high (0.86) and clear transform after settle so GPU rasterization stays native 1:1
+      els.lightboxCard.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(0.86)";
+      void els.lightboxCard.offsetWidth;
+      els.photoLightbox.classList.add("is-open");
+      els.lightboxCard.style.transition = "transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.26s ease";
+      els.lightboxCard.style.opacity = "1";
+      els.lightboxCard.style.transform = "translate3d(0, 0, 0) scale(1)";
+
+      lb.openTimer = setTimeout(function () {
+        if (!lb.open) return;
+        els.lightboxCard.style.transition = "";
+        els.lightboxCard.style.transform = "";
+      }, 360);
+    }
   }
 
   function closeLightbox() {
     if (!lb.open || !els.photoLightbox || !els.lightboxCard) return;
+    clearTimeout(lb.openTimer);
+    clearTimeout(lb.closeTimer);
     lb.open = false;
     cancelAnimationFrame(lb.rafId);
+    lb.rafId = null;
     resetImgZoom();
 
-    var dx = 0;
-    var dy = 18;
-    var endScale = 0.84;
-    if (lb.lastTriggerEl && document.body.contains(lb.lastTriggerEl)) {
-      var rect = lb.lastTriggerEl.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        dx = rect.left + rect.width / 2 - window.innerWidth / 2;
-        dy = rect.top + rect.height / 2 - window.innerHeight / 2;
-        endScale = 0.2;
-      }
+    els.photoLightbox.classList.remove("is-open");
+    if (lb.isTextOnly) {
+      els.lightboxCard.style.transition = "transform 0.20s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease";
+      els.lightboxCard.style.transform = "translate3d(0, 10px, 0)";
+      els.lightboxCard.style.opacity = "0";
+    } else {
+      els.lightboxCard.style.transition = "transform 0.24s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.20s ease";
+      els.lightboxCard.style.transform = "translate3d(0, 12px, 0) scale(0.92)";
+      els.lightboxCard.style.opacity = "0";
     }
 
-    els.lightboxCard.style.transition = "transform 0.30s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.24s ease";
-    els.lightboxCard.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(" + endScale + ")";
-    els.lightboxCard.style.opacity = "0";
-    els.photoLightbox.classList.remove("is-open");
-
-    setTimeout(function () {
+    lb.closeTimer = setTimeout(function () {
       if (!lb.open && els.photoLightbox) {
         els.photoLightbox.hidden = true;
+        els.lightboxCard.classList.remove("is-flipped", "is-back-settled", "is-3d-active");
+        els.lightboxCard.style.transition = "";
+        els.lightboxCard.style.transform = "";
+        if (els.lightboxFlipper) els.lightboxFlipper.style.transform = "";
       }
-    }, 310);
+    }, 250);
   }
 
   function bindLightboxGestures() {
@@ -1015,21 +1115,23 @@ window.TopoPins = (function () {
       });
     }
 
-    // Mouse parallax tilt when not zoomed
+    // Mouse parallax tilt on front photo face ONLY (never blur text-only or flipped comment sheet)
     els.photoLightbox.addEventListener("pointermove", function (e) {
-      if (!lb.open || e.pointerType === "touch") return;
+      if (!lb.open || lb.isTextOnly || lb.flipped || e.pointerType === "touch") return;
       if (!lb.isDraggingCard && !lb.isPanningImg && lb.zoom <= 1.02) {
         var nx = (e.clientX / window.innerWidth) * 2 - 1;
         var ny = (e.clientY / window.innerHeight) * 2 - 1;
-        lb.targetRY = nx * 9.5;
-        lb.targetRX = -ny * 7.5;
+        lb.targetRY = nx * 8.5;
+        lb.targetRX = -ny * 6.5;
         lb.glareX = 50 + nx * 32;
         lb.glareY = 50 + ny * 32;
+        if (!lb.rafId) startLightboxLoop();
       }
     });
     els.photoLightbox.addEventListener("pointerleave", function () {
       lb.targetRX = 0;
       lb.targetRY = 0;
+      if (lb.open && !lb.isTextOnly && !lb.flipped && !lb.rafId) startLightboxLoop();
     });
 
     // PC Mouse Wheel Zoom on Front Photo (1x - 4x)
@@ -1107,6 +1209,9 @@ window.TopoPins = (function () {
       }
       if (lb.isDraggingCard) {
         var dx = e.clientX - lb.dragStartX;
+        if (Math.abs(dx) < 6 && Math.abs(lb.dragFlipDeg) < 0.5) return;
+        wakeFromSettledBack();
+        if (!lb.rafId) startLightboxLoop();
         var now = performance.now();
         var dt = Math.max(8, now - lb.lastDragTime);
         lb.dragVelocityX = (e.clientX - lb.lastDragX) / dt;
@@ -1124,11 +1229,13 @@ window.TopoPins = (function () {
       }
       if (lb.isDraggingCard) {
         lb.isDraggingCard = false;
-        var shouldToggle = Math.abs(lb.dragFlipDeg) > 48 || Math.abs(lb.dragVelocityX) > 0.55;
+        var moved = Math.abs(lb.dragFlipDeg) > 0.5;
+        var shouldToggle = Math.abs(lb.dragFlipDeg) > 48 || (moved && Math.abs(lb.dragVelocityX) > 0.55);
         if (shouldToggle) {
           setFlipped(!lb.flipped);
         } else {
           lb.dragFlipDeg = 0;
+          if (moved && !lb.rafId) startLightboxLoop();
         }
       }
     }

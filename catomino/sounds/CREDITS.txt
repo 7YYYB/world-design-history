@@ -1,0 +1,30 @@
+Catomino Real Acoustic Audio Pack Credits (100% CC0 / Public Domain)
+=====================================================================
+
+Ultra-Gentle Warm Mastered Real Cat Vocals & Purring:
+- meow_soft.wav, meow_trill.wav, meow_happy.wav, purr_soft.wav
+  Source: "Cat Purr & Meow" by KerZoven on OpenGameArt.org (CC0 1.0)
+- meow_chirp.wav, meow_gentle.wav
+  Source: kittyR open-source cat audio collection (trimmed & warm-EQ mastered)
+
+Cozy Acoustic BGM & Ambient Nature Beds:
+- bgm_cozy.mp3: "Cozy Puzzle In-Game 2 (90 BPM)" on OpenGameArt.org (CC0 1.0)
+- bgm_musicbox.mp3: "4 Music Box Tracks (Cute Tune)" on OpenGameArt.org (CC0 1.0)
+- bgm_guitar.ogg: Wikimedia Commons "Wikipedia guitar solo.ogg" (CC0 1.0)
+- amb_rain.mp3: "Amb Rain Loop 1" on OpenGameArt.org (CC0 1.0)
+- amb_ocean.mp3: "Beach Ocean Waves" on OpenGameArt.org (CC0 1.0)
+
+Real Acoustic Foley & Instruments:
+- plop_soft.ogg, plop_bump.ogg, cloth_rotate.ogg, leaf_rustle.ogg,
+  ui_click.ogg, ui_click2.ogg, lamp_switch.ogg
+  Source: Kenney RPG Audio & UI Audio Packs (CC0 1.0)
+- guitar_a.ogg, guitar_g.ogg
+  Source: Wikimedia Commons "A-major.ogg" & "G chord.ogg" (Public Domain / CC)
+- mug_clink.ogg: "Cutlery Sounds" on OpenGameArt.org (CC0 1.0)
+- bell_ding.mp3: "Bell Dings / Chimes" on OpenGameArt.org (CC0 1.0)
+- bell_chime.mp3: "Bell Arpeggio 24" on OpenGameArt.org (CC0 1.0)
+- shutter.mp3: "Camera" on OpenGameArt.org (CC0 1.0)
+- bubble.mp3: "Bubbles Pop" on OpenGameArt.org (CC0 1.0)
+- water_splash.mp3: "6 Short Water Splashes" on OpenGameArt.org (CC0 1.0)
+- fire_crackle.mp3: "Fireplace Sound Loop" on OpenGameArt.org (CC0 1.0)
+- crunch.mp3: "Apple Bite" on OpenGameArt.org (CC0 1.0)

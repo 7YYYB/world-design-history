@@ -857,14 +857,20 @@
     const furTex = getFurCoatTexture(p);
     const furBump = getFurBumpTexture();
 
-    const baseMat = new THREE.MeshStandardMaterial({
-      map: furTex, bumpMap: furBump, bumpScale: 0.011, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.25
+    const darkFurCoat = p.base === '#28252c' || p.base === '#2e2e36' || p.base === '#544d4b';
+    const velvetSheen = linColor(darkFurCoat ? '#b8a6c4' : (p.highlight || '#fff5e4'));
+
+    const baseMat = new THREE.MeshPhysicalMaterial({
+      map: furTex, bumpMap: furBump, bumpScale: 0.011, roughness: 0.88, metalness: 0.0,
+      sheen: 0.78, sheenRoughness: 0.62, sheenColor: velvetSheen, envMapIntensity: 0.24
     });
-    const bellyMat = new THREE.MeshStandardMaterial({
-      color: linColor(p.belly || p.highlight), bumpMap: furBump, bumpScale: 0.008, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.22
+    const bellyMat = new THREE.MeshPhysicalMaterial({
+      color: linColor(p.belly || p.highlight), bumpMap: furBump, bumpScale: 0.008, roughness: 0.90, metalness: 0.0,
+      sheen: 0.68, sheenRoughness: 0.65, sheenColor: linColor('#fff7eb'), envMapIntensity: 0.22
     });
-    const maskMat = new THREE.MeshStandardMaterial({
-      color: linColor(p.mask || p.shadow), bumpMap: furBump, bumpScale: 0.01, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.25
+    const maskMat = new THREE.MeshPhysicalMaterial({
+      color: linColor(p.mask || p.shadow), bumpMap: furBump, bumpScale: 0.01, roughness: 0.88, metalness: 0.0,
+      sheen: 0.74, sheenRoughness: 0.64, sheenColor: linColor('#d4c2b2'), envMapIntensity: 0.24
     });
     const outlineMat = new THREE.MeshBasicMaterial({ color: linColor('#ffffff'), side: THREE.BackSide, transparent: true, opacity: 0.96 });
 
@@ -908,7 +914,7 @@
       }
     } else {
       const cushionGeo = new THREE.SphereGeometry(BODY_R, 28, 20);
-      const bridgeGeo = new THREE.CylinderGeometry(BODY_R, BODY_R, 1.0, 24, 1, true);
+      const bridgeGeo = new THREE.CylinderGeometry(BODY_R * 1.015, BODY_R * 1.015, 1.0, 26, 1, true);
       const shadowGeo = new THREE.PlaneGeometry(1.18, 1.18);
       const coordToIdx = new Map();
 
@@ -997,6 +1003,7 @@
     outlineGroup.add(headOut);
 
     const faceRig = new THREE.Group(); faceRig.scale.setScalar(headScale); headGroup.add(faceRig);
+    const hatMount = new THREE.Group(); faceRig.add(hatMount);
 
     const tuftGeo = new THREE.ConeGeometry(0.075, 0.16, 8);
     for (const side of [-1, 1]) {
@@ -1069,7 +1076,7 @@
       }
     }
 
-    const faces = { open: new THREE.Group(), lifted: new THREE.Group(), happy: new THREE.Group(), grumpy: new THREE.Group(), blink: new THREE.Group() };
+    const faces = { open: new THREE.Group(), lifted: new THREE.Group(), happy: new THREE.Group(), grumpy: new THREE.Group(), blink: new THREE.Group(), yawn: new THREE.Group() };
     Object.values(faces).forEach(fg => faceRig.add(fg));
 
     const eyeColorMat = new THREE.MeshStandardMaterial({ color: linColor(p.eye), roughness: 0.08, metalness: 0.08, envMapIntensity: 1.4 });
@@ -1134,9 +1141,18 @@
     const frown = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.015, 8, 12, Math.PI), lineMat);
     frown.position.set(0, -0.14, 0.355); faces.grumpy.add(frown);
 
+    // Adorable sleepy Big Yawn expression!
+    for (const side of [-1, 1]) {
+      const arc = new THREE.Mesh(happyArcGeo, lineMat); arc.position.set(side * 0.16, 0.04, 0.35); faces.yawn.add(arc);
+    }
+    const yawnMouth = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), new THREE.MeshBasicMaterial({ color: linColor('#e65c78') }));
+    yawnMouth.position.set(0, -0.13, 0.355); yawnMouth.scale.set(0.95, 1.28, 0.45); faces.yawn.add(yawnMouth);
+    const yawnTongue = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshBasicMaterial({ color: linColor('#ff9eb5') }));
+    yawnTongue.position.set(0, -0.165, 0.372); yawnTongue.scale.set(1.0, 0.72, 0.45); faces.yawn.add(yawnTongue);
+
     // 4. Bean Paws with Pink Toe-Bean Pads
     const pawCol = p.pattern === 'tuxedo' ? '#ffffff' : (p.pattern === 'siamese' ? p.mask : p.highlight);
-    const pawMat = new THREE.MeshStandardMaterial({ color: linColor(pawCol), bumpMap: furBump, bumpScale: 0.008, roughness: 0.84, envMapIntensity: 0.22 });
+    const pawMat = new THREE.MeshPhysicalMaterial({ color: linColor(pawCol), bumpMap: furBump, bumpScale: 0.008, roughness: 0.86, sheen: 0.65, sheenRoughness: 0.65, sheenColor: linColor('#fff7eb'), envMapIntensity: 0.22 });
     const beanMat = new THREE.MeshStandardMaterial({ color: linColor('#f5a3b5'), roughness: 0.5 });
     const paws = [];
     for (const side of [-1, 1]) {
@@ -1190,15 +1206,19 @@
       const fz = headCoord[1] * 0.22 + second[1] * 0.78 + 0.5 - czOff;
       const fish = buildBlueFish3D(0.72); fish.position.set(fx, 0.54, fz); fish.rotation.y = 0.32; accessoryGroup.add(fish);
     } else if (p.prop === 'red_tie') {
-      const tieMat = new THREE.MeshStandardMaterial({ color: linColor('#e03042'), roughness: 0.42 });
-      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), tieMat);
-      knot.position.set(hx + 0.02, 0.50, hz + 0.34); accessoryGroup.add(knot);
+      const tieGroup = new THREE.Group();
+      tieGroup.position.set(hx + 0.02, 0.40, hz + 0.56);
+      tieGroup.rotation.x = -0.42;
+      const tieMat = new THREE.MeshStandardMaterial({ color: linColor('#e82e42'), roughness: 0.36 });
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), tieMat);
+      tieGroup.add(knot);
       for (const s of [-1, 1]) {
-        const wing = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.16, 6), tieMat);
-        wing.position.set(hx + 0.02 + s * 0.10, 0.50, hz + 0.35);
-        wing.rotation.z = s * Math.PI * 0.5; wing.scale.set(0.9, 1, 0.45);
-        accessoryGroup.add(wing);
+        const wing = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.18, 6), tieMat);
+        wing.position.set(s * 0.11, 0, 0.01);
+        wing.rotation.z = s * Math.PI * 0.5; wing.scale.set(0.95, 1, 0.48);
+        tieGroup.add(wing);
       }
+      accessoryGroup.add(tieGroup);
     } else if (p.prop === 'blue_slipper' && shape.length >= 2) {
       const second = shape.find(([x, y]) => x !== headCoord[0] || y !== headCoord[1]) || headCoord;
       const sx = headCoord[0] * 0.22 + second[0] * 0.78 + 0.5 - cxOff;
@@ -1218,12 +1238,78 @@
     root.traverse(obj => { if (obj.isMesh && obj !== outlineGroup && obj.parent !== shadowGroup) obj.userData = { type: 'cat', id: cat.id }; });
 
     const cv = {
-      root, pivot, shadowGroup, contactMat, headGroup, headOut, ears, faces, blushes, paws, tailPivot, accessoryGroup,
-      outlineGroup, outlineMat, zzzSprite, noteSprite, bubbleSprite, lastBubbleSig: '', bounds, rot,
-      baseHeadPos: { x: hx, y: headBaseY, z: hz }, tailBasePos, segments, bridges, headSegIdx, tailSegIdx, BODY_Y, BODY_SY
+      root, pivot, shadowGroup, contactMat, headGroup, headOut, faceRig, hatMount, ears, faces, blushes, paws, tailPivot, accessoryGroup,
+      outlineGroup, outlineMat, zzzSprite, noteSprite, bubbleSprite, lastBubbleSig: '', bounds, rot, hatId: 'none',
+      baseHeadPos: { x: hx, y: headBaseY, z: hz },
+      basePawPos: paws.map(pw => ({ x: pw.position.x, y: pw.position.y, z: pw.position.z })),
+      tailBasePos, segments, bridges, headSegIdx, tailSegIdx, BODY_Y, BODY_SY
     };
     updateSoftBridges(cv);
     return cv;
+  }
+
+  /** Build 5 adorable wearable 3D cat dress-up hats & accessories mounted onto faceRig! */
+  function buildCatHat3D(hatId) {
+    const g = new THREE.Group();
+    if (!hatId || hatId === 'none') return g;
+
+    if (hatId === 'straw_hat') {
+      const strawMat = new THREE.MeshStandardMaterial({ color: linColor('#f0cf84'), bumpMap: getRugBumpTexture(), bumpScale: 0.018, roughness: 0.82, envMapIntensity: 0.22 });
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.04, 22), strawMat);
+      brim.position.set(0, 0.31, 0.02); brim.castShadow = true; g.add(brim);
+      const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.17, 20), strawMat);
+      dome.position.set(0, 0.40, 0.02); dome.castShadow = true; g.add(dome);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.194, 0.196, 0.048, 20), new THREE.MeshStandardMaterial({ color: linColor('#e04b5a'), roughness: 0.55 }));
+      band.position.set(0, 0.345, 0.02); g.add(band);
+      g.rotation.z = -0.10;
+    } else if (hatId === 'crown') {
+      const goldMat = new THREE.MeshStandardMaterial({ color: linColor('#ffd24a'), metalness: 0.78, roughness: 0.20, envMapIntensity: 1.45 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.125, 0.11, 16), goldMat);
+      base.position.set(0, 0.35, 0.04); base.castShadow = true; g.add(base);
+      const rubyMat = new THREE.MeshStandardMaterial({ color: linColor('#ff4268'), roughness: 0.15, metalness: 0.15, envMapIntensity: 1.4 });
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const pt = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 8), goldMat);
+        pt.position.set(Math.cos(a) * 0.11, 0.44, 0.04 + Math.sin(a) * 0.11); g.add(pt);
+        const gem = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), rubyMat);
+        gem.position.set(Math.cos(a) * 0.11, 0.50, 0.04 + Math.sin(a) * 0.11); g.add(gem);
+      }
+      g.rotation.z = 0.08;
+    } else if (hatId === 'sunglasses') {
+      const lensMat = new THREE.MeshStandardMaterial({ color: linColor('#1a1c28'), roughness: 0.06, metalness: 0.35, envMapIntensity: 1.6 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: linColor('#f2c85b'), metalness: 0.8, roughness: 0.22, envMapIntensity: 1.3 });
+      for (const s of [-1, 1]) {
+        const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.028, 18), lensMat);
+        lens.rotation.x = Math.PI / 2; lens.scale.set(1.15, 1, 0.82); lens.position.set(s * 0.16, 0.055, 0.395); g.add(lens);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.015, 8, 20), rimMat);
+        rim.scale.set(1.15, 0.82, 1); rim.position.set(s * 0.16, 0.055, 0.405); g.add(rim);
+      }
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.02), rimMat);
+      bridge.position.set(0, 0.075, 0.405); g.add(bridge);
+    } else if (hatId === 'ribbon') {
+      const bowMat = new THREE.MeshStandardMaterial({ color: linColor('#ff7ca8'), roughness: 0.52, envMapIntensity: 0.35 });
+      const grp = new THREE.Group();
+      grp.position.set(-0.22, 0.32, 0.15); grp.rotation.z = 0.36;
+      grp.add(new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), bowMat));
+      for (const s of [-1, 1]) {
+        const loop = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), bowMat);
+        loop.position.set(s * 0.10, 0.01, 0); loop.scale.set(1.25, 0.82, 0.48); loop.castShadow = true; grp.add(loop);
+      }
+      g.add(grp);
+    } else if (hatId === 'flower') {
+      const grp = new THREE.Group();
+      grp.position.set(0.15, 0.35, 0.12); grp.rotation.z = -0.25; grp.rotation.x = 0.25;
+      const petMat = new THREE.MeshStandardMaterial({ color: linColor('#fffaf2'), roughness: 0.55 });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const pt = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), petMat);
+        pt.position.set(Math.cos(a) * 0.085, 0, Math.sin(a) * 0.085); pt.scale.set(1.2, 0.45, 0.85); pt.rotation.y = -a; grp.add(pt);
+      }
+      const mid = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), new THREE.MeshStandardMaterial({ color: linColor('#ffd447'), roughness: 0.4 }));
+      mid.position.y = 0.02; grp.add(mid);
+      g.add(grp);
+    }
+    return g;
   }
 
   const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vDir = new THREE.Vector3(), _upY = new THREE.Vector3(0, 1, 0), _quat = new THREE.Quaternion();
@@ -1920,34 +2006,34 @@
         pen.position.set(fx, fy, 0.12); pen.rotation.z = Math.PI; pen.scale.set(1, 1, 0.2); g.add(pen);
       }
     } else if (biome === 'autumn_study') {
-      // Cozy bookshelves / framed botanical art flanking the brick fireplace!
+      // Cozy framed botanical art positioned cleanly below top HUD bar!
       for (const sx of [-2.95, 2.95]) {
-        const frame = new THREE.Mesh(createBeveledBox(1.18, 0.96, 0.08, 0.05, 0.02), frameMat);
-        frame.position.set(sx, 1.68, 0.05); frame.castShadow = true; g.add(frame);
-        const canvas = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.74), new THREE.MeshStandardMaterial({ color: linColor('#f5e8cf'), roughness: 0.85 }));
-        canvas.position.set(sx, 1.68, 0.095); g.add(canvas);
-        const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.55), new THREE.MeshBasicMaterial({ map: getFoliageTexture('maple', sx < 0 ? '#d95830' : '#e69b32'), transparent: true }));
-        leaf.position.set(sx, 1.68, 0.105); g.add(leaf);
+        const frame = new THREE.Mesh(createBeveledBox(1.14, 0.88, 0.08, 0.05, 0.02), frameMat);
+        frame.position.set(sx, 1.44, 0.05); frame.castShadow = true; g.add(frame);
+        const canvas = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.66), new THREE.MeshStandardMaterial({ color: linColor('#f5e8cf'), roughness: 0.85 }));
+        canvas.position.set(sx, 1.44, 0.095); g.add(canvas);
+        const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.50), new THREE.MeshBasicMaterial({ map: getFoliageTexture('maple', sx < 0 ? '#d95830' : '#e69b32'), transparent: true }));
+        leaf.position.set(sx, 1.44, 0.105); g.add(leaf);
       }
     } else {
-      const win = new THREE.Group(); win.position.set(biome === 'moonlit' ? 0 : -1.2, 1.68, 0.03);
-      win.add(new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.35), winGlowMat));
-      const sill = new THREE.Mesh(createBeveledBox(3.9, 0.11, 0.26, 0.04, 0.02), frameMat); sill.position.set(0, -0.68, 0.08); sill.castShadow = true; win.add(sill);
+      const win = new THREE.Group(); win.position.set(biome === 'moonlit' ? 0 : -1.2, 1.62, 0.03);
+      win.add(new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.32), winGlowMat));
+      const sill = new THREE.Mesh(createBeveledBox(3.9, 0.11, 0.26, 0.04, 0.02), frameMat); sill.position.set(0, -0.66, 0.08); sill.castShadow = true; win.add(sill);
       for (const ox of [-1.8, 0, 1.8]) {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.40, 0.10), frameMat); b.position.set(ox, 0, 0.03); win.add(b);
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.36, 0.10), frameMat); b.position.set(ox, 0, 0.03); win.add(b);
       }
-      for (const oy of [-0.68, 0.02, 0.68]) {
+      for (const oy of [-0.66, 0.02, 0.66]) {
         const b = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.08, 0.10), frameMat); b.position.set(0, oy, 0.03); win.add(b);
       }
       g.add(win);
 
       if (biome === 'living_sun') {
-        const artFrame = new THREE.Mesh(createBeveledBox(1.15, 0.92, 0.08, 0.05, 0.02), frameMat);
-        artFrame.position.set(2.3, 1.65, 0.05); artFrame.castShadow = true; g.add(artFrame);
-        const artCanvas = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.72), new THREE.MeshStandardMaterial({ color: linColor('#fff7eb'), roughness: 0.85 }));
-        artCanvas.position.set(2.3, 1.65, 0.095); g.add(artCanvas);
-        const artHeart = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.50), new THREE.MeshBasicMaterial({ map: makeIconSpriteTexture('heart'), transparent: true }));
-        artHeart.position.set(2.3, 1.65, 0.105); g.add(artHeart);
+        const artFrame = new THREE.Mesh(createBeveledBox(1.10, 0.86, 0.08, 0.05, 0.02), frameMat);
+        artFrame.position.set(2.3, 1.46, 0.05); artFrame.castShadow = true; g.add(artFrame);
+        const artCanvas = new THREE.Mesh(new THREE.PlaneGeometry(0.90, 0.66), new THREE.MeshStandardMaterial({ color: linColor('#fff7eb'), roughness: 0.85 }));
+        artCanvas.position.set(2.3, 1.46, 0.095); g.add(artCanvas);
+        const artHeart = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), new THREE.MeshBasicMaterial({ map: makeIconSpriteTexture('heart'), transparent: true }));
+        artHeart.position.set(2.3, 1.46, 0.105); g.add(artHeart);
       } else if (biome === 'moonlit') {
         for (let i = 0; i < 13; i++) {
           const fx = -4.2 + i * 0.7, fy = 1.32 - Math.sin((i / 12) * Math.PI) * 0.26;
@@ -2333,12 +2419,18 @@
 
       this.cameraMode = 'diorama';
       this.mood = 'day';
+      this.weather = 'clear';
+      this.orbit = { yaw: 0, pitch: 0, zoom: 1.0, curYaw: 0, curPitch: 0, curZoom: 1.0 };
+      this.winZoom = 0;
       this.camCur = { x: 2, y: 10, z: 7, lx: 2, ly: 0.16, lz: 1.5, fov: 34, headPitch: -0.74 };
       this.camTarget = { ...this.camCur };
       this.parallax = { tx: 0, tz: 0, cx: 0, cz: 0 };
 
-      this.catViews = {}; this.matViews = {}; this.clutterViews = {}; this.interactiveProps = {};
-      this.particles = []; this.spriteParticles = []; this.treats = []; this.sunDust = []; this.lightBeams = [];
+      this.catViews = {}; this.catHats = {}; this.matViews = {}; this.clutterViews = {}; this.interactiveProps = {};
+      this.particles = []; this.spriteParticles = []; this.treats = []; this.yarnBalls = [];
+      this.sunDust = []; this.lightBeams = []; this.weatherParticles = [];
+      this.weatherGroup = new THREE.Group();
+      this.scene.add(this.weatherGroup);
       this.roombaRef = null; this.roombaPausedUntil = 0; this.crabRef = null; this.crabDanceUntil = 0; this.propAnims = null;
       this.boardCenter = { x: 2, z: 1.5 }; this.boardSpan = { w: 4, h: 3 }; this.isNarrow = false;
     }
@@ -2348,9 +2440,30 @@
       this.parallax.tz = Math.max(-1, Math.min(1, ndcY));
     }
 
+    orbitDelta(dYaw, dPitch) {
+      this.orbit.yaw = Math.max(-0.68, Math.min(0.68, this.orbit.yaw + dYaw));
+      this.orbit.pitch = Math.max(-0.24, Math.min(0.34, this.orbit.pitch + dPitch));
+    }
+
+    zoomDelta(delta) {
+      this.orbit.zoom = Math.max(0.66, Math.min(1.24, this.orbit.zoom + delta));
+    }
+
+    resetOrbit() {
+      this.orbit.yaw = 0;
+      this.orbit.pitch = 0;
+      this.orbit.zoom = 1.0;
+    }
+
+    setWinZoom(active) {
+      this.winZoom = active ? 1 : 0;
+    }
+
     setCameraMode(mode) {
       if (!CAMERA_PRESETS[mode]) return;
-      this.cameraMode = mode; this.fitCamera(false);
+      this.cameraMode = mode;
+      this.resetOrbit();
+      this.fitCamera(false);
       return CAMERA_PRESETS[mode];
     }
 
@@ -2370,6 +2483,106 @@
       const order = ['day', 'sunset', 'night'];
       const next = order[(order.indexOf(this.mood) + 1) % order.length];
       return { id: next, ...this.setMood(next) };
+    }
+
+    setWeather(weather) {
+      this.weather = weather || 'clear';
+      while (this.weatherGroup.children.length > 0) this.weatherGroup.remove(this.weatherGroup.children[0]);
+      this.weatherParticles = [];
+      const cx = this.boardCenter.x, cz = this.boardCenter.z;
+
+      if (this.weather === 'rain') {
+        const dropGeo = new THREE.PlaneGeometry(0.025, 0.56);
+        const dropMat = new THREE.MeshBasicMaterial({ color: linColor('#c9e6ff'), transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
+        for (let i = 0; i < 65; i++) {
+          const m = new THREE.Mesh(dropGeo, dropMat);
+          m.rotation.z = -0.18;
+          m.position.set(cx + (Math.random() - 0.5) * 14, 0.5 + Math.random() * 6.5, cz + (Math.random() - 0.5) * 9.5);
+          m.userData = { spd: 9.5 + Math.random() * 4.0 };
+          this.weatherGroup.add(m);
+          this.weatherParticles.push(m);
+        }
+      } else if (this.weather === 'snow') {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+        const g = c.getContext('2d');
+        const grd = g.createRadialGradient(32, 32, 4, 32, 32, 28);
+        grd.addColorStop(0, 'rgba(255,255,255,0.95)');
+        grd.addColorStop(0.55, 'rgba(235,246,255,0.55)');
+        grd.addColorStop(1, 'rgba(235,246,255,0)');
+        g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+        const snowTex = new THREE.CanvasTexture(c);
+        const snowMat = new THREE.SpriteMaterial({ map: snowTex, transparent: true, opacity: 0.85, depthWrite: false });
+        for (let i = 0; i < 55; i++) {
+          const sp = new THREE.Sprite(snowMat);
+          const sz = 0.14 + Math.random() * 0.12;
+          sp.scale.set(sz, sz, 1);
+          sp.position.set(cx + (Math.random() - 0.5) * 14, 0.5 + Math.random() * 6.0, cz + (Math.random() - 0.5) * 9.5);
+          sp.userData = { spd: 0.9 + Math.random() * 0.65, phase: Math.random() * Math.PI * 2 };
+          this.weatherGroup.add(sp);
+          this.weatherParticles.push(sp);
+        }
+      }
+      this.applyAtmosphere();
+      return { id: this.weather, label: this.weather === 'rain' ? '窗外细雨' : this.weather === 'snow' ? '冬日飘雪' : '晴朗微风' };
+    }
+
+    cycleWeather() {
+      const order = ['clear', 'rain', 'snow'];
+      const next = order[(order.indexOf(this.weather) + 1) % order.length];
+      return this.setWeather(next);
+    }
+
+    setCatHat(catId, hatId) {
+      this.catHats[catId] = hatId || 'none';
+      const cv = this.catViews[catId];
+      if (!cv) return;
+      while (cv.hatMount.children.length > 0) cv.hatMount.remove(cv.hatMount.children[0]);
+      cv.hatId = this.catHats[catId];
+      if (cv.hatId && cv.hatId !== 'none') {
+        const hat = buildCatHat3D(cv.hatId);
+        hat.traverse(o => { if (o.isMesh) o.userData = { type: 'cat', id: catId }; });
+        cv.hatMount.add(hat);
+      }
+    }
+
+    getCatTreePerchWorld() {
+      if (!this.propAnims?.catTreeRef) return null;
+      const wp = new THREE.Vector3();
+      this.propAnims.catTreeRef.group.getWorldPosition(wp);
+      return { x: wp.x, y: 1.36, z: wp.z };
+    }
+
+    getFireplaceWarmWorld() {
+      if (!this.propAnims?.fireRef) return null;
+      const wp = new THREE.Vector3();
+      this.propAnims.fireRef.group.getWorldPosition(wp);
+      return { x: wp.x, z: wp.z + 1.15 };
+    }
+
+    captureSnapshotDataURL() {
+      this.renderer.render(this.scene, this.camera);
+      return this.canvas.toDataURL('image/png');
+    }
+
+    spawnRollingYarnBall(wx, wz) {
+      const colors = ['#f27ca3', '#7dd4bc', '#ffd062'];
+      const col = colors[Math.floor(Math.random() * colors.length)];
+      const g = new THREE.Group();
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14), new THREE.MeshPhysicalMaterial({ color: linColor(col), roughness: 0.88, sheen: 0.7, sheenColor: linColor('#ffffff'), envMapIntensity: 0.2 }));
+      ball.castShadow = true; g.add(ball);
+      for (let i = 0; i < 3; i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.02, 6, 18), new THREE.MeshStandardMaterial({ color: linColor('#fff4ea'), roughness: 0.9 }));
+        ring.rotation.set(i * 0.9, i * 1.2, 0); g.add(ring);
+      }
+      g.position.set(wx, 0.42, wz);
+      this.treatGroup.add(g);
+      const ang = (Math.random() - 0.5) * 1.4 - Math.PI * 0.5;
+      const spd = 2.6 + Math.random() * 1.4;
+      this.yarnBalls.push({ mesh: g, vx: Math.cos(ang) * spd, vy: 2.2, vz: Math.sin(ang) * spd, life: 6.5 });
+      if (this.yarnBalls.length > 4) {
+        const old = this.yarnBalls.shift();
+        this.treatGroup.remove(old.mesh);
+      }
     }
 
     applyAtmosphere() {
@@ -2396,7 +2609,7 @@
       this.hemi.intensity = mp.hemiInt;
 
       this.sunLight.color.copy(linColor(mp.sunCol));
-      this.sunLight.intensity = mp.sunInt;
+      this.sunLight.intensity = mp.sunInt * (this.weather === 'rain' ? 0.80 : this.weather === 'snow' ? 0.88 : 1.0);
       this.sunLight.position.set(this.boardCenter.x + mp.sunOff[0], mp.sunOff[1], this.boardCenter.z + mp.sunOff[2]);
 
       this.rimLight.color.copy(linColor(mp.rimCol));
@@ -2404,11 +2617,12 @@
 
       for (const bm of this.lightBeams) {
         bm.material.color.copy(linColor(mp.beamCol));
-        bm.material.opacity = mp.beamOp;
+        bm.material.opacity = mp.beamOp * (this.weather === 'rain' ? 0.45 : 1.0);
       }
       if (this.propAnims?.lampRef && this.propAnims.lampRef.isOn) {
-        this.propAnims.lampRef.light.intensity = 0.58 * mp.lampMul;
-        this.propAnims.lampRef.shadeMat.emissiveIntensity = 0.36 * mp.lampMul;
+        const wBoost = this.weather === 'rain' ? 1.25 : 1.0;
+        this.propAnims.lampRef.light.intensity = 0.58 * mp.lampMul * wBoost;
+        this.propAnims.lampRef.shadeMat.emissiveIntensity = 0.36 * mp.lampMul * wBoost;
       }
       if (this.propAnims?.windowGlowMats) {
         const wCol = this.mood === 'night' ? '#8eb6f5' : this.mood === 'sunset' ? '#ffb05e' : '#ffefc0';
@@ -2460,7 +2674,9 @@
       this.level = level;
       while (this.levelGroup.children.length > 0) this.levelGroup.remove(this.levelGroup.children[0]);
       this.catViews = {}; this.matViews = {}; this.clutterViews = {}; this.interactiveProps = {};
-      this.particles = []; this.spriteParticles = []; this.treats = []; this.sunDust = []; this.lightBeams = [];
+      this.particles = []; this.spriteParticles = []; this.treats = []; this.yarnBalls = []; this.sunDust = []; this.lightBeams = [];
+      this.winZoom = 0;
+      this.resetOrbit();
       this.roombaRef = null; this.crabRef = null;
 
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -2591,13 +2807,14 @@
       }
       for (const cat of level.cats) {
         const cv = buildCat3D(cat, cat.initialRot || 0); this.levelGroup.add(cv.root); this.catViews[cat.id] = cv;
+        if (this.catHats[cat.id] && this.catHats[cat.id] !== 'none') this.setCatHat(cat.id, this.catHats[cat.id]);
       }
 
       this.cellsGroup = new THREE.Group(); this.previewGroup = new THREE.Group(); this.hintGroup = new THREE.Group();
       this.linkGroup = new THREE.Group(); this.particleGroup = new THREE.Group(); this.treatGroup = new THREE.Group();
       this.levelGroup.add(this.cellsGroup, this.previewGroup, this.hintGroup, this.linkGroup, this.particleGroup, this.treatGroup);
 
-      this.applyAtmosphere();
+      this.setWeather(this.weather);
       this.fitCamera(true);
     }
 
@@ -2634,7 +2851,10 @@
       else if (propKind === 'sandcastle') this.spawnSpriteParticles(wp.x, wp.y + 0.95, wp.z, 'sparkle', 5);
       else if (propKind === 'mug') this.spawnSpriteParticles(wp.x, wp.y + 0.65, wp.z, 'heart', 3);
       else if (propKind === 'plant') this.spawnParticles(wp.x, wp.y + 0.65, wp.z, 8, ['#8ae673', '#ffe278', '#ffb3cb']);
-      else if (propKind === 'yarn_basket') this.spawnParticles(wp.x, wp.y + 0.55, wp.z, 8, ['#f282a4', '#8fd6c2', '#ffd26b']);
+      else if (propKind === 'yarn_basket') {
+        this.spawnRollingYarnBall(wp.x, wp.z - 0.35);
+        this.spawnParticles(wp.x, wp.y + 0.55, wp.z, 8, ['#f282a4', '#8fd6c2', '#ffd26b']);
+      }
       else if (propKind === 'tub_bubbles') this.spawnParticles(wp.x, wp.y + 0.75, wp.z, 12, ['#ffffff', '#aeeeff', '#ffd4ec']);
       else if (propKind === 'crab') { this.crabDanceUntil = performance.now() / 1000 + 2.0; this.spawnSpriteParticles(wp.x, wp.y + 0.65, wp.z, 'note', 3); }
       else if (propKind === 'roomba') { this.roombaPausedUntil = performance.now() / 1000 + 3.5; this.spawnSpriteParticles(wp.x, wp.y + 0.55, wp.z, 'zzz', 2); }
@@ -2665,6 +2885,7 @@
       if (old) this.levelGroup.remove(old.root);
       const cv = buildCat3D(cat, rot); cv.root.position.copy(pos);
       this.levelGroup.add(cv.root); this.catViews[cat.id] = cv;
+      if (this.catHats[cat.id] && this.catHats[cat.id] !== 'none') this.setCatHat(cat.id, this.catHats[cat.id]);
     }
 
     rebuildMatForRotation(exp, rot) {
@@ -2820,15 +3041,85 @@
       this.camCur.ly += (this.camTarget.ly - this.camCur.ly) * camK;
       this.camCur.lz += (this.camTarget.lz - this.camCur.lz) * camK;
       this.camCur.headPitch += (this.camTarget.headPitch - this.camCur.headPitch) * camK;
+
+      // Smooth Free 3D Orbit + Zoom + Celebratory Win Zoom!
+      const orbK = Math.min(1, dt * 8.5);
+      this.orbit.curYaw += (this.orbit.yaw - this.orbit.curYaw) * orbK;
+      this.orbit.curPitch += (this.orbit.pitch - this.orbit.curPitch) * orbK;
+      const targetZoom = this.orbit.zoom * (this.winZoom ? 0.87 : 1.0);
+      this.orbit.curZoom += (targetZoom - this.orbit.curZoom) * orbK;
+
       if (Math.abs(this.camTarget.fov - this.camCur.fov) > 0.02) {
         this.camCur.fov += (this.camTarget.fov - this.camCur.fov) * camK;
         this.camera.fov = this.camCur.fov; this.camera.updateProjectionMatrix();
       }
-      const pStrength = drag ? 0.0 : (this.cameraMode === 'topdown' ? 0.08 : 0.25);
+      const pStrength = drag ? 0.0 : (this.cameraMode === 'topdown' ? 0.08 : 0.22);
       this.parallax.cx += (this.parallax.tx * pStrength - this.parallax.cx) * Math.min(1, dt * 3.5);
       this.parallax.cz += (-this.parallax.tz * pStrength * 0.5 - this.parallax.cz) * Math.min(1, dt * 3.5);
-      this.camera.position.set(this.camCur.x + this.parallax.cx, this.camCur.y, this.camCur.z + this.parallax.cz);
+
+      // Apply spherical orbit around lookAt pivot!
+      const baseDx = this.camCur.x - this.camCur.lx;
+      const baseDy = this.camCur.y - this.camCur.ly;
+      const baseDz = this.camCur.z - this.camCur.lz;
+      const baseR = Math.hypot(baseDx, baseDy, baseDz) * this.orbit.curZoom;
+      const baseElev = Math.asin(Math.max(-0.99, Math.min(0.99, baseDy / Math.max(0.1, Math.hypot(baseDx, baseDy, baseDz)))));
+      const elev = Math.max(0.46, Math.min(1.42, baseElev + this.orbit.curPitch));
+      const azim = Math.atan2(baseDx, baseDz) + this.orbit.curYaw;
+      const horiz = baseR * Math.cos(elev);
+      this.camera.position.set(
+        this.camCur.lx + Math.sin(azim) * horiz + this.parallax.cx,
+        this.camCur.ly + baseR * Math.sin(elev),
+        this.camCur.lz + Math.cos(azim) * horiz + this.parallax.cz
+      );
       this.camera.lookAt(this.camCur.lx, this.camCur.ly, this.camCur.lz);
+
+      // Dynamic 3D Weather Particles (Rain Streaks / Drifting Snowflakes!)
+      if (this.weather === 'rain') {
+        for (const m of this.weatherParticles) {
+          m.position.y -= dt * m.userData.spd;
+          m.position.x -= dt * 1.7;
+          if (m.position.y < 0.1) {
+            m.position.y = 5.5 + Math.random() * 2.0;
+            m.position.x = this.boardCenter.x + (Math.random() - 0.5) * 14;
+            m.position.z = this.boardCenter.z + (Math.random() - 0.5) * 9.5;
+          }
+        }
+      } else if (this.weather === 'snow') {
+        for (const sp of this.weatherParticles) {
+          sp.position.y -= dt * sp.userData.spd;
+          sp.position.x += Math.sin(time * 1.4 + sp.userData.phase) * dt * 0.45;
+          if (sp.position.y < 0.1) {
+            sp.position.y = 5.5 + Math.random() * 1.5;
+            sp.position.x = this.boardCenter.x + (Math.random() - 0.5) * 14;
+            sp.position.z = this.boardCenter.z + (Math.random() - 0.5) * 9.5;
+          }
+        }
+      }
+
+      // Live Rolling 3D Yarn Balls bouncing gently across the floor!
+      let activeYarn = null;
+      for (let i = this.yarnBalls.length - 1; i >= 0; i--) {
+        const yb = this.yarnBalls[i];
+        yb.life -= dt;
+        yb.vy -= 12.0 * dt;
+        yb.mesh.position.x += yb.vx * dt;
+        yb.mesh.position.y += yb.vy * dt;
+        yb.mesh.position.z += yb.vz * dt;
+        if (yb.mesh.position.y < 0.22) {
+          yb.mesh.position.y = 0.22;
+          yb.vy = Math.abs(yb.vy) > 0.6 ? -yb.vy * 0.48 : 0;
+        }
+        yb.vx *= Math.pow(0.55, dt);
+        yb.vz *= Math.pow(0.55, dt);
+        yb.mesh.rotation.x += yb.vz * dt * 4.2;
+        yb.mesh.rotation.z -= yb.vx * dt * 4.2;
+        const limX = this.boardSpan.w * 0.5 + 3.2;
+        if (Math.abs(yb.mesh.position.x - this.boardCenter.x) > limX) yb.vx *= -0.75;
+        if (yb.mesh.position.z < this.boardBox.minZ - 1.5 || yb.mesh.position.z > this.boardBox.maxZ + 1.5) yb.vz *= -0.75;
+        if (yb.life < 0.6) yb.mesh.scale.setScalar(Math.max(0.05, yb.life / 0.6));
+        if (yb.life <= 0) { this.treatGroup.remove(yb.mesh); this.yarnBalls.splice(i, 1); }
+        else activeYarn = yb.mesh.position;
+      }
 
       for (const d of this.sunDust) {
         d.position.x += dt * 0.14; d.position.y += Math.sin(time * 1.2 + d.userData.phase) * dt * 0.10;
@@ -2962,8 +3253,9 @@
         const isSelected = selected?.type === 'cat' && selected.id === cat.id;
         const petAmt = Math.min(1, a.petMelt || 0), isPetted = petAmt > 0.08;
 
+        const isWandFocus = !!(wandState?.active && wandState.focusCatId === cat.id);
         let mood = isDragged ? 'lifted' : isPetted ? 'happy' : (level.sandbox && p.placed ? 'happy' : (res?.mood || 'waiting'));
-        if (wandState?.active && !isDragged && !isPetted) mood = 'waiting';
+        if (isWandFocus && !isDragged && !isPetted) mood = 'waiting';
 
         const velX = a.velX || 0, velZ = a.velZ || 0;
         for (const seg of cv.segments) {
@@ -2983,27 +3275,52 @@
         const breath = Math.sin(phase) * (mood === 'happy' ? 0.028 : 0.015);
         const grumpySway = mood === 'grumpy' ? Math.sin(time * 5.2) * 0.035 : 0;
 
-        cv.root.position.set(a.wx, p.placed ? 0.12 : 0.02, a.wz);
+        cv.root.position.set(a.wx, (a.perchY || 0) + (p.placed ? 0.12 : 0.02), a.wz);
         cv.root.scale.setScalar(a.baseScale);
 
         cv.pivot.position.y = a.lift * 0.62;
-        cv.contactMat.opacity = Math.max(0.20, 0.78 * (1 - a.lift * 0.62));
+        cv.contactMat.opacity = a.perchY > 0.2 ? 0.25 : Math.max(0.20, 0.78 * (1 - a.lift * 0.62));
         cv.shadowGroup.scale.setScalar(1 + a.lift * 0.14);
 
+        // Organic idle micro-behaviors (Yawn, Groom Paw-Lick, Loaf Stretch) + Neighbor Squish!
+        const idleAction = (!isDragged && !isPetted && mood !== 'grumpy') ? (a.idleAction || 'none') : 'none';
+        const idleProg = a.idleProg || 0; // 0..1 smooth curve
+        const idleWave = Math.sin(idleProg * Math.PI);
+        const stretchX = idleAction === 'stretch' ? (1 + idleWave * 0.11) : 1;
+        const stretchY = idleAction === 'stretch' ? (1 - idleWave * 0.10) : (idleAction === 'yawn' ? (1 + idleWave * 0.06) : 1);
+
+        const sqX = 1 - (a.squishX || 0) * 0.045;
+        const sqZ = 1 - (a.squishZ || 0) * 0.045;
+        const sqY = 1 + ((a.squishX || 0) + (a.squishZ || 0)) * 0.028;
+
         const meltXZ = 1 + petAmt * 0.10, meltY = 1 - petAmt * 0.16;
-        cv.pivot.scale.set(a.scaleX * meltXZ * (1 + breath), a.scaleY * meltY * (1 - breath * 0.7), a.scaleX * meltXZ * (1 + breath));
+        cv.pivot.scale.set(
+          a.scaleX * meltXZ * stretchX * sqX * (1 + breath),
+          a.scaleY * meltY * stretchY * sqY * (1 - breath * 0.7),
+          a.scaleX * meltXZ * sqZ * (1 + breath)
+        );
         cv.pivot.rotation.y = a.visualRotDelta + grumpySway;
         cv.pivot.rotation.z = -a.tiltX; cv.pivot.rotation.x = a.tiltZ;
 
-        cv.headGroup.rotation.x = this.camCur.headPitch;
-        cv.headOut.rotation.x = this.camCur.headPitch;
+        const yawnTilt = idleAction === 'yawn' ? -idleWave * 0.28 : (idleAction === 'groom' ? Math.sin(idleProg * Math.PI * 6) * 0.12 + 0.12 : 0);
+        const dynHeadPitch = this.camCur.headPitch - this.orbit.curPitch * 0.7 + yawnTilt;
+        cv.headGroup.rotation.x = dynHeadPitch;
+        cv.headOut.rotation.x = dynHeadPitch;
 
         let targetYaw = 0, targetRoll = Math.sin(phase * 0.65) * 0.035;
-        if (wandState?.active) {
+        if (isWandFocus) {
           const dx = wandState.wx - (a.wx + cv.baseHeadPos.x), dz = wandState.wz - (a.wz + cv.baseHeadPos.z);
           targetYaw = Math.max(-0.55, Math.min(0.55, Math.atan2(dx, Math.abs(dz) + 1.4)));
+        } else if (wandState?.active && !isDragged && !isPetted) {
+          const dx = wandState.wx - (a.wx + cv.baseHeadPos.x), dz = wandState.wz - (a.wz + cv.baseHeadPos.z);
+          if (Math.hypot(dx, dz) < 2.2) targetYaw = Math.max(-0.22, Math.min(0.22, Math.atan2(dx, Math.abs(dz) + 1.8)));
+        } else if (activeYarn && !isDragged && !isPetted) {
+          const dx = activeYarn.x - (a.wx + cv.baseHeadPos.x), dz = activeYarn.z - (a.wz + cv.baseHeadPos.z);
+          targetYaw = Math.max(-0.55, Math.min(0.55, Math.atan2(dx, Math.abs(dz) + 1.2)));
         } else if (isPetted) {
           targetRoll = Math.sin(time * 2.4) * 0.14;
+        } else if (idleAction === 'groom') {
+          targetYaw = 0.22; targetRoll = -0.14;
         } else if (pointerWorld && !isDragged) {
           const dx = pointerWorld.x - (a.wx + cv.baseHeadPos.x), dz = pointerWorld.z - (a.wz + cv.baseHeadPos.z);
           if (Math.hypot(dx, dz) < 3.4) targetYaw = Math.max(-0.36, Math.min(0.36, Math.atan2(dx, Math.abs(dz) + 1.8)));
@@ -3012,24 +3329,28 @@
         cv.headGroup.rotation.z += (targetRoll - cv.headGroup.rotation.z) * Math.min(1, dt * 6);
         cv.headOut.rotation.y = cv.headGroup.rotation.y; cv.headOut.rotation.z = cv.headGroup.rotation.z;
 
-        const targetEar = mood === 'grumpy' ? 0.58 : isPetted ? 0.48 : (wandState?.active || isHovered) ? 0.22 : mood === 'lifted' ? 0.18 : 0.32;
+        const targetEar = mood === 'grumpy' ? 0.58 : (isPetted || idleAction === 'yawn') ? 0.50 : (isWandFocus || isHovered || activeYarn) ? 0.20 : mood === 'lifted' ? 0.18 : 0.32;
         cv.ears[0].rotation.z += (targetEar - cv.ears[0].rotation.z) * Math.min(1, dt * 8);
         cv.ears[1].rotation.z += (-targetEar - cv.ears[1].rotation.z) * Math.min(1, dt * 8);
 
         cv.paws.forEach((paw, i) => {
-          const targetPawY = 0.12 - a.lift * 0.13 + (a.lift > 0.2 ? Math.sin(time * 7.5 + i * 2) * 0.025 : 0);
+          const bp = cv.basePawPos[i];
+          const groomLift = (idleAction === 'groom' && i === 1) ? (idleWave * 0.22 + Math.sin(idleProg * Math.PI * 6) * 0.04) : 0;
+          const targetPawY = bp.y - a.lift * 0.13 + groomLift + (a.lift > 0.2 ? Math.sin(time * 7.5 + i * 2) * 0.025 : 0);
           paw.position.y += (targetPawY - paw.position.y) * Math.min(1, dt * 12);
         });
 
-        cv.tailPivot.rotation.z = Math.sin(time * (isPetted ? 3.8 : wandState?.active ? 5.2 : 2.3) + phase) * 0.26;
+        cv.tailPivot.rotation.z = Math.sin(time * (isPetted ? 3.8 : (isWandFocus || activeYarn) ? 5.6 : 2.3) + phase) * 0.26;
         cv.blushes.forEach(bl => { bl.material.opacity = isPetted ? 0.80 : mood === 'happy' ? 0.62 : mood === 'lifted' ? 0.50 : 0.28; });
 
-        const showBlink = mood === 'waiting' && a.blinking && !wandState?.active;
-        cv.faces.open.visible = mood === 'waiting' && !showBlink;
+        const isYawning = idleAction === 'yawn' && idleWave > 0.22;
+        const showBlink = !isYawning && mood === 'waiting' && a.blinking && !isWandFocus;
+        cv.faces.yawn.visible = isYawning;
+        cv.faces.open.visible = !isYawning && mood === 'waiting' && !showBlink;
         cv.faces.blink.visible = showBlink;
-        cv.faces.lifted.visible = mood === 'lifted';
-        cv.faces.happy.visible = mood === 'happy';
-        cv.faces.grumpy.visible = mood === 'grumpy';
+        cv.faces.lifted.visible = !isYawning && mood === 'lifted';
+        cv.faces.happy.visible = !isYawning && mood === 'happy';
+        cv.faces.grumpy.visible = !isYawning && mood === 'grumpy';
 
         if (isDragged) {
           cv.outlineGroup.visible = true; cv.outlineMat.color.copy(linColor(preview && !preview.valid ? '#ff4558' : '#ffffff'));

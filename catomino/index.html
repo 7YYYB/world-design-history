@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <meta name="theme-color" content="#d08d42">
-  <title>Catomino — 吸猫小屋</title>
+  <meta name="theme-color" content="#bd7f3a">
+  <title>Catomino · 吸猫小屋</title>
   <link rel="icon" href="../assets/favicon.svg?v=20261204p" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=20261204p" />
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=8">
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Catomino 3D 吸猫小屋画布"></canvas>
+  <div class="cozy-vignette" aria-hidden="true"></div>
+  <div id="shutter-flash" class="shutter-flash" aria-hidden="true"></div>
 
   <!-- Cozy Storybook Top Bar -->
   <header class="hud-top">
@@ -18,7 +20,7 @@
       <a class="toy-btn icon-circle" href="../index.html#/" aria-label="返回主页" title="返回主页">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M14.5 6.5L9 12l5.5 5.5" fill="none" stroke="#8a5432" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
-      <button id="btn-levels" class="toy-btn level-plaque" aria-label="选择房间">
+      <button id="btn-levels" class="toy-btn level-plaque" aria-label="选择房间与图鉴">
         <span class="plaque-paw" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="14.5" r="4.2" fill="#fff8f0"/><circle cx="7.4" cy="9.5" r="2.1" fill="#fff8f0"/><circle cx="12" cy="7.5" r="2.1" fill="#fff8f0"/><circle cx="16.6" cy="9.5" r="2.1" fill="#fff8f0"/></svg>
         </span>
@@ -37,11 +39,14 @@
     </div>
 
     <div class="hud-cluster">
-      <button id="btn-camera" class="toy-btn icon-circle btn-lavender" aria-label="切换3D视角" title="切换 3D 视角（立体 / 微距 / 俯视 · 快捷键 V）">
+      <button id="btn-camera" class="toy-btn icon-circle btn-lavender" aria-label="切换3D视角" title="切换 3D 视角（立体 / 微距 / 俯视 · 拖动空白处可自由环绕 · 快捷键 V）">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3.5l7.5 4.2v8.6L12 20.5l-7.5-4.2V7.7L12 3.5z" fill="#e5dbff" stroke="#5d488f" stroke-width="2" stroke-linejoin="round"/><path d="M12 12l7.5-4.3M12 12v8.5M12 12L4.5 7.7" fill="none" stroke="#5d488f" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
       <button id="btn-mood" class="toy-btn icon-circle btn-peach" aria-label="切换光影时段" title="切换午后 / 黄昏 / 夜灯氛围（快捷键 T）">
         <span id="mood-ico" aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;"></span>
+      </button>
+      <button id="btn-weather" class="toy-btn icon-circle btn-aqua" aria-label="切换天气" title="切换晴朗 / 窗外细雨 / 冬日飘雪（快捷键 W）">
+        <span id="weather-ico" aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;"></span>
       </button>
       <button id="btn-hint" class="toy-btn icon-circle btn-amber" aria-label="提示" title="给一点提示">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3a6.2 6.2 0 0 0-3.5 11.3V16a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1v-1.7A6.2 6.2 0 0 0 12 3z" fill="#ffd447" stroke="#8a5432" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 19.5h5" stroke="#8a5432" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -58,7 +63,7 @@
     </div>
   </header>
 
-  <!-- Transient Micro-Chip (Only pops briefly on actions / cat wishes) -->
+  <!-- Transient Micro-Chip -->
   <div id="context-chip" class="context-chip" role="status" aria-live="polite"></div>
 
   <!-- Cozy Bottom-Right Interactive Toy Dock -->
@@ -66,11 +71,11 @@
     <div id="paw-dots" class="paw-dots" aria-label="进度"></div>
 
     <div class="toy-dock" role="toolbar" aria-label="吸猫玩具栏">
-      <button id="tool-hand" class="dock-btn active" title="拖猫 / 鼠标轻蹭撸猫">
+      <button id="tool-hand" class="dock-btn active" title="拖猫 / 轻抚撸猫 / 拖动空白处自由转视角">
         <svg viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="14.6" r="4.4" fill="#ff9eb8" stroke="#78422a" stroke-width="1.8"/><circle cx="7" cy="9.6" r="2.2" fill="#ff9eb8" stroke="#78422a" stroke-width="1.7"/><circle cx="12" cy="7.4" r="2.2" fill="#ff9eb8" stroke="#78422a" stroke-width="1.7"/><circle cx="17" cy="9.6" r="2.2" fill="#ff9eb8" stroke="#78422a" stroke-width="1.7"/></svg>
         <span>撸猫</span>
       </button>
-      <button id="tool-wand" class="dock-btn" title="逗猫棒：晃动羽毛吸引全屋猫咪！">
+      <button id="tool-wand" class="dock-btn" title="逗猫棒：靠近想逗的小猫晃动羽毛！">
         <svg viewBox="0 0 24 24" width="19" height="19"><path d="M4 20L14.5 9.5" stroke="#9e6238" stroke-width="2.6" stroke-linecap="round"/><path d="M15.5 8.5c2.2-3.4 5.2-3.8 5.2-1.2 0 2.2-2.6 4.2-5.2 3.2" fill="#ff84a8" stroke="#78422a" stroke-width="1.6" stroke-linejoin="round"/><circle cx="15" cy="9.5" r="2.1" fill="#ffd84f" stroke="#78422a" stroke-width="1.5"/></svg>
         <span>逗猫棒</span>
       </button>
@@ -78,19 +83,25 @@
         <svg viewBox="0 0 24 24" width="19" height="19"><ellipse cx="10.5" cy="12" rx="6.5" ry="4.2" fill="#f5a742" stroke="#78422a" stroke-width="1.8"/><path d="M16.2 12l4.3-3.5v7L16.2 12z" fill="#e88a2e" stroke="#78422a" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.8" cy="11.2" r="1.1" fill="#472c1c"/></svg>
         <span>喂小鱼</span>
       </button>
+      <button id="tool-dress" class="dock-btn" title="换装小帽子：点击猫咪切换草帽 / 皇冠 / 墨镜 / 蝴蝶结 / 小花！">
+        <svg viewBox="0 0 24 24" width="19" height="19"><path d="M4.5 14.5l2.2-6.2 4.3 3.4 1-5 1 5 4.3-3.4 2.2 6.2a2 2 0 0 1-1.9 2.6H6.4a2 2 0 0 1-1.9-2.6z" fill="#ffd659" stroke="#78422a" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="14" r="1.4" fill="#ff5a7d"/></svg>
+        <span>换装</span>
+      </button>
       <span class="dock-sep"></span>
       <button id="btn-rotate" class="dock-btn dock-rotate" aria-label="旋转 (R)" title="旋转猫咪 (R)">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5L19.5 9" fill="none" stroke="#78422a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 4.5V9H15" fill="none" stroke="#78422a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-photo" class="dock-btn dock-camera" aria-label="拍立得合影" title="拍一张可爱拍立得合影留念！">
+        <svg viewBox="0 0 24 24" width="18" height="18"><rect x="3.5" y="6.5" width="17" height="13" rx="3.2" fill="#ffe7ef" stroke="#854258" stroke-width="1.9"/><path d="M8.5 6.5l1.3-2.2h4.4l1.3 2.2" fill="#ffe7ef" stroke="#854258" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="#ff94b5" stroke="#854258" stroke-width="1.8"/><circle cx="17.2" cy="9.6" r="1" fill="#854258"/></svg>
       </button>
     </div>
 
     <button id="btn-next-ready" class="toy-btn next-pill hidden">下一关 →</button>
   </div>
 
-  <!-- Hand-Crafted Cat-Ear Wooden Storybook Level Select Modal -->
+  <!-- Hand-Crafted Cat-Ear Wooden Storybook Modal (Rooms + Infinite Random + Cat Almanac!) -->
   <div id="level-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="levels-heading">
     <div class="storybook-frame levels-frame">
-      <!-- Cute Sculpted Cat Ears Peeking Over Frame Top -->
       <div class="frame-ears" aria-hidden="true">
         <span class="cat-ear ear-l"><i></i></span>
         <span class="cat-ear ear-r"><i></i></span>
@@ -100,34 +111,53 @@
           <div class="ribbon-title">
             <h2 id="levels-heading">猫咪小屋</h2>
             <span class="star-badge" id="modal-stars">★ 0/8</span>
+            <div class="modal-tabs" role="tablist">
+              <button id="tab-rooms" class="tab-pill active" role="tab" aria-selected="true">房间</button>
+              <button id="tab-almanac" class="tab-pill" role="tab" aria-selected="false">猫咪图鉴</button>
+            </div>
           </div>
           <button id="close-levels" class="toy-btn icon-circle close-x" aria-label="关闭">×</button>
         </div>
 
-        <!-- Featured Casual Sandbox Banner inside Drawer -->
-        <button id="modal-sandbox-btn" class="sandbox-banner">
-          <div class="sb-art" aria-hidden="true">
-            <svg viewBox="0 0 72 52" width="66" height="48">
-              <rect x="2" y="4" width="68" height="44" rx="12" fill="#f29eb8" stroke="#c96b89" stroke-width="2"/>
-              <path d="M10 4v44M26 4v44M42 4v44M58 4v44" stroke="#ffd8e4" stroke-width="5" stroke-dasharray="8 8" opacity="0.6"/>
-              <circle cx="24" cy="27" r="11" fill="#f49b3d" stroke="#854a16" stroke-width="2"/>
-              <polygon points="15,20 18,12 22,18" fill="#f49b3d" stroke="#854a16" stroke-width="1.6"/>
-              <polygon points="33,20 30,12 26,18" fill="#f49b3d" stroke="#854a16" stroke-width="1.6"/>
-              <circle cx="20.5" cy="26" r="1.8" fill="#361e0f"/><circle cx="27.5" cy="26" r="1.8" fill="#361e0f"/>
-              <circle cx="48" cy="27" r="10" fill="#fff7ee" stroke="#855a42" stroke-width="2"/>
-              <polygon points="40,21 43,14 47,19" fill="#473a35"/><polygon points="56,21 53,14 49,19" fill="#e6893c"/>
-              <circle cx="45" cy="26.5" r="1.7" fill="#361e0f"/><circle cx="51" cy="26.5" r="1.7" fill="#361e0f"/>
-              <path d="M36 16c2-3 5-2 4 1s-4 4-4 4-3-1-4-4 2-4 4-1z" fill="#ff5e8c"/>
-            </svg>
-          </div>
-          <div class="sb-copy">
-            <strong>自由吸猫乐园</strong>
-            <span>无规则 · 撸猫 · 逗猫棒 · 喂小鱼干 · 弹吉他</span>
-          </div>
-          <span class="sb-go">进入 →</span>
-        </button>
+        <!-- Rooms Tab -->
+        <div id="panel-rooms">
+          <div class="featured-row">
+            <button id="modal-sandbox-btn" class="sandbox-banner">
+              <div class="sb-art" aria-hidden="true">
+                <svg viewBox="0 0 64 48" width="54" height="40">
+                  <rect x="2" y="4" width="60" height="40" rx="11" fill="#f29eb8" stroke="#c96b89" stroke-width="2"/>
+                  <circle cx="22" cy="25" r="10" fill="#f49b3d" stroke="#854a16" stroke-width="1.8"/>
+                  <circle cx="43" cy="25" r="9.5" fill="#fff7ee" stroke="#855a42" stroke-width="1.8"/>
+                  <path d="M32 15c1.8-2.6 4.4-1.8 3.6.9s-3.6 3.6-3.6 3.6-2.7-.9-3.6-3.6 1.8-3.5 3.6-.9z" fill="#ff5e8c"/>
+                </svg>
+              </div>
+              <div class="sb-copy">
+                <strong>自由吸猫乐园</strong>
+                <span>8套房间 · 换装 · 猫爬架</span>
+              </div>
+            </button>
 
-        <div class="level-grid" id="level-grid"></div>
+            <div class="random-banner">
+              <div class="rb-head">
+                <strong>🎲 无限随机挑战</strong>
+                <span>每局满分解</span>
+              </div>
+              <div class="rb-diffs">
+                <button class="diff-chip diff-easy" data-diff="easy">轻松</button>
+                <button class="diff-chip diff-normal" data-diff="normal">标准</button>
+                <button class="diff-chip diff-hard" data-diff="hard">挑战</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="level-grid" id="level-grid"></div>
+        </div>
+
+        <!-- Cat Almanac Tab -->
+        <div id="panel-almanac" class="hidden">
+          <p class="almanac-tip">点击任意小猫名片可以听它的专属喵呜叫声</p>
+          <div class="almanac-grid" id="almanac-grid"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -145,6 +175,7 @@
         <p class="win-sub" id="win-desc">每只猫都很满意</p>
         <div class="win-actions">
           <button id="win-tweak" class="toy-btn btn-cream hidden">微调</button>
+          <button id="win-photo" class="toy-btn btn-cream" title="拍张过关拍立得">📷 合影</button>
           <button id="win-replay" class="toy-btn btn-cream">重玩</button>
           <button id="win-next" class="toy-btn btn-berry">下一关</button>
         </div>
@@ -152,11 +183,24 @@
     </div>
   </div>
 
+  <!-- Polaroid Photo Souvenir Modal -->
+  <div id="photo-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="拍立得合影预览">
+    <div class="polaroid-dialog">
+      <div class="polaroid-card">
+        <img id="photo-preview" alt="吸猫小屋拍立得合影" />
+      </div>
+      <div class="photo-actions">
+        <button id="btn-download-photo" class="toy-btn btn-berry">保存合影 PNG</button>
+        <button id="btn-close-photo" class="toy-btn btn-cream">继续吸猫</button>
+      </div>
+    </div>
+  </div>
+
   <script src="./vendor/three.min.js"></script>
-  <script src="./engine.js"></script>
-  <script src="./levels.js"></script>
-  <script src="./audio.js"></script>
-  <script src="./renderer3d.js"></script>
-  <script src="./game.js"></script>
+  <script src="./engine.js?v=8"></script>
+  <script src="./levels.js?v=8"></script>
+  <script src="./audio.js?v=8"></script>
+  <script src="./renderer3d.js?v=8"></script>
+  <script src="./game.js?v=8"></script>
 </body>
 </html>

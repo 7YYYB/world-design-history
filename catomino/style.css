@@ -67,9 +67,35 @@ h1, h2, h3, strong, button, a {
 
 #game-canvas.pointer { cursor: grab; }
 #game-canvas.dragging { cursor: grabbing; }
+#game-canvas.orbiting { cursor: move; }
 #game-canvas.petting { cursor: pointer; }
 #game-canvas.wand-mode { cursor: none; }
 #game-canvas.treat-mode { cursor: crosshair; }
+#game-canvas.dress-mode { cursor: pointer; }
+
+/* Whisper-soft warm miniature tilt-shift vignette */
+.cozy-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0) 58%, rgba(44, 20, 6, 0.24) 100%);
+}
+
+/* Camera shutter flash overlay */
+.shutter-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  background: #fffdf7;
+  opacity: 0;
+  transition: opacity 0.32s ease-out;
+}
+.shutter-flash.active {
+  opacity: 0.92;
+  transition: none;
+}
 
 /* ============================================================
  * TACTILE 3D STORYBOOK TOY BUTTONS
@@ -117,6 +143,7 @@ h1, h2, h3, strong, button, a {
 .btn-sky { background: linear-gradient(180deg, #eef9ff 0%, #c9ebfc 100%); border-color: #6ca6c9; box-shadow: 0 4px 0 #4b84a8, 0 8px 16px rgba(72,34,10,0.18); }
 .btn-lavender { background: linear-gradient(180deg, #f5f2ff 0%, #dfd6ff 100%); border-color: #8f7cc4; box-shadow: 0 4px 0 #6c59a3, 0 8px 16px rgba(72,34,10,0.18); }
 .btn-peach { background: linear-gradient(180deg, #fff3e6 0%, #ffd4ad 100%); border-color: #db8c52; box-shadow: 0 4px 0 #b86c36, 0 8px 16px rgba(72,34,10,0.18); }
+.btn-aqua { background: linear-gradient(180deg, #ecfbff 0%, #c4effa 100%); border-color: #5ea9c4; box-shadow: 0 4px 0 #4289a3, 0 8px 16px rgba(72,34,10,0.18); }
 .toy-btn.muted { opacity: 0.5; filter: saturate(0.35); }
 
 /* Top Floating Bar */
@@ -313,6 +340,12 @@ h1, h2, h3, strong, button, a {
   border-color: #e0ad4f;
 }
 
+.dock-camera {
+  padding: 6px 9px;
+  background: #fff0f5;
+  border-color: #e08ea8;
+}
+
 .next-pill {
   height: 46px;
   padding: 0 20px;
@@ -433,6 +466,34 @@ h1, h2, h3, strong, button, a {
   box-shadow: 0 2px 0 #c4881b;
 }
 
+.modal-tabs {
+  display: inline-flex;
+  gap: 5px;
+  background: rgba(186, 126, 76, 0.14);
+  padding: 3px;
+  border-radius: 999px;
+  margin-left: 4px;
+}
+
+.tab-pill {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-meow);
+  font-size: 14px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+
+.tab-pill.active {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(84, 50, 30, 0.16);
+}
+
 .close-x {
   width: 38px;
   height: 38px;
@@ -442,19 +503,25 @@ h1, h2, h3, strong, button, a {
   box-shadow: 0 3px 0 #b55a76;
 }
 
-/* Featured Free Playroom Banner */
+/* Featured Row: Free Playroom + Infinite Random Challenge */
+.featured-row {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 11px;
+  margin-bottom: 13px;
+}
+
 .sandbox-banner {
   appearance: none;
   width: 100%;
-  margin-bottom: 14px;
-  padding: 11px 15px;
-  border-radius: 20px;
+  padding: 10px 12px;
+  border-radius: 18px;
   border: 2.5px solid #e09a43;
   background: linear-gradient(135deg, #fff6dc 0%, #ffe6b3 100%);
   box-shadow: 0 4px 0 #c4802d;
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 10px;
   cursor: pointer;
   text-align: left;
   font-family: inherit;
@@ -473,30 +540,192 @@ h1, h2, h3, strong, button, a {
 
 .sb-copy {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .sb-copy strong {
-  font-size: 19px;
+  font-size: 17px;
   color: #633414;
 }
 
 .sb-copy span {
-  font-size: 13.5px;
+  font-size: 12.5px;
   color: #945d32;
   font-weight: 400;
 }
 
-.sb-go {
+.random-banner {
+  padding: 9px 12px;
+  border-radius: 18px;
+  border: 2.5px solid #9180cc;
+  background: linear-gradient(135deg, #f6f3ff 0%, #e5ddff 100%);
+  box-shadow: 0 4px 0 #6e5da8;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 7px;
+}
+
+.rb-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.rb-head strong {
+  font-size: 16.5px;
+  color: #453478;
+}
+
+.rb-head span {
+  font-size: 12px;
+  color: #7765ad;
+}
+
+.rb-diffs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.diff-chip {
+  appearance: none;
+  border: 2px solid #8c7ac7;
   background: #ffffff;
-  color: #b85b18;
-  border: 2px solid #e09a43;
-  padding: 5px 14px;
+  color: #4f3d85;
+  font-family: var(--font-meow);
+  font-size: 13.5px;
+  padding: 4px 0;
   border-radius: 999px;
-  font-size: 14px;
-  font-weight: 400;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #7a68b5;
+  transition: transform 0.12s, background 0.12s;
+}
+
+.diff-chip:hover {
+  transform: translateY(-1.5px);
+  background: #fff9ef;
+}
+
+.diff-chip.diff-easy { border-color: #62b57d; color: #2b6e42; box-shadow: 0 2px 0 #489460; }
+.diff-chip.diff-hard { border-color: #d96b86; color: #8c2f47; box-shadow: 0 2px 0 #b8516b; }
+
+/* Cat Almanac Scrapbook Grid */
+.almanac-tip {
+  margin: 0 0 11px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.almanac-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.almanac-card {
+  appearance: none;
+  text-align: left;
+  border-radius: 16px;
+  padding: 8px 11px;
+  border: 2px solid #e2c2a3;
+  background: #fffcf7;
+  box-shadow: 0 3px 0 #d4ae88;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-family: var(--font-meow);
+  transition: transform 0.14s, box-shadow 0.14s;
+}
+
+.almanac-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #d4ae88;
+}
+
+.almanac-card.met {
+  background: #fff9f2;
+  border-color: #e39bb5;
+  box-shadow: 0 3px 0 #c97f9a;
+}
+
+.almanac-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #f6e7d3;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 2px solid rgba(130, 82, 46, 0.22);
+}
+
+.almanac-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.almanac-meta strong {
+  font-size: 16px;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.almanac-meta span {
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.almanac-badge {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #ffe3ec;
+  color: #ad3f62;
+}
+
+/* Polaroid Souvenir Preview Modal */
+.polaroid-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  animation: modalBounce 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.polaroid-card {
+  background: #fffdf8;
+  padding: 10px;
+  border-radius: 16px;
+  border: 3px solid #d9b896;
+  box-shadow: 0 18px 46px rgba(32, 14, 4, 0.45);
+  transform: rotate(-1.5deg);
+}
+
+.polaroid-card img {
+  display: block;
+  max-width: min(420px, 84vw);
+  max-height: 66vh;
+  border-radius: 8px;
+}
+
+.photo-actions {
+  display: flex;
+  gap: 12px;
 }
 
 /* Illustrated Biome Level Cards */
@@ -666,9 +895,9 @@ h1, h2, h3, strong, button, a {
 
 @media (max-width: 680px) {
   .hud-top { top: 10px; left: 10px; right: 10px; }
-  .sandbox-pill span:last-child { display: none; }
-  .sandbox-pill { padding: 0 11px; }
+  .sandbox-pill span:last-child, .theme-pill span:last-child { display: none; }
+  .sandbox-pill, .theme-pill { padding: 0 11px; }
   .hud-bottom-dock { right: 10px; bottom: 10px; left: 10px; justify-content: flex-end; flex-wrap: wrap; }
   .dock-btn span { display: none; }
-  .level-grid { grid-template-columns: 1fr; }
+  .featured-row, .level-grid, .almanac-grid { grid-template-columns: 1fr; }
 }

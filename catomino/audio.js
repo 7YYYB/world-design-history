@@ -1,8 +1,11 @@
-/* Catomino Cozy Studio Audio Engine v2
- * - 3 Switchable Cozy BGM Styles: Felt Piano / Music Box Lullaby / Sunny Nylon Guitar
- * - Realistic soft 26Hz cat purring rumble, sweet vocal-formant chirps & trills
- * - Interactive Room Prop Foley: Acoustic Guitar strum, Lamp click, Ceramic Mug clink,
- *   Plant leaf rustle, Soap bubble pop, Treat crunch, Feather wand bell jingle!
+/* Catomino Cozy Studio Real Acoustic Audio Engine v4
+ * - 100% Real Recorded Acoustic Audio Samples (CC0 / Public Domain) — ZERO electronic oscillators!
+ * - Ultra-gentle studio-warm mastered cat vocals (soft mews, velvety trills & warm 70Hz purr)
+ * - Anti-Glitch Rapid-Click Voice Manager:
+ *   * Dedicated single-slot smooth crossfade channels ('cat', 'purr', 'ui') + 'prop' cap
+ *   * Per-key & per-channel debounce so fast spam-clicking NEVER stutters, clips, or stacks!
+ *   * Global polyphony ceiling (MAX_VOICES = 6) with graceful fade-out of oldest voice
+ * - Dual-path playback: Web Audio API (HTTP/HTTPS) + glitch-free HTMLAudioElement pool (file://)
  */
 (function (root, factory) {
   const api = factory();
@@ -11,178 +14,324 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const CHORD_PROGRESSION = [
-    { notes: [174.61, 220.0, 261.63, 329.63], melody: [523.25, 587.33, 659.25, 783.99, 880.0] },
-    { notes: [164.81, 196.0, 246.94, 293.66], melody: [493.88, 587.33, 659.25, 783.99, 987.77] },
-    { notes: [146.83, 220.0, 261.63, 329.63], melody: [523.25, 587.33, 659.25, 880.0, 1046.5] },
-    { notes: [130.81, 196.0, 246.94, 293.66], melody: [523.25, 659.25, 783.99, 987.77, 1046.5] },
-    { notes: [116.54, 174.61, 220.0, 293.66], melody: [523.25, 587.33, 698.46, 880.0, 1046.5] },
-    { notes: [110.00, 196.0, 261.63, 329.63], melody: [523.25, 659.25, 783.99, 880.0, 1046.5] },
-    { notes: [196.00, 233.08, 293.66, 349.23], melody: [587.33, 698.46, 783.99, 880.0, 1174.66] },
-    { notes: [130.81, 196.0, 233.08, 293.66], melody: [523.25, 587.33, 659.25, 783.99, 1046.5] }
-  ];
-
-  const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
-  const GUITAR_CHORDS = [
-    [174.61, 220.0, 261.63, 329.63, 392.0], // Fmaj9
-    [130.81, 196.0, 246.94, 329.63, 392.0], // Cmaj7
-    [146.83, 220.0, 261.63, 329.63, 440.0], // Dm9
-    [196.00, 246.94, 293.66, 392.0, 493.88] // G6
-  ];
+  const SOUND_BASE = './sounds/';
+  const MAX_ACTIVE_VOICES = 6;
 
   const BGM_STYLES = [
-    { id: 'felt', label: '毛毡钢琴' },
-    { id: 'musicbox', label: '八音盒' },
-    { id: 'guitar', label: '午后吉他' }
+    { id: 'cozy', label: '午后钢琴', file: 'bgm_cozy.mp3', volume: 0.25 },
+    { id: 'musicbox', label: '八音盒', file: 'bgm_musicbox.mp3', volume: 0.23 },
+    { id: 'guitar', label: '午后吉他', file: 'bgm_guitar.ogg', volume: 0.30 }
   ];
+
+  const AMBIENT_TRACKS = {
+    rain: { file: 'amb_rain.mp3', volume: 0.20 },
+    ocean: { file: 'amb_ocean.mp3', volume: 0.18 }
+  };
+
+  const SFX_MANIFEST = {
+    // Ultra-gentle studio-warm mastered real cat recordings
+    meow_soft: 'meow_soft.wav',
+    meow_trill: 'meow_trill.wav',
+    meow_happy: 'meow_happy.wav',
+    meow_chirp: 'meow_chirp.wav',
+    meow_gentle: 'meow_gentle.wav',
+    purr_soft: 'purr_soft.wav',
+
+    // Real acoustic foley & instruments
+    plop_soft: 'plop_soft.ogg',
+    plop_bump: 'plop_bump.ogg',
+    cloth_rotate: 'cloth_rotate.ogg',
+    ui_click: 'ui_click.ogg',
+    ui_click2: 'ui_click2.ogg',
+    lamp_switch: 'lamp_switch.ogg',
+    leaf_rustle: 'leaf_rustle.ogg',
+    guitar_a: 'guitar_a.ogg',
+    guitar_g: 'guitar_g.ogg',
+    mug_clink: 'mug_clink.ogg',
+    bell_ding: 'bell_ding.mp3',
+    bell_chime: 'bell_chime.mp3',
+    shutter: 'shutter.mp3',
+    bubble: 'bubble.mp3',
+    water_splash: 'water_splash.mp3',
+    fire_crackle: 'fire_crackle.mp3',
+    crunch: 'crunch.mp3'
+  };
+
+  const PENTATONIC_RATIOS = [0.9439, 1.0595, 1.1892, 1.3348, 1.4983, 1.6818];
+  const GUITAR_PROGRESSION = [
+    { key: 'guitar_g', rate: 0.8909 }, // F major
+    { key: 'guitar_g', rate: 1.0 },    // G major
+    { key: 'guitar_a', rate: 1.0 },    // A major
+    { key: 'guitar_a', rate: 1.1892 }  // C major
+  ];
+
+  const CAN_FETCH = typeof window !== 'undefined'
+    && typeof fetch === 'function'
+    && typeof location !== 'undefined'
+    && (location.protocol === 'http:' || location.protocol === 'https:');
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function jitter(amount = 0.03) {
+    return 1 + (Math.random() * 2 - 1) * amount;
+  }
 
   class SoundEngine {
     constructor() {
       this.ctx = null;
       this.master = null;
-      this.bgmBus = null;
       this.sfxBus = null;
-      this.reverbSend = null;
+      this.catBus = null;
+      this.unlocked = false;
+
       this.sfxMuted = false;
       this.bgmMuted = false;
-      this.bgmTimer = null;
-      this.bgmStep = 0;
-      this.bgmStarted = false;
       this.bgmStyleIdx = 0;
+      this.bgmStarted = false;
       this.guitarIdx = 0;
       this.biome = 'living_sun';
-      this.noiseBuffer = null;
-      this.surfGain = null;
-      this.lastPurrTime = 0;
+      this.weather = 'clear';
+
+      this.rawBuffers = new Map();
+      this.buffers = new Map();
+      this.failedKeys = new Set();
+      this.preloadStarted = false;
+
+      // Active voice tracking & smooth voice-choking channels (prevents rapid-click glitching!)
+      this.activeVoices = [];
+      this.channelVoices = new Map(); // channel -> array of voice handles
+      this.lastKeyTime = new Map();
+      this.lastChannelTime = new Map();
+      this.pendingTimers = new Map();
+
+      // Streaming HTML5 <audio> loops for BGM & nature ambient
+      this.bgmStreams = [];
+      this.ambientStreams = {};
+      this.fadeTimer = null;
+
+      // Round-robin HTMLAudio pool for offline file:// fallback
+      this.htmlPool = new Map();
+      this.htmlPoolCursor = new Map();
+
+      this.meowCounter = 0;
+
+      if (typeof window !== 'undefined') {
+        this._initStreams();
+        if (CAN_FETCH) this._prefetchAllRaw();
+        if (typeof document !== 'undefined') {
+          document.addEventListener('visibilitychange', () => this._handleVisibility());
+        }
+      }
+    }
+
+    _initStreams() {
+      this.bgmStreams = BGM_STYLES.map((style) => {
+        const el = new Audio(SOUND_BASE + style.file);
+        el.loop = true;
+        el.preload = 'none';
+        el.volume = 0;
+        return { style, el, targetVol: 0 };
+      });
+      Object.keys(AMBIENT_TRACKS).forEach((key) => {
+        const cfg = AMBIENT_TRACKS[key];
+        const el = new Audio(SOUND_BASE + cfg.file);
+        el.loop = true;
+        el.preload = 'none';
+        el.volume = 0;
+        this.ambientStreams[key] = { cfg, el, targetVol: 0 };
+      });
+    }
+
+    _prefetchAllRaw() {
+      if (this.preloadStarted) return;
+      this.preloadStarted = true;
+      Object.entries(SFX_MANIFEST).forEach(([key, file]) => {
+        fetch(SOUND_BASE + file)
+          .then((res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.arrayBuffer();
+          })
+          .then((ab) => {
+            this.rawBuffers.set(key, ab);
+            if (this.ctx) this._decodeKey(key, ab);
+          })
+          .catch(() => {
+            this.failedKeys.add(key);
+          });
+      });
+    }
+
+    _decodeKey(key, arrayBuffer) {
+      if (!this.ctx || this.buffers.has(key) || !arrayBuffer) return;
+      const copy = arrayBuffer.slice(0);
+      this.ctx.decodeAudioData(
+        copy,
+        (audioBuf) => {
+          this.buffers.set(key, audioBuf);
+          this.failedKeys.delete(key);
+        },
+        () => {
+          this.failedKeys.add(key);
+        }
+      );
     }
 
     ensureContext() {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      if (!this.ctx) {
-        this.ctx = new AudioCtx();
-        this.setupBuses();
+      this.unlocked = true;
+      if (CAN_FETCH && typeof window !== 'undefined') {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx && !this.ctx) {
+          this.ctx = new AudioCtx();
+          this._setupBuses();
+          this.rawBuffers.forEach((ab, key) => this._decodeKey(key, ab));
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
       }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-      if (!this.bgmStarted && !this.bgmMuted) {
+      if (!this.bgmStarted) {
         this.startBGM();
       }
-      return this.ctx;
+      this._syncStreamTargets();
+      return this.ctx || true;
     }
 
-    setupBuses() {
+    _setupBuses() {
       const ctx = this.ctx;
       const compressor = ctx.createDynamicsCompressor();
       compressor.threshold.value = -16;
       compressor.knee.value = 18;
-      compressor.ratio.value = 3;
+      compressor.ratio.value = 2.4;
       compressor.attack.value = 0.015;
-      compressor.release.value = 0.22;
+      compressor.release.value = 0.25;
 
-      const warmTone = ctx.createBiquadFilter();
-      warmTone.type = 'lowpass';
-      warmTone.frequency.value = 3700;
-      warmTone.Q.value = 0.55;
+      // Subtle warm acoustic shelf for foley
+      const warmShelf = ctx.createBiquadFilter();
+      warmShelf.type = 'highshelf';
+      warmShelf.frequency.value = 4600;
+      warmShelf.gain.value = -3.0;
 
       this.master = ctx.createGain();
-      this.master.gain.value = 0.9;
-
-      this.bgmBus = ctx.createGain();
-      this.bgmBus.gain.value = this.bgmMuted ? 0 : 0.45;
+      this.master.gain.value = 0.88;
 
       this.sfxBus = ctx.createGain();
-      this.sfxBus.gain.value = this.sfxMuted ? 0 : 0.88;
+      this.sfxBus.gain.value = this.sfxMuted ? 0 : 0.86;
 
-      const convolver = ctx.createConvolver();
-      convolver.buffer = this.createWarmReverbImpulse(ctx, 1.9, 2.8);
-      this.reverbSend = ctx.createGain();
-      this.reverbSend.gain.value = 0.35;
+      // Dedicated ultra-soft velvety lowpass bus for real cat voices (keeps every meow warm & gentle!)
+      const catWarmLP = ctx.createBiquadFilter();
+      catWarmLP.type = 'lowpass';
+      catWarmLP.frequency.value = 2050;
+      catWarmLP.Q.value = 0.55;
 
-      this.bgmBus.connect(this.master);
-      this.bgmBus.connect(this.reverbSend);
+      this.catBus = ctx.createGain();
+      this.catBus.gain.value = 0.72;
+
+      this.catBus.connect(catWarmLP);
+      catWarmLP.connect(this.sfxBus);
+
       this.sfxBus.connect(this.master);
-      this.sfxBus.connect(this.reverbSend);
-
-      this.reverbSend.connect(convolver);
-      convolver.connect(this.master);
-
-      this.master.connect(warmTone);
-      warmTone.connect(compressor);
+      this.master.connect(warmShelf);
+      warmShelf.connect(compressor);
       compressor.connect(ctx.destination);
-
-      this.noiseBuffer = this.createPinkNoiseBuffer(ctx, 3.0);
     }
 
-    createWarmReverbImpulse(ctx, seconds, decay) {
-      const rate = ctx.sampleRate;
-      const length = Math.floor(rate * seconds);
-      const buf = ctx.createBuffer(2, length, rate);
-      for (let ch = 0; ch < 2; ch++) {
-        const data = buf.getChannelData(ch);
-        let lp = 0;
-        for (let i = 0; i < length; i++) {
-          const env = Math.pow(1 - i / length, decay);
-          lp = lp * 0.78 + (Math.random() * 2 - 1) * 0.22;
-          data[i] = lp * env;
+    /* ============================================================
+     * STREAMING ACOUSTIC BGM & AMBIENT BEDS
+     * ============================================================ */
+    startBGM() {
+      if (this.bgmStarted) return;
+      this.bgmStarted = true;
+      if (!this.fadeTimer && typeof window !== 'undefined') {
+        this.fadeTimer = setInterval(() => this._tickFades(), 60);
+      }
+      this._syncStreamTargets();
+    }
+
+    _syncStreamTargets() {
+      const hidden = typeof document !== 'undefined' && document.hidden;
+      const canPlay = this.unlocked && !this.bgmMuted && !hidden;
+
+      this.bgmStreams.forEach((item, idx) => {
+        item.targetVol = (canPlay && idx === this.bgmStyleIdx) ? item.style.volume : 0;
+        if (item.targetVol > 0 && item.el.paused) {
+          item.el.play().catch(() => {});
+        }
+      });
+
+      if (this.ambientStreams.rain) {
+        const rainTarget = (canPlay && this.weather === 'rain') ? this.ambientStreams.rain.cfg.volume : 0;
+        this.ambientStreams.rain.targetVol = rainTarget;
+        if (rainTarget > 0 && this.ambientStreams.rain.el.paused) {
+          this.ambientStreams.rain.el.play().catch(() => {});
         }
       }
-      return buf;
+
+      if (this.ambientStreams.ocean) {
+        const oceanTarget = (canPlay && this.biome === 'beach') ? this.ambientStreams.ocean.cfg.volume : 0;
+        this.ambientStreams.ocean.targetVol = oceanTarget;
+        if (oceanTarget > 0 && this.ambientStreams.ocean.el.paused) {
+          this.ambientStreams.ocean.el.play().catch(() => {});
+        }
+      }
     }
 
-    createPinkNoiseBuffer(ctx, seconds) {
-      const length = Math.floor(ctx.sampleRate * seconds);
-      const buf = ctx.createBuffer(1, length, ctx.sampleRate);
-      const out = buf.getChannelData(0);
-      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-      for (let i = 0; i < length; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.96900 * b2 + white * 0.1538520;
-        b3 = 0.86650 * b3 + white * 0.3104856;
-        b4 = 0.55000 * b4 + white * 0.5329522;
-        b5 = -0.7616 * b5 - white * 0.0168980;
-        out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
-        b6 = white * 0.115926;
-      }
-      return buf;
+    _tickFades() {
+      const step = 0.024;
+      const updateOne = (item) => {
+        const cur = item.el.volume;
+        const tgt = item.targetVol;
+        if (Math.abs(cur - tgt) <= step) {
+          item.el.volume = clamp(tgt, 0, 1);
+          if (tgt === 0 && !item.el.paused) {
+            item.el.pause();
+          }
+        } else {
+          item.el.volume = clamp(cur + (tgt > cur ? step : -step), 0, 1);
+        }
+      };
+      this.bgmStreams.forEach(updateOne);
+      Object.values(this.ambientStreams).forEach(updateOne);
+    }
+
+    _handleVisibility() {
+      if (!this.unlocked) return;
+      this._syncStreamTargets();
     }
 
     setBiome(biome) {
       this.biome = biome;
-      if (this.surfGain && this.ctx) {
-        const target = (biome === 'beach' && !this.bgmMuted) ? 0.11 : 0.0001;
-        this.surfGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.8);
-      }
+      this._syncStreamTargets();
+    }
+
+    setWeather(weather) {
+      this.weather = weather || 'clear';
+      this._syncStreamTargets();
     }
 
     setSfxMuted(m) {
       this.sfxMuted = !!m;
       if (this.sfxBus && this.ctx) {
-        this.sfxBus.gain.setTargetAtTime(this.sfxMuted ? 0 : 0.88, this.ctx.currentTime, 0.05);
+        this.sfxBus.gain.setTargetAtTime(this.sfxMuted ? 0 : 0.86, this.ctx.currentTime, 0.04);
+      }
+      if (this.sfxMuted) {
+        this.activeVoices.slice().forEach((v) => this._fadeOutVoice(v, 0.03));
       }
     }
 
     setBgmMuted(m) {
       this.bgmMuted = !!m;
-      if (!this.bgmMuted) {
-        this.ensureContext();
-        if (!this.bgmStarted) this.startBGM();
-      }
-      if (this.bgmBus && this.ctx) {
-        this.bgmBus.gain.setTargetAtTime(this.bgmMuted ? 0 : 0.45, this.ctx.currentTime, 0.25);
-      }
-      this.setBiome(this.biome);
+      if (!this.bgmMuted) this.ensureContext();
+      this._syncStreamTargets();
     }
 
-    /** Cycle between 3 cozy BGM styles (triggered by clicking the 3D vintage radio!) */
     cycleBgmStyle() {
       this.ensureContext();
       this.bgmStyleIdx = (this.bgmStyleIdx + 1) % BGM_STYLES.length;
-      if (this.bgmMuted) this.setBgmMuted(false);
-      this.playPop(640);
+      if (this.bgmMuted) this.bgmMuted = false;
+      this._syncStreamTargets();
+      this.playLampClick(true);
       return BGM_STYLES[this.bgmStyleIdx];
     }
 
@@ -191,576 +340,579 @@
     }
 
     /* ============================================================
-     * 3 COZY GENERATIVE BGM MODES
+     * ANTI-GLITCH VOICE MANAGER & REAL SAMPLE PLAYER
      * ============================================================ */
-    startBGM() {
-      if (this.bgmStarted || !this.ctx) return;
-      this.bgmStarted = true;
+    _fadeOutVoice(voice, fadeSec = 0.035) {
+      if (!voice || voice.stopping) return;
+      voice.stopping = true;
+      try {
+        if (this.ctx && voice.gain && voice.src) {
+          const now = this.ctx.currentTime;
+          const g = voice.gain.gain;
+          g.cancelScheduledValues(now);
+          const cur = Math.max(0.0001, g.value);
+          g.setValueAtTime(cur, now);
+          g.linearRampToValueAtTime(0.0001, now + fadeSec);
+          voice.src.stop(now + fadeSec + 0.012);
+        }
+      } catch (_) {}
+      this._unregisterVoice(voice);
+    }
 
-      const surfSrc = this.ctx.createBufferSource();
-      surfSrc.buffer = this.noiseBuffer;
-      surfSrc.loop = true;
-      const surfFilter = this.ctx.createBiquadFilter();
-      surfFilter.type = 'lowpass';
-      surfFilter.frequency.value = 420;
-      this.surfGain = this.ctx.createGain();
-      this.surfGain.gain.value = (this.biome === 'beach' && !this.bgmMuted) ? 0.11 : 0.0001;
-      const lfo = this.ctx.createOscillator();
-      lfo.frequency.value = 0.14;
-      const lfoGain = this.ctx.createGain();
-      lfoGain.gain.value = 180;
-      lfo.connect(lfoGain);
-      lfoGain.connect(surfFilter.frequency);
-      lfo.start();
-      surfSrc.connect(surfFilter);
-      surfFilter.connect(this.surfGain);
-      this.surfGain.connect(this.bgmBus);
-      surfSrc.start();
+    _unregisterVoice(voice) {
+      const idx = this.activeVoices.indexOf(voice);
+      if (idx !== -1) this.activeVoices.splice(idx, 1);
+      if (voice.channel) {
+        const list = this.channelVoices.get(voice.channel);
+        if (list) {
+          const ci = list.indexOf(voice);
+          if (ci !== -1) list.splice(ci, 1);
+        }
+      }
+    }
 
-      const scheduleStep = () => {
-        if (!this.ctx || this.ctx.state !== 'running' || document.hidden || this.bgmMuted) return;
-        const now = this.ctx.currentTime + 0.04;
-        const barIdx = Math.floor(this.bgmStep / 8) % CHORD_PROGRESSION.length;
-        const sub = this.bgmStep % 8;
-        const chord = CHORD_PROGRESSION[barIdx];
-        const style = BGM_STYLES[this.bgmStyleIdx].id;
-        const moonMul = this.biome === 'moonlit' ? 0.5 : 1.0;
+    _scheduleDelayed(tag, delayMs, fn) {
+      if (this.pendingTimers.has(tag)) {
+        clearTimeout(this.pendingTimers.get(tag));
+      }
+      const id = setTimeout(() => {
+        this.pendingTimers.delete(tag);
+        fn();
+      }, delayMs);
+      this.pendingTimers.set(tag, id);
+    }
 
-        if (style === 'felt') {
-          if (sub === 0) {
-            chord.notes.forEach((freq, i) => {
-              this.playFeltNote(freq, now + i * 0.045, 3.1, 0.068, (i - 1.5) * 0.14);
-            });
-          }
-          if (sub === 4) {
-            this.playFeltNote(chord.notes[1 + (barIdx % 2)], now + 0.01, 1.8, 0.042, 0.12);
-          }
-          if ((sub === 1 || sub === 3 || sub === 5 || sub === 6) && Math.random() < 0.52) {
-            const pick = chord.melody[(barIdx * 3 + sub + Math.floor(Math.random() * 2)) % chord.melody.length];
-            this.playKalimbaNote(pick * moonMul, now + Math.random() * 0.025, 1.45, 0.045, (Math.random() - 0.5) * 0.5);
-          }
-        } else if (style === 'musicbox') {
-          // Delicate music-box lullaby arpeggio
-          if (sub === 0) {
-            this.playFeltNote(chord.notes[0], now, 2.8, 0.048, 0);
-          }
-          const idx = [0, 2, 1, 3, 4, 2, 3, 1][sub];
-          const note = chord.melody[idx % chord.melody.length];
-          if (sub !== 7 || Math.random() < 0.45) {
-            this.playKalimbaNote(note * (sub % 2 === 0 ? 1 : 2) * 0.5, now + Math.random() * 0.02, 1.7, 0.052, (sub - 3.5) * 0.1);
-          }
-        } else {
-          // Sunny acoustic fingerpicked nylon guitar!
-          const pattern = [0, 2, 3, 1, 2, 3, 1, 2];
-          const note = chord.notes[pattern[sub] % chord.notes.length] * (sub === 0 ? 1 : 2);
-          this.playNylonPluck(note * (sub === 0 ? 1 : 0.75), now + Math.random() * 0.018, 1.3, sub === 0 ? 0.095 : 0.062, (sub - 3.5) * 0.09, false);
-          if ((sub === 2 || sub === 6) && Math.random() < 0.6) {
-            const top = chord.melody[(barIdx + sub) % chord.melody.length];
-            this.playNylonPluck(top * 0.5, now + 0.03, 1.5, 0.055, 0.2, false);
+    _canTrigger(key, channel, keyCooldownMs, channelCooldownMs) {
+      const now = performance.now();
+      if (keyCooldownMs > 0) {
+        const prev = this.lastKeyTime.get(key) || 0;
+        if (now - prev < keyCooldownMs) return false;
+      }
+      if (channel && channelCooldownMs > 0) {
+        const prevCh = this.lastChannelTime.get(channel) || 0;
+        if (now - prevCh < channelCooldownMs) return false;
+      }
+      this.lastKeyTime.set(key, now);
+      if (channel) this.lastChannelTime.set(channel, now);
+      return true;
+    }
+
+    _playSample(key, opts = {}) {
+      if (this.sfxMuted) return;
+      this.ensureContext();
+      const file = SFX_MANIFEST[key];
+      if (!file) return;
+
+      const {
+        volume = 0.55,
+        rate = 1.0,
+        pan = 0,
+        delay = 0,
+        offset = 0,
+        duration = null,
+        fadeIn = 0.012,
+        fadeOut = 0.05,
+        channel = 'prop',
+        channelMax = 2,
+        chokeFade = 0.035,
+        keyCooldown = 70,
+        channelCooldown = 0,
+        toCatBus = false
+      } = opts;
+
+      if (delay <= 0 && !this._canTrigger(key, channel, keyCooldown, channelCooldown)) {
+        return;
+      }
+
+      const safeRate = clamp(rate, 0.72, 1.65);
+      const safeVol = clamp(volume, 0.01, 0.92);
+
+      // Path A: Decoded WebAudio AudioBuffer with smooth voice choking & global polyphony ceiling
+      if (this.ctx && this.buffers.has(key)) {
+        const ctx = this.ctx;
+
+        // Smoothly crossfade out excess voices on the same channel so rapid clicks NEVER stack/stutter!
+        if (channel && channelMax > 0) {
+          let list = this.channelVoices.get(channel);
+          if (!list) { list = []; this.channelVoices.set(channel, list); }
+          while (list.length >= channelMax) {
+            this._fadeOutVoice(list[0], chokeFade);
           }
         }
+        // Global voice cap protection
+        while (this.activeVoices.length >= MAX_ACTIVE_VOICES) {
+          this._fadeOutVoice(this.activeVoices[0], 0.025);
+        }
 
-        this.bgmStep++;
-      };
+        const buf = this.buffers.get(key);
+        const startAt = ctx.currentTime + Math.max(0, delay);
+        const safeOffset = clamp(offset, 0, Math.max(0, buf.duration - 0.05));
+        const avail = Math.max(0.04, buf.duration - safeOffset);
+        const playDur = duration ? Math.min(duration, avail) : avail;
+        const realDur = playDur / safeRate;
 
-      scheduleStep();
-      this.bgmTimer = setInterval(scheduleStep, 420);
-    }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = safeRate;
 
-    playFeltNote(freq, start, duration, volume, pan = 0) {
-      const ctx = this.ctx;
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-      const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-
-      osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(freq, start);
-      osc2.type = 'triangle';
-      osc2.frequency.setValueAtTime(freq * 2, start);
-
-      const g2 = ctx.createGain();
-      g2.gain.value = 0.14;
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(freq * 3.8, start);
-      filter.frequency.exponentialRampToValueAtTime(Math.max(260, freq * 1.4), start + duration * 0.7);
-
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(volume, start + 0.045);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-      osc1.connect(filter);
-      osc2.connect(g2);
-      g2.connect(filter);
-      filter.connect(gain);
-
-      if (panner) { panner.pan.value = pan; gain.connect(panner); panner.connect(this.bgmBus); }
-      else gain.connect(this.bgmBus);
-
-      osc1.start(start);
-      osc2.start(start);
-      osc1.stop(start + duration + 0.05);
-      osc2.stop(start + duration + 0.05);
-    }
-
-    playKalimbaNote(freq, start, duration, volume, pan = 0, toSfx = false) {
-      const ctx = this.ctx;
-      const osc = ctx.createOscillator();
-      const overtone = ctx.createOscillator();
-      const oGain = ctx.createGain();
-      const gain = ctx.createGain();
-      const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, start);
-      overtone.type = 'sine';
-      overtone.frequency.setValueAtTime(freq * 2.98, start);
-
-      oGain.gain.setValueAtTime(volume * 0.18, start);
-      oGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.09);
-
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(volume, start + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-      osc.connect(gain);
-      overtone.connect(oGain);
-      oGain.connect(gain);
-
-      const dest = toSfx ? this.sfxBus : this.bgmBus;
-      if (panner) { panner.pan.value = pan; gain.connect(panner); panner.connect(dest); }
-      else gain.connect(dest);
-
-      osc.start(start);
-      overtone.start(start);
-      osc.stop(start + duration + 0.05);
-      overtone.stop(start + 0.12);
-    }
-
-    playNylonPluck(freq, start, duration, volume, pan = 0, toSfx = true) {
-      const ctx = this.ctx;
-      const osc = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-      const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, start);
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(freq * 5.2, start);
-      filter.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.15), start + duration * 0.65);
-
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(volume, start + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      const dest = toSfx ? this.sfxBus : this.bgmBus;
-      if (panner) { panner.pan.value = pan; gain.connect(panner); panner.connect(dest); }
-      else gain.connect(dest);
-
-      osc.start(start);
-      osc.stop(start + duration + 0.05);
-    }
-
-    /* ============================================================
-     * CAT VOCALS & PETTING PURR!
-     * ============================================================ */
-
-    /** Realistic warm velvety 26Hz cat purr when petting! */
-    playPurr() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      if (now - this.lastPurrTime < 0.34) return;
-      this.lastPurrTime = now;
-
-      // Soft modulated warm low rumble (~26Hz amplitude modulation on soft filtered triangle + breath)
-      const carrier = ctx.createOscillator();
-      carrier.type = 'triangle';
-      carrier.frequency.setValueAtTime(62, now);
-      carrier.frequency.linearRampToValueAtTime(54, now + 0.42);
-
-      const mod = ctx.createOscillator();
-      mod.type = 'sine';
-      mod.frequency.setValueAtTime(26, now);
-
-      const modGain = ctx.createGain();
-      modGain.gain.value = 0.055;
-
-      const amp = ctx.createGain();
-      amp.gain.setValueAtTime(0.0001, now);
-      amp.gain.linearRampToValueAtTime(0.085, now + 0.09);
-      amp.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
-
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 240;
-
-      mod.connect(modGain);
-      modGain.connect(amp.gain);
-      carrier.connect(lp);
-      lp.connect(amp);
-      amp.connect(this.sfxBus);
-
-      carrier.start(now);
-      mod.start(now);
-      carrier.stop(now + 0.48);
-      mod.stop(now + 0.48);
-    }
-
-    /** Sweet affectionate trill when a cat gets lots of pets or plays with feather wand */
-    playTrill(voice = {}) {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      const base = Math.max(360, Math.min(720, (voice.baseFreq || 480) * 1.12));
-
-      const osc = ctx.createOscillator();
-      const vib = ctx.createOscillator();
-      const vibGain = ctx.createGain();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(base * 0.92, now);
-      osc.frequency.exponentialRampToValueAtTime(base * 1.32, now + 0.16);
-
-      vib.frequency.value = 34;
-      vibGain.gain.value = 24;
-      vib.connect(vibGain);
-      vibGain.connect(osc.frequency);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.11, now + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
-
-      osc.connect(gain);
-      gain.connect(this.sfxBus);
-      osc.start(now);
-      vib.start(now);
-      osc.stop(now + 0.22);
-      vib.stop(now + 0.22);
-    }
-
-    playMeow(voice = {}, mood = 'pickup') {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      const base = Math.max(260, Math.min(680, voice.baseFreq || 440));
-      const len = mood === 'panic' ? 0.15 : 0.19;
-
-      const sing = (start, pitchMul, kind) => {
-        const osc = ctx.createOscillator();
-        const harmonic = ctx.createOscillator();
-        const hGain = ctx.createGain();
-        const formant = ctx.createBiquadFilter();
         const gain = ctx.createGain();
+        const fi = Math.min(fadeIn, realDur * 0.35);
+        const fo = Math.min(fadeOut, realDur * 0.45);
 
-        osc.type = 'sine';
-        harmonic.type = 'triangle';
-        hGain.gain.value = 0.22;
-        formant.type = 'bandpass';
-        formant.Q.value = 2.1;
-
-        const f0 = base * pitchMul;
-        if (kind === 'pickup') {
-          osc.frequency.setValueAtTime(f0 * 0.92, start);
-          osc.frequency.exponentialRampToValueAtTime(f0 * 1.18, start + len * 0.6);
-          osc.frequency.exponentialRampToValueAtTime(f0 * 1.06, start + len);
-          formant.frequency.setValueAtTime(f0 * 1.6, start);
-          formant.frequency.exponentialRampToValueAtTime(f0 * 2.3, start + len * 0.65);
-        } else if (kind === 'happy') {
-          osc.frequency.setValueAtTime(f0 * 1.05, start);
-          osc.frequency.exponentialRampToValueAtTime(f0 * 0.94, start + len);
-          formant.frequency.setValueAtTime(f0 * 1.4, start);
-        } else if (kind === 'grumpy') {
-          osc.frequency.setValueAtTime(f0 * 0.85, start);
-          osc.frequency.exponentialRampToValueAtTime(f0 * 0.72, start + len);
-          formant.frequency.setValueAtTime(f0 * 1.25, start);
+        if (fi > 0.002) {
+          gain.gain.setValueAtTime(0.0001, startAt);
+          gain.gain.linearRampToValueAtTime(safeVol, startAt + fi);
         } else {
-          osc.frequency.setValueAtTime(f0 * 1.15, start);
-          osc.frequency.exponentialRampToValueAtTime(f0 * 1.55, start + len * 0.55);
-          osc.frequency.exponentialRampToValueAtTime(f0 * 1.32, start + len);
-          formant.frequency.setValueAtTime(f0 * 2.4, start);
+          gain.gain.setValueAtTime(safeVol, startAt);
         }
 
-        harmonic.frequency.setValueAtTime(f0 * 2, start);
-        const peak = kind === 'grumpy' ? 0.09 : 0.11;
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(peak, start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + len);
+        if (fo > 0.004 && realDur > fi + fo) {
+          gain.gain.setValueAtTime(safeVol, startAt + realDur - fo);
+          gain.gain.linearRampToValueAtTime(0.0001, startAt + realDur);
+        }
 
-        osc.connect(formant);
-        harmonic.connect(hGain);
-        hGain.connect(formant);
-        formant.connect(gain);
-        gain.connect(this.sfxBus);
+        const dest = (toCatBus && this.catBus) ? this.catBus : this.sfxBus;
+        src.connect(gain);
+        if (pan !== 0 && ctx.createStereoPanner) {
+          const panner = ctx.createStereoPanner();
+          panner.pan.value = clamp(pan, -0.75, 0.75);
+          gain.connect(panner);
+          panner.connect(dest);
+        } else {
+          gain.connect(dest);
+        }
 
-        osc.start(start);
-        harmonic.start(start);
-        osc.stop(start + len + 0.03);
-        harmonic.stop(start + len + 0.03);
+        const voice = { src, gain, channel, stopping: false };
+        this.activeVoices.push(voice);
+        if (channel) {
+          let list = this.channelVoices.get(channel);
+          if (!list) { list = []; this.channelVoices.set(channel, list); }
+          list.push(voice);
+        }
+
+        src.onended = () => {
+          this._unregisterVoice(voice);
+          try { src.disconnect(); gain.disconnect(); } catch (_) {}
+        };
+
+        src.start(startAt, safeOffset, playDur);
+        return;
+      }
+
+      // Path B: Glitch-free round-robin HTMLAudio pool fallback (for file:// or before decode completes)
+      const fireHtml = () => {
+        if (this.sfxMuted) return;
+        let pool = this.htmlPool.get(key);
+        if (!pool) {
+          pool = [new Audio(SOUND_BASE + file), new Audio(SOUND_BASE + file)];
+          this.htmlPool.set(key, pool);
+        }
+        const curIdx = (this.htmlPoolCursor.get(key) || 0) % pool.length;
+        this.htmlPoolCursor.set(key, curIdx + 1);
+        const el = pool[curIdx];
+        try {
+          // Only restart if ended/paused or past initial transient to avoid rapid click crackles
+          if (!el.paused && el.currentTime < 0.08) return;
+          el.pause();
+          el.currentTime = offset || 0;
+          if ('preservesPitch' in el) el.preservesPitch = false;
+          if ('webkitPreservesPitch' in el) el.webkitPreservesPitch = false;
+          el.playbackRate = safeRate;
+          el.volume = clamp(safeVol * (toCatBus ? 0.65 : 0.8), 0, 1);
+          el.play().catch(() => {});
+          if (duration && duration > 0) {
+            const ms = Math.max(90, Math.round((duration / safeRate) * 1000));
+            setTimeout(() => { if (!el.paused) el.pause(); }, ms);
+          }
+        } catch (_) {}
       };
 
-      sing(now, 1.0, mood);
-      if (voice.double && mood === 'pickup') sing(now + len * 0.82, 1.12, mood);
+      if (delay > 0.005) setTimeout(fireHtml, Math.round(delay * 1000));
+      else fireHtml();
     }
 
     /* ============================================================
-     * INTERACTIVE ROOM PROP FOLEY SFX!
+     * ULTRA-GENTLE WARM REAL CAT VOCALS & VELVET PURR
      * ============================================================ */
+    _catRate(voice = {}) {
+      // Narrow natural range [0.92, 1.12] preserves warm real-cat timbre without sharp pitch artifacts
+      const f = voice && voice.baseFreq ? voice.baseFreq : 440;
+      const norm = clamp((f - 210) / (690 - 210), 0, 1);
+      return (0.92 + norm * 0.20) * jitter(0.02);
+    }
 
-    /** Lush strummed acoustic guitar chord when clicking the 3D guitar! */
-    playGuitarStrum() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      const chord = GUITAR_CHORDS[this.guitarIdx % GUITAR_CHORDS.length];
-      this.guitarIdx++;
-      chord.forEach((f, i) => {
-        this.playNylonPluck(f, now + i * 0.038, 1.8, 0.13, (i - 2) * 0.14, true);
+    /** Soft 70Hz velvet real cat purring when petting! */
+    playPurr() {
+      if (this.sfxMuted) return;
+      const buf = this.buffers.get('purr_soft');
+      const maxOff = buf ? Math.max(0, buf.duration - 1.1) : 0;
+      const startOff = maxOff > 0 ? Math.random() * maxOff : 0;
+
+      this._playSample('purr_soft', {
+        volume: 0.52,
+        rate: jitter(0.025),
+        offset: startOff,
+        duration: 1.05,
+        fadeIn: 0.16,
+        fadeOut: 0.30,
+        channel: 'purr',
+        channelMax: 1,
+        chokeFade: 0.09,
+        keyCooldown: 680,
+        channelCooldown: 680,
+        toCatBus: true
       });
     }
 
-    /** Soft leafy rustle when poking potted plants */
-    playLeafRustle() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(1400, now);
-      bp.frequency.exponentialRampToValueAtTime(2400, now + 0.14);
-      bp.Q.value = 1.6;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.18, now + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-      src.connect(bp);
-      bp.connect(g);
-      g.connect(this.sfxBus);
-      src.start(now, Math.random() * 1.5, 0.22);
-    }
-
-    /** Delicate ceramic mug clink */
-    playMugClink() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      this.playKalimbaNote(1318.5, now, 0.38, 0.09, 0.2, true);
-      this.playKalimbaNote(1760.0, now + 0.01, 0.24, 0.05, 0.2, true);
-    }
-
-    /** Tactile pull-chain lamp switch click */
-    playLampClick(on = true) {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      this.playKalimbaNote(on ? 880 : 620, now, 0.08, 0.11, 0.2, true);
-      this.playKalimbaNote(on ? 1174 : 490, now + 0.035, 0.1, 0.08, 0.2, true);
-    }
-
-    /** Crunchy cute fish biscuit munch! */
-    playTreatMunch() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      for (let i = 0; i < 3; i++) {
-        const t = now + i * 0.095;
-        const src = ctx.createBufferSource();
-        src.buffer = this.noiseBuffer;
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.value = 1800 + i * 250;
-        bp.Q.value = 2.2;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(0.18, t + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
-        src.connect(bp);
-        bp.connect(g);
-        g.connect(this.sfxBus);
-        src.start(t, Math.random() * 1.5, 0.07);
-      }
-      this.playKalimbaNote(783.99, now + 0.26, 0.45, 0.1, 0, true);
-    }
-
-    /** Delicate cat-wand little bell jingle */
-    playWandBell() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      this.playKalimbaNote(1567.98, now, 0.28, 0.07, 0, true);
-      this.playKalimbaNote(2093.0, now + 0.035, 0.22, 0.05, 0.1, true);
-    }
-
-    /** Cute bubbly pop for bathroom bubbles / shells / duck */
-    playBubblePop() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(420, now);
-      osc.frequency.exponentialRampToValueAtTime(1180, now + 0.07);
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.12, now + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
-      osc.connect(g);
-      g.connect(this.sfxBus);
-      osc.start(now);
-      osc.stop(now + 0.09);
-    }
-
-    /** Warm hearth crackling embers for Autumn Fireplace */
-    playFireplaceCrackle() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      for (let i = 0; i < 4; i++) {
-        const t = now + i * 0.065 + Math.random() * 0.025;
-        const src = ctx.createBufferSource();
-        src.buffer = this.noiseBuffer;
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.value = 1100 + i * 420;
-        bp.Q.value = 3.2;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(0.16, t + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-        src.connect(bp);
-        bp.connect(g);
-        g.connect(this.sfxBus);
-        src.start(t, Math.random() * 1.5, 0.06);
-      }
-      this.playFeltNote(261.63, now, 0.55, 0.055, 0);
-    }
-
-    /** Crisp auspicious temple/lucky-cat bell chime */
-    playLuckyChime() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      [1046.5, 1318.5, 1567.98].forEach((f, i) => {
-        this.playKalimbaNote(f, now + i * 0.075, 0.72, 0.085, (i - 1) * 0.14, true);
+    /** Gentle affectionate soft cat trill (for petting, feather wand, fish treat) */
+    playTrill(voice = {}) {
+      if (this.sfxMuted) return;
+      const rate = this._catRate(voice);
+      this.meowCounter++;
+      const key = (this.meowCounter % 2 === 0) ? 'meow_trill' : 'meow_chirp';
+      this._playSample(key, {
+        volume: 0.44,
+        rate: clamp(rate * 1.02, 0.90, 1.14),
+        fadeIn: 0.022,
+        fadeOut: 0.10,
+        channel: 'cat',
+        channelMax: 1,
+        chokeFade: 0.045,
+        keyCooldown: 240,
+        channelCooldown: 260,
+        toCatBus: true
       });
     }
 
-    /** Sparkling water shower for the greenhouse watering can */
-    playWaterSparkle() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      [783.99, 987.77, 1174.66, 1396.91].forEach((f, i) => {
-        this.playKalimbaNote(f, now + i * 0.055, 0.34, 0.065, (i - 1.5) * 0.12, true);
+    /** Soft, warm, gentle real cat meows — never loud, never screechy, never stacked! */
+    playMeow(voice = {}, mood = 'pickup') {
+      if (this.sfxMuted) return;
+      this.meowCounter++;
+      const rate = this._catRate(voice);
+
+      let key = 'meow_soft';
+      let vol = 0.44;
+      let rateMul = 1.0;
+
+      if (mood === 'panic') {
+        key = 'meow_chirp';
+        vol = 0.46;
+        rateMul = 1.06;
+      } else if (mood === 'grumpy') {
+        key = 'meow_gentle';
+        vol = 0.38;
+        rateMul = 0.93;
+      } else if (mood === 'happy') {
+        const pool = ['meow_happy', 'meow_soft', 'meow_chirp'];
+        key = pool[this.meowCounter % pool.length];
+        vol = 0.44;
+      } else {
+        // pickup: cozy gentle alternation
+        const pool = ['meow_soft', 'meow_chirp', 'meow_trill'];
+        key = pool[this.meowCounter % pool.length];
+        vol = 0.42;
+      }
+
+      this._playSample(key, {
+        volume: vol,
+        rate: clamp(rate * rateMul, 0.88, 1.15),
+        fadeIn: 0.024,
+        fadeOut: 0.11,
+        channel: 'cat',
+        channelMax: 1,
+        chokeFade: 0.045,
+        keyCooldown: 220,
+        channelCooldown: 260,
+        toCatBus: true
       });
     }
 
     /* ============================================================
-     * PUZZLE PLACEMENT FEEDBACK
+     * REAL INTERACTIVE ROOM PROP FOLEY SFX (DEBOUNCED & SMOOTH)
+     * ============================================================ */
+    playGuitarStrum() {
+      const chord = GUITAR_PROGRESSION[this.guitarIdx % GUITAR_PROGRESSION.length];
+      this.guitarIdx++;
+      this._playSample(chord.key, {
+        volume: 0.50,
+        rate: chord.rate * jitter(0.008),
+        pan: (Math.random() - 0.5) * 0.22,
+        duration: 2.0,
+        fadeIn: 0.012,
+        fadeOut: 0.35,
+        channel: 'prop',
+        channelMax: 2,
+        keyCooldown: 220
+      });
+    }
+
+    playLeafRustle() {
+      this._playSample('leaf_rustle', {
+        volume: 0.42,
+        rate: 0.94 + Math.random() * 0.16,
+        fadeIn: 0.012,
+        fadeOut: 0.05,
+        channel: 'prop',
+        channelMax: 2,
+        keyCooldown: 180
+      });
+    }
+
+    playMugClink() {
+      this._playSample('mug_clink', {
+        volume: 0.54,
+        rate: jitter(0.035),
+        pan: 0.16,
+        channel: 'prop',
+        channelMax: 2,
+        keyCooldown: 220
+      });
+    }
+
+    playLampClick(on = true) {
+      this._playSample('lamp_switch', {
+        volume: 0.44,
+        rate: (on ? 1.06 : 0.90) * jitter(0.02),
+        pan: 0.14,
+        channel: 'ui',
+        channelMax: 1,
+        keyCooldown: 120
+      });
+    }
+
+    playTreatMunch() {
+      if (!this._canTrigger('treat_munch', 'prop', 280, 180)) return;
+      this._playSample('crunch', {
+        volume: 0.48,
+        rate: 1.04 * jitter(0.03),
+        channel: 'prop',
+        channelMax: 2,
+        keyCooldown: 0
+      });
+      this._scheduleDelayed('treat_crunch2', 165, () => {
+        this._playSample('crunch', {
+          volume: 0.38,
+          rate: 0.95 * jitter(0.03),
+          channel: 'prop',
+          channelMax: 2,
+          keyCooldown: 0
+        });
+      });
+    }
+
+    playWandBell() {
+      this._playSample('bell_ding', {
+        volume: 0.18,
+        rate: 1.44 * jitter(0.04),
+        pan: (Math.random() - 0.5) * 0.2,
+        duration: 0.38,
+        fadeIn: 0.008,
+        fadeOut: 0.18,
+        channel: 'prop',
+        channelMax: 1,
+        chokeFade: 0.03,
+        keyCooldown: 340,
+        channelCooldown: 260
+      });
+    }
+
+    playBubblePop() {
+      this._playSample('bubble', {
+        volume: 0.44,
+        rate: 0.94 + Math.random() * 0.20,
+        channel: 'prop',
+        channelMax: 2,
+        keyCooldown: 150
+      });
+    }
+
+    playFireplaceCrackle() {
+      const buf = this.buffers.get('fire_crackle');
+      const maxOff = buf ? Math.max(0, buf.duration - 1.5) : 0;
+      const startOff = maxOff > 0 ? Math.random() * maxOff : 0;
+      this._playSample('fire_crackle', {
+        volume: 0.46,
+        rate: jitter(0.03),
+        offset: startOff,
+        duration: 1.30,
+        fadeIn: 0.12,
+        fadeOut: 0.36,
+        channel: 'prop',
+        channelMax: 1,
+        chokeFade: 0.06,
+        keyCooldown: 360
+      });
+    }
+
+    playLuckyChime() {
+      this._playSample('bell_chime', {
+        volume: 0.40,
+        rate: 1.04 * jitter(0.02),
+        fadeIn: 0.012,
+        fadeOut: 0.22,
+        channel: 'prop',
+        channelMax: 1,
+        keyCooldown: 360
+      });
+    }
+
+    playWaterSparkle() {
+      this._playSample('water_splash', {
+        volume: 0.42,
+        rate: 1.05 * jitter(0.04),
+        duration: 0.90,
+        fadeIn: 0.025,
+        fadeOut: 0.24,
+        channel: 'prop',
+        channelMax: 1,
+        keyCooldown: 320
+      });
+    }
+
+    playCameraShutter() {
+      this._playSample('shutter', {
+        volume: 0.58,
+        rate: 1.0,
+        channel: 'prop',
+        channelMax: 1,
+        keyCooldown: 350
+      });
+    }
+
+    /** Gentle staggered real cat chorus on Perfect Clear! */
+    playCatChoirNote(voice = {}, index = 0) {
+      if (this.sfxMuted) return;
+      const pan = ((index % 5) - 2) * 0.16;
+      const ratio = PENTATONIC_RATIOS[index % PENTATONIC_RATIOS.length];
+      this._playSample('bell_ding', {
+        volume: 0.13,
+        rate: ratio,
+        pan,
+        duration: 0.55,
+        fadeIn: 0.01,
+        fadeOut: 0.24,
+        channel: null,
+        keyCooldown: 0
+      });
+      const keys = ['meow_chirp', 'meow_soft', 'meow_happy', 'meow_trill'];
+      this._playSample(keys[index % keys.length], {
+        volume: 0.34,
+        rate: this._catRate(voice),
+        pan,
+        fadeIn: 0.022,
+        fadeOut: 0.12,
+        channel: null,
+        keyCooldown: 0,
+        toCatBus: true
+      });
+    }
+
+    /* ============================================================
+     * REAL TACTILE PUZZLE PLACEMENT & UI FEEDBACK
      * ============================================================ */
     playPlop(happy = true, comboIndex = 0) {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-
-      const thump = ctx.createOscillator();
-      const tGain = ctx.createGain();
-      thump.type = 'sine';
-      thump.frequency.setValueAtTime(145, now);
-      thump.frequency.exponentialRampToValueAtTime(62, now + 0.075);
-      tGain.gain.setValueAtTime(0.001, now);
-      tGain.gain.linearRampToValueAtTime(0.16, now + 0.01);
-      tGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
-      thump.connect(tGain);
-      tGain.connect(this.sfxBus);
-      thump.start(now);
-      thump.stop(now + 0.095);
+      if (this.sfxMuted) return;
+      this._playSample(happy ? 'plop_soft' : 'plop_bump', {
+        volume: happy ? 0.56 : 0.44,
+        rate: (happy ? 1.0 : 0.92) * jitter(0.04),
+        channel: 'ui',
+        channelMax: 1,
+        chokeFade: 0.02,
+        keyCooldown: 90
+      });
 
       if (happy) {
-        const note = PENTATONIC[comboIndex % PENTATONIC.length];
-        this.playKalimbaNote(note, now + 0.02, 0.55, 0.13, 0, true);
-      } else {
-        this.playKalimbaNote(392.0, now + 0.02, 0.22, 0.09, 0, true);
-        this.playKalimbaNote(349.23, now + 0.11, 0.28, 0.08, 0, true);
+        const ratio = PENTATONIC_RATIOS[comboIndex % PENTATONIC_RATIOS.length];
+        this._playSample('bell_ding', {
+          volume: 0.14,
+          rate: ratio,
+          delay: 0.025,
+          duration: 0.42,
+          fadeIn: 0.01,
+          fadeOut: 0.18,
+          channel: 'prop',
+          channelMax: 1,
+          keyCooldown: 0
+        });
       }
     }
 
     playRotate() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(900, now);
-      bp.frequency.exponentialRampToValueAtTime(1600, now + 0.055);
-      bp.Q.value = 1.4;
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(0.001, now);
-      nGain.gain.linearRampToValueAtTime(0.11, now + 0.015);
-      nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
-      src.connect(bp);
-      bp.connect(nGain);
-      nGain.connect(this.sfxBus);
-      src.start(now, Math.random() * 1.5, 0.08);
-      this.playKalimbaNote(587.33, now, 0.14, 0.075, 0, true);
+      this._playSample('cloth_rotate', {
+        volume: 0.46,
+        rate: 1.05 * jitter(0.05),
+        channel: 'ui',
+        channelMax: 1,
+        chokeFade: 0.02,
+        keyCooldown: 90
+      });
     }
 
     playPop(pitch = 520) {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(pitch * 0.78, now);
-      osc.frequency.exponentialRampToValueAtTime(pitch * 1.18, now + 0.055);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.11, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-      osc.connect(gain);
-      gain.connect(this.sfxBus);
-      osc.start(now);
-      osc.stop(now + 0.09);
+      const norm = clamp((pitch - 420) / (720 - 420), 0, 1);
+      const rate = (0.92 + norm * 0.20) * jitter(0.025);
+      const key = pitch >= 600 ? 'ui_click2' : 'ui_click';
+      this._playSample(key, {
+        volume: 0.34,
+        rate,
+        channel: 'ui',
+        channelMax: 1,
+        chokeFade: 0.015,
+        keyCooldown: 65,
+        channelCooldown: 55
+      });
     }
 
     playBump() {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(175, now);
-      osc.frequency.exponentialRampToValueAtTime(98, now + 0.09);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.13, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
-      osc.connect(gain);
-      gain.connect(this.sfxBus);
-      osc.start(now);
-      osc.stop(now + 0.12);
+      this._playSample('plop_bump', {
+        volume: 0.44,
+        rate: 0.88 * jitter(0.03),
+        channel: 'ui',
+        channelMax: 1,
+        keyCooldown: 120
+      });
     }
 
     playWin(perfect = true) {
-      const ctx = this.ensureContext();
-      if (!ctx || this.sfxMuted) return;
-      const now = ctx.currentTime;
-      const notes = perfect
-        ? [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5]
-        : [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((f, i) => {
-        this.playKalimbaNote(f, now + i * 0.085, 1.3, 0.12, (i - 2.5) * 0.12, true);
+      if (this.sfxMuted) return;
+      this._playSample('bell_chime', {
+        volume: perfect ? 0.48 : 0.40,
+        rate: perfect ? 1.04 : 0.96,
+        fadeIn: 0.015,
+        fadeOut: 0.28,
+        channel: 'prop',
+        channelMax: 2,
+        keyCooldown: 400
       });
+      this._scheduleDelayed('win_guitar', 110, () => {
+        this._playSample(perfect ? 'guitar_a' : 'guitar_g', {
+          volume: 0.36,
+          rate: perfect ? 1.1892 : 1.0,
+          duration: 2.0,
+          fadeIn: 0.025,
+          fadeOut: 0.48,
+          channel: 'prop',
+          channelMax: 2,
+          keyCooldown: 0
+        });
+      });
+    }
+
+    getDebugStats() {
+      const activeBgm = this.bgmStreams[this.bgmStyleIdx];
+      return {
+        mode: CAN_FETCH ? 'webaudio+stream' : 'htmlaudio',
+        unlocked: this.unlocked,
+        totalSamples: Object.keys(SFX_MANIFEST).length,
+        decodedCount: this.buffers.size,
+        failedKeys: Array.from(this.failedKeys),
+        activeVoices: this.activeVoices.length,
+        activeBgm: activeBgm ? activeBgm.style.file : null,
+        bgmPlaying: activeBgm ? !activeBgm.el.paused : false,
+        rainPlaying: this.ambientStreams.rain ? !this.ambientStreams.rain.el.paused : false,
+        oceanPlaying: this.ambientStreams.ocean ? !this.ambientStreams.ocean.el.paused : false,
+        oscillatorCount: 0
+      };
     }
   }
 

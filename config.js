@@ -86,7 +86,18 @@ window.PORTFOLIO = {
       actionLabel: 'OPEN FILMS',
       cursorLabel: 'OPEN ↗'
     },
-    { id: 'eclipse', title: 'Crimson Eclipse Landing', meta: 'Pro / Landing page', image: 'assets/frame-06.jpg', color: '#d3482f', category: 'pro', effect: 'eclipse' },
+    {
+      id: 'gengar-lamp',
+      title: 'GENGAR LAMP · 暗室台灯',
+      meta: 'Pro / Three.js CRT / 2026',
+      subtitle: '粒子塑形深夜课桌 · 免点击 360° 柔和台灯 · 滚轮调光搜寻 6 种幽灵宝可梦',
+      image: 'assets/frame-06-gengar-lamp.jpg?v=20261206a',
+      color: '#c4cdd6',
+      category: 'pro',
+      appUrl: 'gengar-lamp/index.html',
+      actionLabel: 'PLAY LAMP',
+      cursorLabel: 'PLAY ↗'
+    },
     { id: 'postcard', title: 'Postcard Contact', meta: 'Pro / Component', image: 'assets/frame-07.jpg', color: '#b49771', category: 'pro', effect: 'postcard' },
     { id: 'koi', title: 'Koi Pond', meta: 'Pro / Hero / Footer', image: 'assets/frame-08.jpg', color: '#6d8479', category: 'pro', effect: 'koi' },
     { id: 'graffiti', title: 'Graffiti Script Landing', meta: 'Pro / Landing page', image: 'assets/frame-09.jpg', color: '#a7af63', category: 'pro', effect: 'graffiti' },

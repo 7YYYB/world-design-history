@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GENGAR LAMP · QILULU</title>
+  <link rel="icon" href="../assets/favicon.svg?v=20261204p" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=20261204p" />
+  <link rel="preconnect" href="https://fonts.loli.net" />
+  <link rel="preconnect" href="https://gstatic.loli.net" crossorigin />
+  <link href="https://fonts.loli.net/css2?family=JetBrains+Mono:wght@400;500;700&family=Unbounded:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css?v=20261206v5" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-label="3D 暗室台灯互动画布"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <div class="veil" aria-hidden="true"></div>
+  <div class="scan" aria-hidden="true"></div>
+
+  <div class="hud intro-hidden" id="hud">
+    <span class="corner c1" aria-hidden="true"></span>
+    <span class="corner c2" aria-hidden="true"></span>
+    <span class="corner c3" aria-hidden="true"></span>
+    <span class="corner c4" aria-hidden="true"></span>
+
+    <header class="top-bar">
+      <div class="mast">
+        <div class="mast-row">
+          <a class="back-home" href="../index.html" title="返回 QILULU">← QILULU</a>
+          <span class="brand" id="brandBtn" title="点击重播粒子开场">GENGAR LAMP</span>
+        </div>
+        <a class="credit" href="https://tora-apps.pages.dev/" target="_blank" rel="noopener noreferrer">INSPIRED BY TORA APPS (@tora_apple)</a>
+      </div>
+
+      <div class="top-right">
+        <span class="species-tag" id="speciesTag" aria-live="polite"></span>
+        <div class="counter-box" id="counterBox" aria-live="polite">
+          <span class="counter-label">FOUND</span>
+          <span class="counter-value" id="counterValue">000</span>
+        </div>
+        <button id="soundBtn" class="hud-icon-btn" type="button" aria-pressed="false" aria-label="切换音效" title="切换音效">
+          <svg class="ico-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path d="M16 9.5l5 5M21 9.5l-5 5" />
+          </svg>
+          <svg class="ico-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.8 5.8a9 9 0 0 1 0 12.4" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="bottom-bar">
+      <div class="readout" aria-hidden="true">
+        <div><span>方位</span><strong id="azReadout">180.0°</strong></div>
+        <div><span>仰角</span><strong id="elReadout">-10.0°</strong></div>
+        <div><span>光束</span><strong id="beamReadout">14.5°</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js?v=20261206v5"></script>
+</body>
+</html>

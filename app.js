@@ -119,7 +119,7 @@
     const featured = getFeaturedProjects();
     const totalLabel = pad(featured.length);
     const firstTitle = escapeHTML((featured[0]?.title || 'Selected Works').toUpperCase());
-    const marquee = '<span>Interactive Map</span><b>/</b><span>3D Cozy Puzzle</span><b>/</b><span>WebGL2 Glyph Art</span><b>/</b><span>Sakura Valley 3D</span><b>/</b><span>Slit-Scan Films</span><b>/</b>';
+    const marquee = '<span>Interactive Map</span><b>/</b><span>3D Cozy Puzzle</span><b>/</b><span>WebGL2 Glyph Art</span><b>/</b><span>Sakura Valley 3D</span><b>/</b><span>Slit-Scan Films</span><b>/</b><span>Gengar Desk Lamp</span><b>/</b>';
     main.innerHTML = `<section class="zen-hero" id="zenHero" aria-label="QILULU">
         <canvas class="zen-glyph-canvas" id="zenGlyphCanvas"></canvas>
         <a href="#/" class="zen-code-brand" aria-label="QILULU">
@@ -130,7 +130,7 @@
           <span class="zen-scroll-line"></span>
         </button>
       </section>
-      <div class="marquee" aria-label="Interactive Map, 3D Cozy Puzzle, WebGL2 Glyph Art, Sakura Valley 3D, Slit-Scan Films"><div class="marquee-track" aria-hidden="true">${Array.from({ length: 4 }, () => `<div class="marquee-segment">${marquee}</div>`).join('')}</div></div>
+      <div class="marquee" aria-label="Interactive Map, 3D Cozy Puzzle, WebGL2 Glyph Art, Sakura Valley 3D, Slit-Scan Films, Gengar Desk Lamp"><div class="marquee-track" aria-hidden="true">${Array.from({ length: 4 }, () => `<div class="marquee-segment">${marquee}</div>`).join('')}</div></div>
       <section class="film-section" id="works" aria-label="Selected work — ${featured.length} interactive spaces" style="--film-accent:${escapeHTML(featured[0]?.color || '#38e8ff')}"><div class="film-pin"><div class="film-track">
         ${filmIntro('01', 'Selected<br>works.', 'Interactive worlds, maps, 3D puzzles, and real-time shaders crafted to explore directly in the browser.', `${totalLabel} LIVE WORKS`, '<a href="#/fun">EXPLORE ALL EXPERIMENTS →</a>')}
         ${featured.map((project, idx) => cardMarkup(project, idx + 1, true)).join('')}

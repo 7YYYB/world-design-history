@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Films brand guidelines · QILULU</title>
+  <link rel="icon" href="../assets/favicon.svg?v=20261204p" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=20261204p" />
+  <link rel="preload" as="image" href="./assets/sunset-blur.webp" />
+  <link rel="preload" as="image" href="./assets/muybridge-plates.png" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/brand.css" />
+</head>
+<body class="brand-body">
+  <div class="guide-shell">
+    <aside class="guide-sidebar" aria-label="Guide contents">
+      <div class="sidebar-back-row">
+        <a id="sidebar-films-link" class="sidebar-back" href="./index.html">&larr; Films</a>
+        <a id="sidebar-work-link" class="sidebar-back" href="../index.html">QILULU</a>
+      </div>
+
+      <div class="sidebar-brand">
+        <canvas id="sidebar-mini-horse" class="sidebar-mini-horse" aria-hidden="true"></canvas>
+        <span id="sidebar-brand-name" class="sidebar-brand-name">films lab · films</span>
+        <span id="sidebar-version" class="version-pill">v1.0</span>
+      </div>
+
+      <input
+        id="guide-search"
+        class="sidebar-search"
+        type="search"
+        placeholder="Search guidelines"
+        aria-label="Search guidelines"
+      />
+
+      <nav id="toc-nav" class="toc-nav" aria-label="Table of contents"></nav>
+
+      <div class="sidebar-footer">
+        <button id="copy-mark-svg" type="button" class="dark-pill-btn">Copy mark SVG</button>
+        <div id="sidebar-colophon" class="sidebar-colophon">Created November 2026</div>
+      </div>
+    </aside>
+
+    <main id="guide-main" class="guide-main">
+      <header class="guide-topbar">
+        <span id="topbar-crumb" class="topbar-crumb">00 COVER</span>
+        <div class="topbar-right">
+          <span id="topbar-counter" class="topbar-counter">p. 01 / 18</span>
+          <button id="step-prev" type="button" class="step-btn" aria-label="Previous page">&larr;</button>
+          <button id="step-next" type="button" class="step-btn" aria-label="Next page">&rarr;</button>
+        </div>
+        <div id="topbar-progress" class="topbar-progress" aria-hidden="true"></div>
+      </header>
+
+      <div id="sheets-stack" class="sheets-stack"></div>
+    </main>
+  </div>
+
+  <dialog id="guide-lightbox" class="guide-lightbox" aria-label="Artwork preview">
+    <div class="lightbox-head">
+      <span id="lightbox-title" class="lightbox-title"></span>
+      <button id="lightbox-close" type="button" class="tool-btn">Close &times;</button>
+    </div>
+    <img id="lightbox-img" class="lightbox-img" alt="" />
+  </dialog>
+
+  <script type="module" src="./js/brand-page.js"></script>
+</body>
+</html>

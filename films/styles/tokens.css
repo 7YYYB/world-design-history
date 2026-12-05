@@ -1,0 +1,111 @@
+/* Films Lab Design System Tokens */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400&family=Geist+Mono:wght@400&display=swap');
+
+:root {
+  /* Core brand palette */
+  --films-paper: #f3f3f1;
+  --films-ink: #2b2b29;
+  --films-dot: #fff8ec;
+  --films-sunset: #8c6a43;
+
+  /* Brand guide surfaces & accents */
+  --films-desk: #e6e5e1;
+  --films-card: #fbfbf9;
+  --films-well: #ecebe7;
+  --films-rule: #2b2b2961;
+  --films-hairline: #2b2b291f;
+  --films-muted: #2b2b29b3;
+  --films-warn: #b4472f;
+
+  /* Typography — two faces, one weight each (400), no bold, no italics */
+  --font-geist: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-geist-mono: "Geist Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --films-mono: var(--font-geist-mono);
+
+  /* Layout & Spacing scale */
+  --films-sidebar: 232px;
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-80: 80px;
+
+  /* Radii */
+  --radius-menu-item: 6px;
+  --radius-chip: 8px;
+  --radius-tile: 12px;
+  --radius-films-page: 18px;
+  --radius-round: 999px;
+
+  /* Motion */
+  --duration-press: 0.12s;
+  --duration-fast: 0.18s;
+  --duration-base: 0.32s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-geist);
+  font-weight: 400;
+  color: var(--films-ink);
+  background: var(--films-paper);
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4, p, figure, blockquote, dl, dd {
+  margin: 0;
+  font-weight: 400;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+:focus-visible {
+  outline: 2px solid var(--films-sunset);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

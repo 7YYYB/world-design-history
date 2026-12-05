@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Films · QILULU</title>
+  <link rel="icon" href="../assets/favicon.svg?v=20261204p" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=20261204p" />
+  <link rel="preload" as="image" href="./assets/sunset-blur.webp" />
+  <link rel="preload" as="image" href="./assets/muybridge-plates.png" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/films.css" />
+</head>
+<body>
+  <main class="films-page">
+    <nav class="films-topbar" aria-label="Site controls">
+      <div class="films-topbar-group">
+        <a id="back-link" class="glass-pill" href="../index.html">&larr; qilulu</a>
+        <a id="brand-link" class="glass-pill" href="./brand.html">brand guidelines &rarr;</a>
+      </div>
+      <div class="films-topbar-group">
+        <button id="pause-toggle" type="button" class="glass-pill" aria-pressed="false">pause</button>
+      </div>
+    </nav>
+
+    <section class="films-hero" aria-label="Introduction">
+      <figure class="films-horse">
+        <canvas
+          id="hero-horse"
+          class="films-horse-canvas"
+          role="img"
+          aria-label="The Horse in Motion, 11-plate dot-matrix animation"
+        ></canvas>
+        <figcaption class="films-wordmark">
+          <span id="hero-wordmark-name" class="films-wordmark-name">films lab</span>
+          <span id="hero-wordmark-role" class="films-wordmark-role">filmmaker</span>
+        </figcaption>
+      </figure>
+      <a class="films-hero-cue" href="#films-section">scroll to films &darr;</a>
+    </section>
+
+    <section id="films-section" class="films-grid-wrap" aria-label="Films">
+      <div id="films-grid" class="films-grid"></div>
+    </section>
+
+    <footer class="films-footer">
+      <span>The Horse in Motion &middot; Eadweard Muybridge, 1878 (Public Domain)</span>
+      <a href="./brand.html">open 18-page brand guidelines &rarr;</a>
+    </footer>
+
+    <canvas id="films-canvas-3d" class="films-canvas-3d" aria-hidden="true"></canvas>
+  </main>
+
+  <script type="module" src="./js/films-page.js"></script>
+</body>
+</html>

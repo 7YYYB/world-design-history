@@ -74,7 +74,18 @@ window.PORTFOLIO = {
       actionLabel: 'OPEN 3D',
       cursorLabel: 'OPEN ↗'
     },
-    { id: 'porcelain', title: 'Porcelain Recipe Hero', meta: 'Pro · Hero', image: 'assets/frame-05.jpg', color: '#d4c8b5', category: 'pro', effect: 'porcelain' },
+    {
+      id: 'films-time-blocks',
+      title: '3D 电影时间块 / Films',
+      meta: 'Pro / Three.js Slit-Scan / 2026',
+      subtitle: '麦布里奇点阵奔马 · 3D 狭缝扫描时间块 · 18 页交互品牌手册',
+      image: 'assets/frame-05-films.jpg?v=20261205c',
+      color: '#c89b6e',
+      category: 'pro',
+      appUrl: 'films/index.html',
+      actionLabel: 'OPEN FILMS',
+      cursorLabel: 'OPEN ↗'
+    },
     { id: 'eclipse', title: 'Crimson Eclipse Landing', meta: 'Pro · Landing page', image: 'assets/frame-06.jpg', color: '#d3482f', category: 'pro', effect: 'eclipse' },
     { id: 'postcard', title: 'Postcard Contact', meta: 'Pro · Component', image: 'assets/frame-07.jpg', color: '#b49771', category: 'pro', effect: 'postcard' },
     { id: 'koi', title: 'Koi Pond', meta: 'Pro · Hero · Footer', image: 'assets/frame-08.jpg', color: '#6d8479', category: 'pro', effect: 'koi' },

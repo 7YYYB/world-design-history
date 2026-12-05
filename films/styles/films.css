@@ -1,0 +1,501 @@
+/* Films Showcase Page & Native Dialog Player Styles */
+
+.films-page {
+  position: relative;
+  min-height: 100vh;
+  background: var(--films-paper);
+  color: var(--films-ink);
+  overflow-x: clip;
+}
+
+/* Fixed corner navigation & pause controls (frosted glass over sunset, subtle paper pill on scroll) */
+.films-topbar {
+  position: fixed;
+  top: var(--space-20);
+  left: var(--space-24);
+  right: var(--space-24);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  pointer-events: none;
+}
+
+.films-topbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  pointer-events: auto;
+}
+
+.glass-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-round);
+  font-family: var(--films-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--films-dot);
+  border: 1px solid color-mix(in srgb, var(--films-dot) 55%, transparent);
+  background: color-mix(in srgb, var(--films-dot) 14%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+.glass-pill:hover {
+  background: color-mix(in srgb, var(--films-dot) 24%, transparent);
+  border-color: color-mix(in srgb, var(--films-dot) 78%, transparent);
+}
+
+.glass-pill[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--films-dot) 90%, transparent);
+  color: var(--films-ink);
+  border-color: var(--films-dot);
+}
+
+/* Adapt corner pills gracefully once scrolled past the sunset hero onto Paper */
+.films-page.is-past-hero .glass-pill {
+  color: var(--films-ink);
+  border-color: var(--films-rule);
+  background: color-mix(in srgb, var(--films-paper) 82%, transparent);
+}
+
+.films-page.is-past-hero .glass-pill:hover {
+  background: var(--films-card);
+  border-color: var(--films-ink);
+}
+
+.films-page.is-past-hero .glass-pill[aria-pressed="true"] {
+  background: var(--films-ink);
+  color: var(--films-dot);
+  border-color: var(--films-ink);
+}
+
+/* Hero Section — Blurred Sunset + Muybridge 11-plate dot-matrix horse */
+.films-hero {
+  position: relative;
+  z-index: 1;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 88px var(--space-24) 56px;
+  background-color: var(--films-ink);
+  background-image: url('../assets/sunset-blur.webp');
+  background-size: cover;
+  background-position: center;
+  color: var(--films-dot);
+  overflow: hidden;
+}
+
+.films-horse {
+  width: min(86vw, 880px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-28);
+}
+
+.films-horse-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 160 / 105;
+}
+
+.films-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.films-wordmark-name {
+  font-family: var(--font-geist);
+  font-size: clamp(22px, 2.4vw, 30px);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  text-transform: lowercase;
+  color: var(--films-dot);
+}
+
+.films-wordmark-role {
+  font-family: var(--films-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--films-dot) 78%, transparent);
+}
+
+.films-hero-cue {
+  position: absolute;
+  bottom: var(--space-24);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--films-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--films-dot) 76%, transparent);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: var(--radius-round);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.films-hero-cue:hover {
+  color: var(--films-dot);
+}
+
+/* Film Grid Section */
+.films-grid-wrap {
+  position: relative;
+  z-index: 1;
+  background: var(--films-paper);
+  padding: clamp(72px, 10vw, 128px) var(--space-24) clamp(64px, 8vw, 112px);
+}
+
+.films-grid {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 72px 32px;
+}
+
+@media (max-width: 960px) {
+  .films-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 56px 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .films-grid {
+    grid-template-columns: 1fr;
+    gap: 48px 16px;
+  }
+
+  .films-topbar {
+    top: var(--space-14);
+    left: var(--space-14);
+    right: var(--space-14);
+  }
+}
+
+/* Film Cell — Chip + Hairline Leader + Interactive 3D Slot */
+.film-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.film-label {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.film-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-menu-item);
+  border: 1px solid var(--films-rule);
+  background: var(--films-paper);
+  font-family: var(--films-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--films-ink);
+  white-space: nowrap;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out);
+}
+
+.film-leader {
+  width: 1px;
+  height: 36px;
+  background: var(--films-rule);
+  display: block;
+}
+
+.film-cell:hover .film-chip,
+.film-cell:focus-within .film-chip {
+  border-color: var(--films-ink);
+  background: var(--films-card);
+}
+
+.film-slot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.6;
+  margin-top: -28px;
+  padding: 0;
+  border: none;
+  border-radius: 24px;
+  background: transparent;
+  overflow: visible;
+  display: block;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.film-slot:active {
+  transform: none;
+}
+
+/* Dynamic ambient glow behind each 3D block — same video/canvas source, CSS blurred */
+.film-glow {
+  position: absolute;
+  inset: 24% 16% 14%;
+  width: 68%;
+  height: 62%;
+  object-fit: cover;
+  border-radius: 24px;
+  filter: blur(34px) saturate(1.6);
+  opacity: 0.7;
+  pointer-events: none;
+  transform: translateZ(0);
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.film-slot:hover .film-glow,
+.film-slot:focus-visible .film-glow {
+  opacity: 0.88;
+}
+
+/* Fallback still (shown when WebGL unavailable or prefers-reduced-motion active) */
+.film-still-fallback {
+  position: absolute;
+  inset: 14% 10% 10%;
+  width: 80%;
+  height: 76%;
+  object-fit: cover;
+  border-radius: 20px;
+  display: none;
+  box-shadow: 0 18px 40px -16px rgba(43, 43, 41, 0.25);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.film-slot.is-fallback .film-still-fallback {
+  display: block;
+}
+
+.film-slot.is-fallback:hover .film-still-fallback {
+  transform: translateY(-4px) scale(1.02);
+}
+
+/* Shared fullscreen WebGL overlay canvas */
+.films-canvas-3d {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Minimal Footer */
+.films-footer {
+  position: relative;
+  z-index: 3;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: var(--space-32) var(--space-24) var(--space-48);
+  border-top: 1px solid var(--films-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  font-family: var(--films-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--films-muted);
+}
+
+.films-footer a {
+  color: var(--films-ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--films-rule);
+  padding-bottom: 2px;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.films-footer a:hover {
+  border-color: var(--films-ink);
+}
+
+/* ==========================================================================
+   Native <dialog> Film Player
+   ========================================================================== */
+.film-dialog {
+  width: min(92vw, 1120px);
+  max-width: 1120px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--films-dot) 18%, transparent);
+  border-radius: 20px;
+  background: #141312;
+  color: var(--films-dot);
+  overflow: hidden;
+  box-shadow: 0 36px 96px rgba(0, 0, 0, 0.55);
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out),
+    overlay var(--duration-base) var(--ease-out) allow-discrete,
+    display var(--duration-base) var(--ease-out) allow-discrete;
+}
+
+@starting-style {
+  .film-dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.film-dialog::backdrop {
+  background: rgba(24, 22, 20, 0.72);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.player-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #121110;
+  overflow: hidden;
+  user-select: none;
+}
+
+.player-media,
+.player-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.player-poster {
+  z-index: 2;
+  opacity: 1;
+  transition: opacity 0.35s var(--ease-out);
+  pointer-events: none;
+}
+
+.player-poster.is-hidden {
+  opacity: 0;
+}
+
+.player-chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-20);
+  background: linear-gradient(
+    to bottom,
+    rgba(20, 18, 16, 0.52) 0%,
+    transparent 24%,
+    transparent 70%,
+    rgba(20, 18, 16, 0.72) 100%
+  );
+  opacity: 1;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.player-stage.is-idle .player-chrome {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.player-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.player-title-pill {
+  font-family: var(--films-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: var(--radius-round);
+  background: rgba(20, 18, 16, 0.45);
+  border: 1px solid color-mix(in srgb, var(--films-dot) 30%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.player-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+}
+
+.player-seek {
+  flex: 1 1 180px;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--films-dot) 28%, transparent);
+  cursor: pointer;
+}
+
+.player-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--films-dot);
+  border: none;
+  box-shadow: 0 0 0 3px rgba(255, 248, 236, 0.22);
+}
+
+.player-seek::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--films-dot);
+  border: none;
+}
+
+.player-time {
+  font-family: var(--films-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--films-dot) 88%, transparent);
+  min-width: 82px;
+  text-align: center;
+}

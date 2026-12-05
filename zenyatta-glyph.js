@@ -1,13 +1,11 @@
 /* ==========================================================================
    QILULU — WebGL2 High-Clarity ASCII Glyph-Field Obsidian Zenyatta Hero
-   Original 1080p Head + Rigid 3D Depth-Relief Rotation (Local Preview):
-     - 100% original photorealistic obsidian Zenyatta head & static eye slits
-     - Surgical obsidian inpainting removes ONLY the '禅' kanji on the chin
-     - Separate rigid 3D cutout head layer pivoted on neck joint (0.545, 0.618)
-       using true 3D perspective rotation + convex skull depth-ray intersection
-       (solid rigid 3D movement — ZERO liquid/jelly warp, ZERO fake 3D head!)
-     - Stationary 1080p shoulders & 11 clickable glowing cobalt-cyan floating orbs
-     - Slow sequential orb lighting (~2.0s/orb), 5.0s all-lit hold, no hover ring
+   Production Edition (01 Obsidian Cyan):
+     - Calm, near-stationary Zenyatta framing (minimal mouse parallax)
+     - High-clarity obsidian helmet, 9-dot crown & '禅' chin glyph
+     - Slow, unhurried sequential orb lighting (~2.0s per orb)
+     - 5.0s full-lit harmonic resonance hold, then graceful dim & reset
+     - Non-exclusive user click-to-light orbs (no hover outline ring)
    ========================================================================== */
 (function () {
   'use strict';
@@ -34,8 +32,8 @@
     ultHoldSec: 5.0,     // Exact 5.0s full-lit hold before smooth dim-down
     exhaleSec: 2.4,
     restSec: 1.0,
-    zoom: 1.04,
-    centerY: 0.52,
+    zoom: 1.05,
+    centerY: 0.50,
     accent: [0.12, 0.86, 1.0],
     bloomTint: [0.68, 0.90, 1.38],
     orbs: [
@@ -69,7 +67,7 @@
     }
   `;
 
-  // PASS 1: 1080p Obsidian Shoulders & 11 Orbs + Rigid 3D Cutout Original Head (No '禅')
+  // PASS 1: High-Clarity 1080p Obsidian Zenyatta + Non-Exclusive Orb Ignition
   const SCENE_FS = `#version 300 es
     precision highp float;
 
@@ -86,17 +84,19 @@
     uniform float uOrbPulse[11];
     uniform float uAvgEnergy;
     uniform float uHarmony;
-    uniform vec2 uHeadRot; // (yawRad, pitchRad) slow rigid 3D head turn
+    uniform vec2 uParallax;
 
     out vec4 fragColor;
 
+    // Exact screen -> 1080p art UV mapping (kept rock-steady with minimal Zen parallax)
     vec2 screenToArtUV(vec2 screenUV) {
       float screenAspect = uResolution.x / max(uResolution.y, 1.0);
       float artAspect = uArtSize.x / max(uArtSize.y, 1.0);
 
-      float breathY = sin(uTime * 0.68) * 0.0014;
+      float breathY = sin(uTime * 0.68) * 0.0022;
       vec2 p = screenUV - 0.5;
       p.y += breathY;
+      p += uParallax * 0.0032;
 
       vec2 scaled = p / uZoom;
       if (screenAspect > artAspect) {
@@ -111,243 +111,12 @@
       return dot(c, vec3(0.2126, 0.7152, 0.0722));
     }
 
-    mat2 rot2(float a) {
-      float c = cos(a), s = sin(a);
-      return mat2(c, -s, s, c);
-    }
-
-    float smin(float a, float b, float k) {
-      float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-      return mix(b, a, h) - k * h * (1.0 - h);
-    }
-
-    float sdSegment2D(vec2 p, vec2 a, vec2 b) {
-      vec2 pa = p - a, ba = b - a;
-      float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
-      return length(pa - ba * h);
-    }
-
-    // Surgical inpaint of ONLY the glowing '禅' calligraphy on chin (u: 0.560..0.597, v: 0.583..0.645)
-    // Samples clean matching matte obsidian chin armor directly above it — border & bars stay untouched!
-    vec3 sampleCleanArt(vec2 p) {
-      vec2 cp = clamp(p, 0.001, 0.999);
-      vec3 orig = texture(uArtTex, cp).rgb;
-
-      // Tight rounded box strictly enclosing '禅' inside the chin plate border
-      vec2 zCenter = vec2(0.5785, 0.614);
-      vec2 zHalf   = vec2(0.0175, 0.0305);
-      vec2 q = abs(cp - zCenter) - zHalf;
-      float dBox = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
-      float mask = 1.0 - smoothstep(-0.003, 0.0045, dBox);
-
-      if (mask > 0.001) {
-        // Sample clean unlettered obsidian chin plate directly above (v - 0.068)
-        vec2 cleanUV = clamp(vec2(cp.x, cp.y - 0.068), 0.001, 0.999);
-        vec3 patchCol = texture(uArtTex, cleanUV).rgb;
-        // Slightly refine darkness to match lower-chin ambient shading seamlessly
-        patchCol *= mix(1.0, 0.88, smoothstep(0.585, 0.642, cp.y));
-        orig = mix(orig, patchCol, mask);
-      }
-      return orig;
-    }
-
-    // Exact tight signed distance to Zenyatta's REAL 1080p head silhouette in zen-obsidian.jpg
-    // Covers crown, temples, left ear-pod + jaw hinges, and full chin down to v=0.668
-    // Cuts cleanly ABOVE the bright collarbone highlight so zero collarbone sliver moves with the head!
-    float sdRealHead(vec2 p, float artAspect) {
-      // 1. Cranium dome + upper face
-      vec2 pDome = (p - vec2(0.534, 0.368)) * vec2(artAspect / 0.174, 1.0 / 0.186);
-      float dDome = (length(pDome) - 1.0) * 0.18;
-
-      // 2. Left ear-pod & lower mechanical hinge housing (stops cleanly above collarbone at v=0.495)
-      vec2 pA = vec2(p.x * artAspect, p.y);
-      float dEar = sdSegment2D(pA, vec2(0.443 * artAspect, 0.355), vec2(0.456 * artAspect, 0.492)) - 0.040;
-
-      // 3. Jawline & chin shield tapering cleanly down to chin tip (v = 0.668, right edge u <= 0.606)
-      vec2 pChin = (p - vec2(0.558, 0.552)) * vec2(artAspect / 0.084, 1.0 / 0.118);
-      float dChin = (length(pChin) - 1.0) * 0.105;
-
-      // 4. Tight lower left jaw contour staying strictly above the stationary bright collarbone strut!
-      float dJawL = sdSegment2D(pA, vec2(0.494 * artAspect, 0.522), vec2(0.545 * artAspect, 0.618)) - 0.042;
-
-      float d = smin(dDome, dEar, 0.032);
-      d = smin(d, dChin, 0.042);
-      d = smin(d, dJawL, 0.032);
-
-      // Strictly carve out the rear-right floating orb [0.648, 0.518] so it NEVER sticks to his cheek!
-      float dCheekOrb = length((p - vec2(0.648, 0.518)) * vec2(artAspect, 1.0)) - 0.088;
-      d = max(d, -dCheekOrb);
-
-      // Strictly carve out the foreground lower-left shoulder orb [0.432, 0.695]
-      float dFrontOrb = length((p - vec2(0.432, 0.695)) * vec2(artAspect, 1.0)) - 0.110;
-      d = max(d, -dFrontOrb);
-
-      return d;
-    }
-
-    // Crisp foreground alpha matte of the REAL 1080p head (feathering softly into dark background)
-    float evalRealHeadAlpha(vec2 p, float artAspect, vec3 cleanRGB) {
-      if (p.x < 0.38 || p.x > 0.68 || p.y < 0.14 || p.y > 0.71) return 0.0;
-      float d = sdRealHead(p, artAspect);
-      if (d > 0.016) return 0.0;
-      float geoAlpha = 1.0 - smoothstep(-0.008, 0.014, d);
-
-      // Near the outer boundary, let dark studio background pixels fall off cleanly so ZERO halo edge shows!
-      float lum = lumaOf(cleanRGB);
-      float blueSat = max(0.0, cleanRGB.b - cleanRGB.r);
-      float isHeadPixel = smoothstep(0.022, 0.068, lum + blueSat * 0.65);
-      float innerCore = 1.0 - smoothstep(-0.028, -0.004, d);
-      return clamp(max(innerCore, geoAlpha * isHeadPixel) * geoAlpha, 0.0, 1.0);
-    }
-
-    // Smooth convex 3D skull relief height z(uv) in [-0.14 .. +0.18] (zero-centered -> 1:1 scale at rest!)
-    // Gives true rigid 3D dome volume & natural parallax between face (protruding) and earpod (recessed)
-    float headReliefZ(vec2 p, float artAspect) {
-      // Main 3D cranium + face convex dome centered on forehead/eyes/nose
-      vec2 pd = (p - vec2(0.546, 0.410)) * vec2(artAspect / 0.195, 1.0 / 0.235);
-      float r2 = clamp(dot(pd, pd), 0.0, 1.0);
-      float dome = sqrt(max(0.0, 1.0 - r2)) * 0.30 - 0.12;
-
-      // Subtle proud chin shield protrusion matching 3D jaw curvature
-      vec2 pc = (p - vec2(0.570, 0.585)) * vec2(artAspect / 0.085, 1.0 / 0.105);
-      float chinBoost = exp(-dot(pc, pc) * 1.4) * 0.07;
-
-      // Left ear-pod sits slightly further back along the side of the cranium
-      vec2 pe = (p - vec2(0.448, 0.415)) * vec2(artAspect / 0.065, 1.0 / 0.125);
-      float earRecess = exp(-dot(pe, pe) * 1.5) * 0.06;
-
-      return dome + chinBoost - earRecess;
-    }
-
-    // Compute exact rigid 3D rotated ray intersection against the real 1080p head's curved 3D relief shell!
-    // Returns vec4(shadedHeadRGB, headAlpha)
-    vec4 renderRigid3DRealHead(vec2 cuv, float artAspect, float headPulse, float headBounce) {
-      vec2 pivotUV = vec2(0.545, 0.625); // Real mechanical neck ball-joint beneath chin
-      vec2 p2 = (cuv - pivotUV) * vec2(artAspect, -1.0) / 0.28;
-
-      // Fast reject outside tight bounding box around the rotatable head
-      if (p2.x < -1.15 || p2.x > 1.05 || p2.y < -0.55 || p2.y > 1.85) {
-        return vec4(0.0);
-      }
-
-      // Telephoto portrait 3D camera (clean rigid 3D perspective, zero fisheye!)
-      float camZ = 4.6;
-      vec3 roW = vec3(0.0, 0.78, camZ);
-      vec3 rdW = normalize(vec3(p2.x, p2.y - 0.78, -camZ));
-
-      // Rigid 3D rotation around neck spine pivot (0, 0, -0.18)
-      float yaw = uHeadRot.x;
-      float pitch = uHeadRot.y;
-      float roll = -yaw * 0.16; // Natural subtle 3D head tilt coupled with horizontal turn
-
-      vec3 piv3 = vec3(0.0, 0.0, -0.18);
-      vec3 ro = roW - piv3;
-      vec3 rd = rdW;
-
-      // Inverse rigid 3D rotation (exact verified signs!)
-      ro.xy = rot2(roll) * ro.xy;
-      rd.xy = rot2(roll) * rd.xy;
-
-      ro.xz = rot2(-yaw) * ro.xz;
-      rd.xz = rot2(-yaw) * rd.xz;
-
-      ro.yz = rot2(pitch) * ro.yz;
-      rd.yz = rot2(pitch) * rd.yz;
-
-      ro += piv3;
-
-      // Intersect rigidly rotated ray against the solid convex 3D skull relief surface z = headReliefZ(uv)
-      float tStart = (0.24 - ro.z) / min(rd.z, -0.05);
-      float tEnd   = (-0.24 - ro.z) / min(rd.z, -0.05);
-      float tPrev  = tStart;
-      float tHit   = tEnd;
-      bool hitSurf = false;
-
-      const int STEPS = 18;
-      for (int i = 0; i <= STEPS; i++) {
-        float frac = float(i) / float(STEPS);
-        float t = mix(tStart, tEnd, frac);
-        vec3 q = ro + rd * t;
-        vec2 qUV = pivotUV + vec2(q.x * 0.28 / artAspect, -q.y * 0.28);
-        float zSurf = headReliefZ(qUV, artAspect);
-        if (q.z <= zSurf) {
-          // 4-iteration binary search refinement for razor-sharp sub-pixel 3D intersection
-          float lo = tPrev, hi = t;
-          for (int k = 0; k < 4; k++) {
-            float mid = 0.5 * (lo + hi);
-            vec3 qm = ro + rd * mid;
-            vec2 mUV = pivotUV + vec2(qm.x * 0.28 / artAspect, -qm.y * 0.28);
-            if (qm.z <= headReliefZ(mUV, artAspect)) hi = mid;
-            else lo = mid;
-          }
-          tHit = 0.5 * (lo + hi);
-          hitSurf = true;
-          break;
-        }
-        tPrev = t;
-      }
-
-      if (!hitSurf) {
-        // Fallback planar intersection on z = -0.12 for grazing silhouette rim continuity
-        tHit = (-0.12 - ro.z) / min(rd.z, -0.05);
-      }
-
-      vec3 qHit = ro + rd * tHit;
-      vec2 hitUV = pivotUV + vec2(qHit.x * 0.28 / artAspect, -qHit.y * 0.28);
-
-      vec3 cleanRGB = sampleCleanArt(hitUV);
-      float alpha = evalRealHeadAlpha(hitUV, artAspect, cleanRGB);
-      if (alpha <= 0.002) return vec4(0.0);
-
-      // Compute crisp Sobel edges directly on the rigidly rotated real 1080p head!
-      vec2 texel = 1.0 / uArtSize;
-      float tl = lumaOf(sampleCleanArt(hitUV + vec2(-texel.x, -texel.y)));
-      float t  = lumaOf(sampleCleanArt(hitUV + vec2( 0.0,     -texel.y)));
-      float tr = lumaOf(sampleCleanArt(hitUV + vec2( texel.x, -texel.y)));
-      float l  = lumaOf(sampleCleanArt(hitUV + vec2(-texel.x,  0.0    )));
-      float r  = lumaOf(sampleCleanArt(hitUV + vec2( texel.x,  0.0    )));
-      float bl = lumaOf(sampleCleanArt(hitUV + vec2(-texel.x,  texel.y)));
-      float b  = lumaOf(sampleCleanArt(hitUV + vec2( 0.0,      texel.y)));
-      float br = lumaOf(sampleCleanArt(hitUV + vec2( texel.x,  texel.y)));
-
-      float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br;
-      float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;
-      float edge = clamp(sqrt(gx * gx + gy * gy) * 1.65, 0.0, 1.0);
-
-      // Identical obsidian color grading to original zen-obsidian.jpg + subtle 3D angle specular response!
-      vec3 crushed = max(cleanRGB - vec3(0.036, 0.044, 0.068), vec3(0.0)) * 1.18;
-      float lum = lumaOf(crushed);
-      float blueSat = clamp((cleanRGB.b - cleanRGB.r) * 1.75, 0.0, 1.0);
-      float isCyanGlow = smoothstep(0.16, 0.58, blueSat) * smoothstep(0.06, 0.36, lum);
-
-      // Subtle 3D curved-dome specular shift responding cleanly to true 3D head orientation
-      float eps = 0.008;
-      float dzdx = (headReliefZ(hitUV + vec2(eps / artAspect, 0.0), artAspect) - headReliefZ(hitUV - vec2(eps / artAspect, 0.0), artAspect)) / (2.0 * eps);
-      float dzdy = (headReliefZ(hitUV - vec2(0.0, eps), artAspect) - headReliefZ(hitUV + vec2(0.0, eps), artAspect)) / (2.0 * eps);
-      vec3 Nhead = normalize(vec3(-dzdx * 0.9, -dzdy * 0.9, 1.0));
-      // Rotate surface normal into world space to catch subtle key-light shift as head turns!
-      Nhead.yz = rot2(-pitch) * Nhead.yz;
-      Nhead.xz = rot2(yaw) * Nhead.xz;
-      vec3 Lkey = normalize(vec3(-0.52, 0.62, 0.72));
-      float specShift = pow(max(0.0, dot(Nhead, Lkey)), 6.0) * (1.0 - isCyanGlow) * 0.06;
-
-      vec3 headCol = crushed * 1.13
-                   + vec3(0.05, 0.22, 0.46) * edge * (0.72 + headBounce * 0.95)
-                   + vec3(0.32, 0.58, 0.92) * specShift * smoothstep(0.04, 0.24, lum + 0.06);
-
-      headCol *= mix(1.0, headPulse, isCyanGlow);
-
-      // Gentle neck-base blend right at the very bottom collar seam (below chin tip v=0.665)
-      float neckSeam = 1.0 - smoothstep(0.655, 0.695, hitUV.y);
-      return vec4(headCol, clamp(alpha * neckSeam, 0.0, 1.0));
-    }
-
     void main() {
       vec2 uv = screenToArtUV(vUV);
 
       float edgeX = smoothstep(0.01, 0.14, uv.x) * smoothstep(0.99, 0.86, uv.x);
-      float topFeather = smoothstep(0.005, 0.10, uv.y);
-      float botFeather = smoothstep(1.00, 0.93, uv.y);
+      float topFeather = smoothstep(0.005, 0.11, uv.y);
+      float botFeather = smoothstep(0.995, 0.89, uv.y);
       float inBounds = edgeX * topFeather * botFeather;
 
       if (inBounds <= 0.001) {
@@ -359,7 +128,6 @@
       float artAspect = uArtSize.x / max(uArtSize.y, 1.0);
 
       float maxOrbMask = 0.0;
-      float frontOrbMask = 0.0;
       float weightedEnergy = 0.0;
       float rippleSum = 0.0;
       float orbHaloGlow = 0.0;
@@ -374,18 +142,15 @@
 
         vec2 dVec = (cuv - oc) * vec2(artAspect, 1.0);
         float dist = length(dVec);
-        float radAdj = orad * 1.12;
+        float radAdj = orad * 1.24;
 
-        float mask = 1.0 - smoothstep(radAdj * 0.56, radAdj * 1.08, dist);
+        float mask = 1.0 - smoothstep(radAdj * 0.56, radAdj * 1.18, dist);
         if (mask > maxOrbMask) {
           maxOrbMask = mask;
           weightedEnergy = e;
         }
-        // Front foreground lower-chest orbs sit cleanly in front of neck base
-        if (i == 9 || i == 10) {
-          frontOrbMask = max(frontOrbMask, mask);
-        }
 
+        // Subtle expanding energy ripple strictly on ignition / click (no hover outline!)
         if (pulse > 0.01) {
           float progress = 1.0 - pulse;
           float waveR = radAdj * (0.38 + progress * 1.55);
@@ -398,73 +163,54 @@
         headBounce += (e / (1.0 + dist * dist * 7.2)) * 0.22;
       }
 
-      // --- 1. STATIONARY 1080p SHOULDERS, NECK COLLAR & ALL 11 FLOATING ORBS ---
-      vec3 src = sampleCleanArt(cuv);
+      vec3 src = texture(uArtTex, cuv).rgb;
 
+      // High-precision Sobel edge detection on 1080p artwork
       vec2 texel = 1.0 / uArtSize;
-      float tl = lumaOf(sampleCleanArt(cuv + vec2(-texel.x, -texel.y)));
-      float t  = lumaOf(sampleCleanArt(cuv + vec2( 0.0,     -texel.y)));
-      float tr = lumaOf(sampleCleanArt(cuv + vec2( texel.x, -texel.y)));
-      float l  = lumaOf(sampleCleanArt(cuv + vec2(-texel.x,  0.0    )));
-      float r  = lumaOf(sampleCleanArt(cuv + vec2( texel.x,  0.0    )));
-      float bl = lumaOf(sampleCleanArt(cuv + vec2(-texel.x,  texel.y)));
-      float b  = lumaOf(sampleCleanArt(cuv + vec2( 0.0,      texel.y)));
-      float br = lumaOf(sampleCleanArt(cuv + vec2( texel.x,  texel.y)));
+      float tl = lumaOf(texture(uArtTex, clamp(cuv + vec2(-texel.x, -texel.y), 0.0, 1.0)).rgb);
+      float t  = lumaOf(texture(uArtTex, clamp(cuv + vec2( 0.0,     -texel.y), 0.0, 1.0)).rgb);
+      float tr = lumaOf(texture(uArtTex, clamp(cuv + vec2( texel.x, -texel.y), 0.0, 1.0)).rgb);
+      float l  = lumaOf(texture(uArtTex, clamp(cuv + vec2(-texel.x,  0.0    ), 0.0, 1.0)).rgb);
+      float r  = lumaOf(texture(uArtTex, clamp(cuv + vec2( texel.x,  0.0    ), 0.0, 1.0)).rgb);
+      float bl = lumaOf(texture(uArtTex, clamp(cuv + vec2(-texel.x,  texel.y), 0.0, 1.0)).rgb);
+      float b  = lumaOf(texture(uArtTex, clamp(cuv + vec2( 0.0,      texel.y), 0.0, 1.0)).rgb);
+      float br = lumaOf(texture(uArtTex, clamp(cuv + vec2( texel.x,  texel.y), 0.0, 1.0)).rgb);
 
       float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br;
       float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;
       float edge = clamp(sqrt(gx * gx + gy * gy) * 1.65, 0.0, 1.0);
 
-      // Gentle obsidian grading that preserves full sculpted metallic shoulders, neck pistons & arms!
-      vec3 crushed = max(src - vec3(0.018, 0.024, 0.042), vec3(0.0)) * 1.24;
+      // Deep Obsidian Cyan ('zen-obsidian.jpg')
+      vec3 crushed = max(src - vec3(0.036, 0.044, 0.068), vec3(0.0)) * 1.18;
       float lum = lumaOf(crushed);
       float blueSat = clamp((src.b - src.r) * 1.75, 0.0, 1.0);
-      float isCyanGlow = smoothstep(0.16, 0.58, blueSat) * smoothstep(0.05, 0.34, lum);
+      float isCyanGlow = smoothstep(0.16, 0.58, blueSat) * smoothstep(0.06, 0.36, lum);
 
-      // Generous full-bust keep mask covering neck, collarbone, shoulders, chest & crossed forearms!
-      vec2 bustVec = (cuv - vec2(0.515, 0.72)) * vec2(artAspect * 0.62, 0.68);
-      float bustKeep = 1.0 - smoothstep(0.28, 0.66, length(bustVec));
+      vec2 headVec = (cuv - vec2(0.518, 0.39)) * vec2(artAspect, 1.0);
+      float headProtect = 1.0 - smoothstep(0.16, 0.27, length(headVec));
+      vec2 bustVec = (cuv - vec2(0.515, 0.56)) * vec2(artAspect * 0.92, 0.85);
+      float bustKeep = 1.0 - smoothstep(0.28, 0.58, length(bustVec));
+      float heroFocusMask = headProtect;
 
-      vec3 armorCol = crushed * (0.48 + 0.88 * max(bustKeep, maxOrbMask))
-                    + vec3(0.08, 0.30, 0.60) * edge * bustKeep * (1.05 + headBounce * 1.15);
-      armorCol *= mix(0.26, 1.0, max(bustKeep, maxOrbMask));
+      vec3 armorCol = crushed * (0.35 + 0.78 * max(bustKeep, maxOrbMask)) + vec3(0.05, 0.22, 0.46) * edge * bustKeep * (0.72 + headBounce * 0.95);
 
-      // Keep unlit orb metal body sleekly visible (0.26) while dimming its cyan LED ring (0.09)
-      // so sequential / clicked ignition keeps dramatic luminous contrast without blacking out the shoulders!
-      float orbBodyGain = mix(0.26, 1.45, smoothstep(0.03, 1.25, weightedEnergy));
-      float orbRingGain = mix(0.09, 1.88, smoothstep(0.03, 1.25, weightedEnergy));
-      vec3 litOrbBoost = mix(vec3(0.01, 0.36, 1.48), vec3(0.24, 1.12, 1.65), smoothstep(0.24, 0.76, lum));
-      vec3 orbCol = crushed * mix(orbBodyGain, orbRingGain, isCyanGlow)
-                  + litOrbBoost * isCyanGlow * smoothstep(0.20, 1.12, weightedEnergy) * 0.94;
+      float effectiveOrbMask = maxOrbMask * (1.0 - headProtect * 0.88);
+      armorCol *= mix(0.22, 1.0, max(bustKeep, effectiveOrbMask));
 
-      vec3 bgCol = mix(armorCol, orbCol, maxOrbMask);
+      float orbGain = mix(0.07, 1.85, smoothstep(0.03, 1.25, weightedEnergy));
+      vec3 litOrbBoost = mix(vec3(0.01, 0.36, 1.48), vec3(0.24, 1.12, 1.65), smoothstep(0.28, 0.78, lum));
+      vec3 orbCol = crushed * orbGain + litOrbBoost * isCyanGlow * smoothstep(0.22, 1.15, weightedEnergy) * 0.92;
 
-      // Erase ONLY the upper resting 2D head behind the moving rigid head — KEEP real 1080p neck/collarbone intact!
-      float dOldHead = sdRealHead(cuv, artAspect);
-      float oldHeadErase = (1.0 - smoothstep(-0.004, 0.020, dOldHead))
-                         * (1.0 - smoothstep(0.575, 0.635, cuv.y))
-                         * (1.0 - smoothstep(0.04, 0.40, maxOrbMask));
-
-      float studioGlow = exp(-pow(length((cuv - vec2(0.535, 0.36)) * vec2(artAspect, 1.0)) / 0.42, 2.0));
-      vec3 studioBg = vec3(0.008, 0.018, 0.046) * (0.55 + 0.75 * studioGlow) * (1.0 + uAvgEnergy * 0.24);
-      bgCol = mix(bgCol, studioBg, oldHeadErase);
-
-      // --- 2. RIGID 3D ROTATING REAL 1080p OBSIDIAN HEAD LAYER (ZERO LIQUID WARP!) ---
       float headPulse = 0.94 + 0.12 * sin(uTime * 1.6) + uAvgEnergy * 0.22 + uHarmony * 0.28;
-      vec4 rigidHead = renderRigid3DRealHead(cuv, artAspect, headPulse, headBounce);
-      float headA = rigidHead.a * (1.0 - frontOrbMask * 0.95);
+      vec3 heroCol = armorCol * mix(1.0, headPulse, headProtect * isCyanGlow);
 
-      vec3 col = mix(bgCol, rigidHead.rgb, headA);
+      vec3 col = mix(heroCol, orbCol, effectiveOrbMask);
       col += vec3(0.08, 0.76, 1.55) * rippleSum;
       col += vec3(0.02, 0.38, 1.32) * orbHaloGlow;
 
-      // Keep BOTH head AND lower bust/shoulders bright & exempt from outer edge vignette!
-      float outerVig = smoothstep(0.94, 0.34, length((cuv - vec2(0.50, 0.54)) * vec2(0.98, 0.96)));
-      float keepBright = max(max(headA, bustKeep * 0.92), maxOrbMask * smoothstep(0.18, 0.80, weightedEnergy));
-      col *= mix(outerVig, 1.0, keepBright);
+      float outerVig = smoothstep(0.88, 0.28, length((cuv - vec2(0.50, 0.50)) * vec2(1.02, 1.08)));
+      col *= mix(outerVig, 1.0, effectiveOrbMask * smoothstep(0.2, 0.8, weightedEnergy));
 
-      // Preserve crisp obsidian detail across BOTH the head AND the sculpted lower shoulders/chest!
-      float heroFocusMask = max(headA, bustKeep * 0.68);
       fragColor = vec4(col * inBounds, clamp(heroFocusMask * inBounds, 0.0, 1.0));
     }
   `;
@@ -484,6 +230,7 @@
     uniform vec4 uOrbs[11];
     uniform float uOrbEnergy[11];
     uniform vec3 uAccent;
+    uniform vec2 uParallax;
 
     out vec3 vCol;
 
@@ -511,7 +258,8 @@
         if (screenAspect > artAspect) p.x /= (screenAspect / artAspect);
         else p.y /= (artAspect / screenAspect);
         p *= uZoom;
-        p.y -= sin(uTime * 0.68) * 0.0014;
+        p -= uParallax * 0.0032;
+        p.y -= sin(uTime * 0.68) * 0.0022;
 
         clipPos = p * 2.0;
         float env = sin(life * 3.14159265);
@@ -520,7 +268,7 @@
       } else {
         float speed = 0.022 + fract(aSeed.w * 3.7) * 0.036;
         float y = mod(aSeed.y + 1.0 + uTime * speed, 2.0) - 1.0;
-        float x = aSeed.x + sin(uTime * 0.35 + aSeed.w * 6.283) * 0.028;
+        float x = aSeed.x + sin(uTime * 0.35 + aSeed.w * 6.283) * 0.028 - uParallax.x * 0.012;
         clipPos = vec2(x, y);
         float tw = 0.35 + 0.65 * sin(uTime * 1.5 + aSeed.w * 12.0);
         col = uAccent * 0.24 * tw;
@@ -638,8 +386,8 @@
       float bloomAtten = mix(0.28, 0.10, heroFocus);
       finalCol += bloomMapped * uBloomTint * bloomAtten;
 
-      float bottomFade = smoothstep(0.0, 0.045, vUV.y);
-      finalCol = mix(vec3(0.020, 0.024, 0.034), finalCol, 0.55 + 0.45 * bottomFade);
+      float bottomFade = smoothstep(0.0, 0.09, vUV.y);
+      finalCol = mix(vec3(0.020, 0.024, 0.034), finalCol, 0.25 + 0.75 * bottomFade);
 
       fragColor = vec4(finalCol, 1.0);
     }
@@ -806,7 +554,7 @@
       orbPulse: gl.getUniformLocation(sceneProg, 'uOrbPulse'),
       avgEnergy: gl.getUniformLocation(sceneProg, 'uAvgEnergy'),
       harmony: gl.getUniformLocation(sceneProg, 'uHarmony'),
-      headRot: gl.getUniformLocation(sceneProg, 'uHeadRot')
+      parallax: gl.getUniformLocation(sceneProg, 'uParallax')
     };
     const uSp = {
       time: gl.getUniformLocation(sparkProg, 'uTime'),
@@ -817,7 +565,8 @@
       orbCount: gl.getUniformLocation(sparkProg, 'uOrbCount'),
       orbs: gl.getUniformLocation(sparkProg, 'uOrbs'),
       orbEnergy: gl.getUniformLocation(sparkProg, 'uOrbEnergy'),
-      accent: gl.getUniformLocation(sparkProg, 'uAccent')
+      accent: gl.getUniformLocation(sparkProg, 'uAccent'),
+      parallax: gl.getUniformLocation(sparkProg, 'uParallax')
     };
     const uBlur = {
       tex: gl.getUniformLocation(blurProg, 'uTex'),
@@ -843,6 +592,7 @@
       orbVec4Flat[i * 4 + 3] = o[3];
     }
 
+    // Non-exclusive dual-channel orb energies: Auto sequential + User clicks coexist seamlessly!
     const autoEnergies = new Float32Array(MAX_ORBS);
     const userEnergies = new Float32Array(MAX_ORBS);
     const userLitFlags = new Uint8Array(MAX_ORBS);
@@ -857,10 +607,6 @@
       lastAutoIdx: -1
     };
 
-    // Tasteful rigid 3D rotation bounds keeping the real 1080p head 100% solid & photorealistic!
-    const MAX_YAW   = 0.21; // ~12 deg smooth rigid 3D turn left/right
-    const MAX_PITCH = 0.14; // ~8 deg smooth rigid 3D nod up/down
-
     let sceneRT = null;
     let blurTempRT = null;
     let bloomRT = null;
@@ -869,10 +615,10 @@
     let rafId = 0;
     let startTime = 0;
     let lastTime = 0;
-    let targetYaw = 0;
-    let targetPitch = 0;
-    let headYaw = 0;
-    let headPitch = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    let smoothX = 0;
+    let smoothY = 0;
 
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -903,30 +649,6 @@
       bloomRT = createRT(bw, bh, useHalfFloat);
     }
 
-    function artUVToClient(u, v, elapsed) {
-      const rect = canvas.getBoundingClientRect();
-      const w = Math.max(1, rect.width);
-      const h = Math.max(1, rect.height);
-      const screenAspect = w / h;
-      const artAspect = art.w / Math.max(1, art.h);
-
-      let sx = u - 0.5;
-      let sy = PRESET.centerY - v;
-      if (screenAspect > artAspect) sx /= (screenAspect / artAspect);
-      else sy /= (artAspect / screenAspect);
-
-      const breathY = Math.sin(elapsed * 0.68) * 0.0014;
-      const screenUVx = sx * PRESET.zoom + 0.5;
-      const screenUVy = sy * PRESET.zoom + 0.5 - breathY;
-
-      return [
-        rect.left + screenUVx * w,
-        rect.top + (1.0 - screenUVy) * h,
-        w,
-        h
-      ];
-    }
-
     function clientToArtUV(clientX, clientY, elapsed) {
       const rect = canvas.getBoundingClientRect();
       const w = Math.max(1, rect.width);
@@ -937,9 +659,9 @@
       const screenAspect = w / h;
       const artAspect = art.w / Math.max(1, art.h);
 
-      const breathY = Math.sin(elapsed * 0.68) * 0.0014;
-      const px = screenUVx - 0.5;
-      const py = (screenUVy - 0.5) + breathY;
+      const breathY = Math.sin(elapsed * 0.68) * 0.0022;
+      const px = (screenUVx - 0.5) + smoothX * 0.0032;
+      const py = (screenUVy - 0.5) + breathY + smoothY * 0.0032;
 
       let sx = px / PRESET.zoom;
       let sy = py / PRESET.zoom;
@@ -973,26 +695,13 @@
 
     function onPointerMove(e) {
       if (e.pointerType === 'touch') return;
-      const elapsed = (performance.now() - startTime) * 0.001;
-
-      // Measure cursor direction relative to Zenyatta's real head center on screen
-      const [hx, hy, cw, ch] = artUVToClient(0.545, 0.405, elapsed);
-      const dx = (e.clientX - hx) / Math.max(120, cw * 0.38);
-      const dy = (e.clientY - hy) / Math.max(120, ch * 0.38);
-      targetYaw = Math.tanh(dx * 1.15) * MAX_YAW;
-      targetPitch = Math.tanh(dy * 1.15) * MAX_PITCH;
-
+      pointerX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      pointerY = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
       const idx = findOrbAtClient(e.clientX, e.clientY);
       canvas.style.cursor = idx >= 0 ? 'pointer' : 'default';
     }
 
-    function onPointerLeaveWindow(e) {
-      if (!e.relatedTarget) {
-        targetYaw = 0;
-        targetPitch = 0;
-      }
-    }
-
+    // Non-exclusive user click-to-light: coexists cleanly with slow auto lighting!
     function onCanvasClick(e) {
       const idx = findOrbAtClient(e.clientX, e.clientY);
       if (idx < 0) return;
@@ -1032,10 +741,8 @@
       lastTime = now;
       const elapsed = (now - startTime) * 0.001;
 
-      // Ultra-calm, slow, solid head rotation (rate = 0.65/s -> ~2s serene turn!)
-      const turnEase = Math.min(1, dt * 0.65);
-      headYaw += (targetYaw - headYaw) * turnEase;
-      headPitch += (targetPitch - headPitch) * turnEase;
+      smoothX += (pointerX - smoothX) * Math.min(1, dt * 2.6);
+      smoothY += (pointerY - smoothY) * Math.min(1, dt * 2.6);
 
       const orbCount = PRESET.orbs.length;
       const lightingTotalSec = orbCount * PRESET.orbStepSec;
@@ -1083,6 +790,7 @@
           }
         }
       } else if (cycle.phase === 'ult') {
+        // Hold all orbs in radiant harmony for exact 5.0 seconds
         fullHarmony = 0.85 + 0.25 * Math.sin(elapsed * 3.0);
         for (let i = 0; i < orbCount; i++) {
           const target = 1.06 + 0.16 * Math.sin(elapsed * 2.8 + i * 0.65);
@@ -1131,7 +839,7 @@
       }
       const avgEnergy = sumE / Math.max(1, orbCount);
 
-      // --- PASS 1: 1080p Shoulders & Orbs + Rigid 3D Original Head Layer -> sceneRT ---
+      // --- PASS 1: 1080p Obsidian Zenyatta -> sceneRT ---
       gl.bindFramebuffer(gl.FRAMEBUFFER, sceneRT.fbo);
       gl.viewport(0, 0, sceneRT.w, sceneRT.h);
       gl.clearColor(0, 0, 0, 0);
@@ -1156,7 +864,7 @@
       gl.uniform1fv(uS.orbPulse, orbPulses);
       gl.uniform1f(uS.avgEnergy, avgEnergy);
       gl.uniform1f(uS.harmony, fullHarmony);
-      gl.uniform2f(uS.headRot, headYaw, headPitch);
+      gl.uniform2f(uS.parallax, smoothX, smoothY);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       // --- PASS 2: Additive GPU Code Sparks & Orb Embers ---
@@ -1173,6 +881,7 @@
       gl.uniform4fv(uSp.orbs, orbVec4Flat);
       gl.uniform1fv(uSp.orbEnergy, orbEnergies);
       gl.uniform3fv(uSp.accent, PRESET.accent);
+      gl.uniform2f(uSp.parallax, smoothX, smoothY);
       gl.drawArrays(gl.POINTS, 0, SPARK_COUNT);
       gl.disable(gl.BLEND);
 
@@ -1232,7 +941,6 @@
       lastTime = startTime;
       window.addEventListener('resize', resize, { passive: true });
       window.addEventListener('pointermove', onPointerMove, { passive: true });
-      document.addEventListener('pointerout', onPointerLeaveWindow, { passive: true });
       canvas.addEventListener('click', onCanvasClick);
 
       if ('IntersectionObserver' in window) {
@@ -1259,7 +967,6 @@
       if (observer) observer.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
-      document.removeEventListener('pointerout', onPointerLeaveWindow);
       canvas.removeEventListener('click', onCanvasClick);
       destroyRT(sceneRT);
       destroyRT(blurTempRT);

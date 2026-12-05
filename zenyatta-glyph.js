@@ -111,6 +111,26 @@
       return dot(c, vec3(0.2126, 0.7152, 0.0722));
     }
 
+    // Surgical obsidian inpainting: removes ONLY the glowing '禅' kanji inside the chin frame
+    vec3 sampleCleanArt(vec2 p) {
+      vec2 cp = clamp(p, 0.001, 0.999);
+      vec3 orig = texture(uArtTex, cp).rgb;
+
+      vec2 zCenter = vec2(0.5785, 0.614);
+      vec2 zHalf   = vec2(0.0175, 0.0305);
+      vec2 q = abs(cp - zCenter) - zHalf;
+      float dBox = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+      float mask = 1.0 - smoothstep(-0.003, 0.0045, dBox);
+
+      if (mask > 0.001) {
+        vec2 cleanUV = clamp(vec2(cp.x, cp.y - 0.068), 0.001, 0.999);
+        vec3 patchCol = texture(uArtTex, cleanUV).rgb;
+        patchCol *= mix(1.0, 0.88, smoothstep(0.585, 0.642, cp.y));
+        orig = mix(orig, patchCol, mask);
+      }
+      return orig;
+    }
+
     void main() {
       vec2 uv = screenToArtUV(vUV);
 
@@ -163,18 +183,18 @@
         headBounce += (e / (1.0 + dist * dist * 7.2)) * 0.22;
       }
 
-      vec3 src = texture(uArtTex, cuv).rgb;
+      vec3 src = sampleCleanArt(cuv);
 
       // High-precision Sobel edge detection on 1080p artwork
       vec2 texel = 1.0 / uArtSize;
-      float tl = lumaOf(texture(uArtTex, clamp(cuv + vec2(-texel.x, -texel.y), 0.0, 1.0)).rgb);
-      float t  = lumaOf(texture(uArtTex, clamp(cuv + vec2( 0.0,     -texel.y), 0.0, 1.0)).rgb);
-      float tr = lumaOf(texture(uArtTex, clamp(cuv + vec2( texel.x, -texel.y), 0.0, 1.0)).rgb);
-      float l  = lumaOf(texture(uArtTex, clamp(cuv + vec2(-texel.x,  0.0    ), 0.0, 1.0)).rgb);
-      float r  = lumaOf(texture(uArtTex, clamp(cuv + vec2( texel.x,  0.0    ), 0.0, 1.0)).rgb);
-      float bl = lumaOf(texture(uArtTex, clamp(cuv + vec2(-texel.x,  texel.y), 0.0, 1.0)).rgb);
-      float b  = lumaOf(texture(uArtTex, clamp(cuv + vec2( 0.0,      texel.y), 0.0, 1.0)).rgb);
-      float br = lumaOf(texture(uArtTex, clamp(cuv + vec2( texel.x,  texel.y), 0.0, 1.0)).rgb);
+      float tl = lumaOf(sampleCleanArt(cuv + vec2(-texel.x, -texel.y)));
+      float t  = lumaOf(sampleCleanArt(cuv + vec2( 0.0,     -texel.y)));
+      float tr = lumaOf(sampleCleanArt(cuv + vec2( texel.x, -texel.y)));
+      float l  = lumaOf(sampleCleanArt(cuv + vec2(-texel.x,  0.0    )));
+      float r  = lumaOf(sampleCleanArt(cuv + vec2( texel.x,  0.0    )));
+      float bl = lumaOf(sampleCleanArt(cuv + vec2(-texel.x,  texel.y)));
+      float b  = lumaOf(sampleCleanArt(cuv + vec2( 0.0,      texel.y)));
+      float br = lumaOf(sampleCleanArt(cuv + vec2( texel.x,  texel.y)));
 
       float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br;
       float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;

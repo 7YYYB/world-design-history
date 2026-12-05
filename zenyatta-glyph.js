@@ -14,6 +14,231 @@
   const GLYPH_COUNT = GLYPHS.length;
   const MAX_ORBS = 11;
 
+  // Real studio-recorded Tibetan & handmade singing bowl samples (low / mid / bright registers)
+  // Sources: Wikimedia Commons (CC BY-SA 4.0 & Public Domain, see assets/audio/CREDITS.txt)
+  const BOWL_SAMPLES = [
+    'assets/audio/bowl-deep.mp3?v=20261205f',
+    'assets/audio/bowl-mid.mp3?v=20261205f',
+    'assets/audio/bowl-bright.mp3?v=20261205f'
+  ];
+
+  // Map each of the 11 orbs by physical size & register to [sampleIdx, subtleNaturalRate]
+  // Rates stay strictly inside 0.91..1.12 so the real wooden-mallet transient & bronze overtones stay 100% authentic.
+  const ORB_BOWL_MAP = [
+    [0, 0.92], // 0: bottom-left large orb (deep 11" bowl)
+    [1, 0.93], // 1: mid-left orb (warm handmade bowl)
+    [2, 0.95], // 2: upper-left small orb (bright 4.5" bowl)
+    [1, 1.00], // 3: top-left orb (mid natural)
+    [1, 1.07], // 4: top-right orb (mid resonant)
+    [2, 1.02], // 5: inner-right small orb (bright natural)
+    [2, 1.09], // 6: mid-right small orb (bright crystal)
+    [0, 0.99], // 7: bottom-right large orb (deep 11" natural)
+    [1, 1.11], // 8: lower-mid-right orb (mid luminous)
+    [0, 1.06], // 9: low-center-right orb (deep resonant)
+    [0, 1.12]  // 10: low-center-left orb (deep warm)
+  ];
+
+  // Authentic real-recording singing-bowl acoustic sampler (zero synthetic oscillators)
+  function createZenAudio() {
+    let ctx = null;
+    let master = null;
+    let unlocked = false;
+    let closed = false;
+
+    const rawBuffers = [null, null, null];
+    const fetchPromises = [null, null, null];
+    const decodedBowls = [null, null, null]; // { buffer, onsetSec }
+    const decodePromises = [null, null, null];
+
+    function findOnsetSeconds(audioBuffer) {
+      const ch = audioBuffer.getChannelData(0);
+      const sr = audioBuffer.sampleRate || 44100;
+      const scanLen = Math.min(ch.length, Math.floor(sr * 3.0));
+      let peak = 0;
+      for (let i = 0; i < scanLen; i += 4) {
+        const v = Math.abs(ch[i]);
+        if (v > peak) peak = v;
+      }
+      if (peak < 1e-4) return 0;
+      const thresh = peak * 0.025;
+      for (let i = 0; i < scanLen; i++) {
+        if (Math.abs(ch[i]) >= thresh) {
+          return Math.max(0, (i / sr) - 0.008);
+        }
+      }
+      return 0;
+    }
+
+    function prefetchSample(idx) {
+      if (rawBuffers[idx]) return Promise.resolve(rawBuffers[idx]);
+      if (fetchPromises[idx]) return fetchPromises[idx];
+      fetchPromises[idx] = fetch(BOWL_SAMPLES[idx])
+        .then(res => (res.ok ? res.arrayBuffer() : null))
+        .then(ab => {
+          rawBuffers[idx] = ab;
+          return ab;
+        })
+        .catch(() => null);
+      return fetchPromises[idx];
+    }
+
+    function preloadAll() {
+      for (let i = 0; i < BOWL_SAMPLES.length; i++) {
+        prefetchSample(i);
+      }
+    }
+
+    function ensureContext() {
+      if (closed) return null;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) {
+        ctx = new AC();
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 18;
+        comp.ratio.value = 3.2;
+        comp.attack.value = 0.008;
+        comp.release.value = 0.28;
+
+        const warmth = ctx.createBiquadFilter();
+        warmth.type = 'lowpass';
+        warmth.frequency.value = 9600;
+        warmth.Q.value = 0.5;
+
+        master = ctx.createGain();
+        master.gain.value = 0.78;
+        master.connect(warmth);
+        warmth.connect(comp);
+        comp.connect(ctx.destination);
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      unlocked = true;
+      return ctx;
+    }
+
+    function getDecodedBowl(idx) {
+      if (decodedBowls[idx]) return Promise.resolve(decodedBowls[idx]);
+      if (decodePromises[idx]) return decodePromises[idx];
+      const ac = ensureContext();
+      if (!ac) return Promise.resolve(null);
+
+      decodePromises[idx] = prefetchSample(idx).then(ab => {
+        if (!ab || closed || !ctx) return null;
+        // Clone ArrayBuffer because decodeAudioData detaches its input
+        return ctx.decodeAudioData(ab.slice(0)).then(audioBuf => {
+          const entry = {
+            buffer: audioBuf,
+            onsetSec: findOnsetSeconds(audioBuf)
+          };
+          decodedBowls[idx] = entry;
+          return entry;
+        });
+      }).catch(() => {
+        decodePromises[idx] = null;
+        return null;
+      });
+      return decodePromises[idx];
+    }
+
+    function triggerBowl(sampleIdx, opts) {
+      const ac = ensureContext();
+      if (!ac) return;
+      const rate = opts.rate || 1.0;
+      const gainPeak = opts.gain || 0.55;
+      const delay = opts.delay || 0;
+      const pan = Math.max(-0.75, Math.min(0.75, opts.pan || 0));
+      const mutedOff = Boolean(opts.mutedOff);
+
+      getDecodedBowl(sampleIdx).then(entry => {
+        if (!entry || closed || !ctx || !master) return;
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        const t0 = ctx.currentTime + delay;
+        const src = ctx.createBufferSource();
+        src.buffer = entry.buffer;
+        src.playbackRate.setValueAtTime(rate, t0);
+
+        const g = ctx.createGain();
+        const availDur = Math.max(0.4, (entry.buffer.duration - entry.onsetSec) / rate);
+        const playDur = mutedOff ? Math.min(0.75, availDur) : Math.min(7.5, availDur);
+        const attack = mutedOff ? 0.015 : 0.008;
+
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(gainPeak, t0 + attack);
+        if (mutedOff) {
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + playDur);
+        } else {
+          // Preserve the full natural acoustic sustain, tapering softly only in the final tail
+          const fadeStart = Math.max(attack + 0.2, playDur * 0.68);
+          g.gain.setValueAtTime(gainPeak, t0 + fadeStart);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + playDur);
+        }
+
+        let tailNode = src;
+        if (mutedOff) {
+          const damp = ctx.createBiquadFilter();
+          damp.type = 'lowpass';
+          damp.frequency.setValueAtTime(520, t0);
+          tailNode.connect(damp);
+          tailNode = damp;
+        }
+
+        tailNode.connect(g);
+        if (typeof ctx.createStereoPanner === 'function') {
+          const panner = ctx.createStereoPanner();
+          panner.pan.setValueAtTime(pan, t0);
+          g.connect(panner);
+          panner.connect(master);
+        } else {
+          g.connect(master);
+        }
+
+        src.start(t0, entry.onsetSec, playDur * rate + 0.05);
+      });
+    }
+
+    function playOrbNote(orbIdx, isOn, orbNormX) {
+      const mapping = ORB_BOWL_MAP[orbIdx % ORB_BOWL_MAP.length];
+      const sampleIdx = mapping[0];
+      const baseRate = mapping[1];
+      // Subtle micro-organic variation (+/- 0.35%) so repeated clicks on the same bowl feel truly hand-struck
+      const humanJitter = 1.0 + (Math.random() - 0.5) * 0.007;
+      const pan = ((typeof orbNormX === 'number' ? orbNormX : 0.5) - 0.5) * 0.72;
+
+      if (isOn) {
+        const level = sampleIdx === 2 ? 0.44 : sampleIdx === 0 ? 0.64 : 0.54;
+        triggerBowl(sampleIdx, { rate: baseRate * humanJitter, gain: level, pan });
+      } else {
+        // Gentle muffled real-bowl tap when extinguishing an orb
+        triggerBowl(sampleIdx, { rate: baseRate * 0.96, gain: 0.16, pan, mutedOff: true });
+      }
+    }
+
+    function playHarmonyChord() {
+      if (!unlocked || closed || !ctx || ctx.state !== 'running') return;
+      // Staggered real-temple triple-bowl resonance: Deep 11" + Warm Mid + Crystal 4.5"
+      triggerBowl(0, { rate: 0.96, gain: 0.54, pan: -0.26, delay: 0.00 });
+      triggerBowl(1, { rate: 1.00, gain: 0.46, pan:  0.26, delay: 0.18 });
+      triggerBowl(2, { rate: 1.02, gain: 0.34, pan:  0.00, delay: 0.38 });
+    }
+
+    function close() {
+      closed = true;
+      if (ctx) {
+        ctx.close().catch(() => {});
+        ctx = null;
+        master = null;
+        unlocked = false;
+      }
+    }
+
+    return { preloadAll, playOrbNote, playHarmonyChord, close };
+  }
+
   function mulberry32(seed) {
     let a = seed >>> 0;
     return function () {
@@ -85,10 +310,12 @@
     uniform float uAvgEnergy;
     uniform float uHarmony;
     uniform vec2 uParallax;
+    uniform float uScrollOut;
+    uniform float uReveal;
 
     out vec4 fragColor;
 
-    // Exact screen -> 1080p art UV mapping (kept rock-steady with minimal Zen parallax)
+    // Exact screen -> 1080p art UV mapping (subtle cinematic push-in on scroll out)
     vec2 screenToArtUV(vec2 screenUV) {
       float screenAspect = uResolution.x / max(uResolution.y, 1.0);
       float artAspect = uArtSize.x / max(uArtSize.y, 1.0);
@@ -98,13 +325,14 @@
       p.y += breathY;
       p += uParallax * 0.0032;
 
-      vec2 scaled = p / uZoom;
+      float liveZoom = uZoom * (1.0 + uScrollOut * 0.085);
+      vec2 scaled = p / liveZoom;
       if (screenAspect > artAspect) {
         scaled.x *= (screenAspect / artAspect);
       } else {
         scaled.y *= (artAspect / screenAspect);
       }
-      return vec2(scaled.x + 0.5, uCenterY - scaled.y);
+      return vec2(scaled.x + 0.5, (uCenterY - uScrollOut * 0.032) - scaled.y);
     }
 
     float lumaOf(vec3 c) {
@@ -231,6 +459,31 @@
       float outerVig = smoothstep(0.88, 0.28, length((cuv - vec2(0.50, 0.50)) * vec2(1.02, 1.08)));
       col *= mix(outerVig, 1.0, effectiveOrbMask * smoothstep(0.2, 0.8, weightedEnergy));
 
+      // Sci-Fi Holographic Wireframe Materialization during 3.25s Opening Emergence (converges to 0 at uReveal = 1.0)
+      if (uReveal < 0.999) {
+        // Top-to-bottom laser scan sweep illuminates glowing electric-cyan Sobel blueprint edges first
+        float scanFrontY = mix(-0.08, 1.12, smoothstep(0.02, 0.54, uReveal));
+        float scannedMask = 1.0 - smoothstep(scanFrontY - 0.05, scanFrontY + 0.04, cuv.y);
+        float scanLineGlow = exp(-pow((cuv.y - scanFrontY) / 0.016, 2.0)) * smoothstep(0.02, 0.09, uReveal) * (1.0 - smoothstep(0.46, 0.58, uReveal));
+
+        // Expanding radial holographic shockwave originating from Zenyatta's brow/head core
+        float headDist = length((cuv - vec2(0.518, 0.37)) * vec2(artAspect, 1.0));
+        float waveR = mix(-0.04, 1.25, smoothstep(0.22, 0.84, uReveal));
+        float solidMask = 1.0 - smoothstep(waveR - 0.16, waveR + 0.08, headDist);
+        float waveEdge = exp(-pow((headDist - waveR) / 0.035, 2.0)) * smoothstep(0.20, 0.32, uReveal) * (1.0 - smoothstep(0.76, 0.94, uReveal));
+
+        // Glowing holographic blueprint phase: peaks early after scan, dissolves completely as solid obsidian resolves
+        float wireLife = smoothstep(0.03, 0.16, uReveal) * (1.0 - smoothstep(0.58, 0.94, uReveal));
+        float structuralMask = max(bustKeep, maxOrbMask * 0.72);
+        vec3 holoCyan = vec3(0.08, 0.96, 1.55) * (edge * 1.65 + isCyanGlow * 0.75) * structuralMask * scannedMask * wireLife;
+        vec3 scanAccent = vec3(0.22, 1.15, 1.75) * (0.28 + edge * 2.2) * structuralMask * scanLineGlow;
+        vec3 waveAccent = vec3(0.18, 1.08, 1.68) * (0.35 + edge * 1.85 + isCyanGlow * 0.9) * structuralMask * waveEdge;
+
+        // Smoothly materialize solid obsidian body behind the expanding radial wave
+        float solidReveal = mix(solidMask * 0.82, 1.0, smoothstep(0.62, 0.96, uReveal));
+        col = col * solidReveal + holoCyan + scanAccent + waveAccent;
+      }
+
       fragColor = vec4(col * inBounds, clamp(heroFocusMask * inBounds, 0.0, 1.0));
     }
   `;
@@ -251,6 +504,8 @@
     uniform float uOrbEnergy[11];
     uniform vec3 uAccent;
     uniform vec2 uParallax;
+    uniform float uScrollOut;
+    uniform float uReveal;
 
     out vec3 vCol;
 
@@ -274,10 +529,10 @@
 
         vec2 artUV = oc + vec2(cos(ang) * spread / artAspect, sin(ang) * spread - life * 0.07);
 
-        vec2 p = vec2(artUV.x - 0.5, uCenterY - artUV.y);
+        vec2 p = vec2(artUV.x - 0.5, (uCenterY - uScrollOut * 0.032) - artUV.y);
         if (screenAspect > artAspect) p.x /= (screenAspect / artAspect);
         else p.y /= (artAspect / screenAspect);
-        p *= uZoom;
+        p *= uZoom * (1.0 + uScrollOut * 0.085);
         p -= uParallax * 0.0032;
         p.y -= sin(uTime * 0.68) * 0.0022;
 
@@ -297,7 +552,7 @@
 
       gl_Position = vec4(clipPos, 0.0, 1.0);
       gl_PointSize = sizePx * max(1.0, min(uResolution.x, uResolution.y) / 900.0);
-      vCol = col;
+      vCol = col * smoothstep(0.15, 0.95, uReveal) * (1.0 - uScrollOut * 0.75);
     }
   `;
 
@@ -343,6 +598,8 @@
     uniform float uGlyphCount;
     uniform float uTime;
     uniform vec3 uBloomTint;
+    uniform float uReveal;
+    uniform float uScrollOut;
 
     out vec4 fragColor;
 
@@ -356,7 +613,14 @@
       vec2 cellIndex = floor(gl_FragCoord.xy / uCellSize);
       vec2 cellUV = fract(gl_FragCoord.xy / uCellSize);
 
-      vec2 cellOriginUV = (cellIndex * uCellSize) / uResolution;
+      // Subtle sci-fi holographic horizontal signal slice jitter ONLY during mid-boot decode (0.0 at uReveal >= 0.78)
+      float glitchPhase = smoothstep(0.06, 0.18, uReveal) * (1.0 - smoothstep(0.52, 0.78, uReveal));
+      float bandId = floor(vUV.y * 44.0);
+      float bandGate = step(0.84, hash21(vec2(bandId, floor(uTime * 16.0))));
+      float glitchShiftX = (hash21(vec2(bandId + 13.7, floor(uTime * 22.0))) - 0.5) * 0.015 * bandGate * glitchPhase;
+      vec2 sampleUV = clamp(vUV + vec2(glitchShiftX, 0.0), 0.001, 0.999);
+
+      vec2 cellOriginUV = clamp((cellIndex * uCellSize) / uResolution + vec2(glitchShiftX, 0.0), 0.001, 0.999);
       vec2 cellSpanUV = uCellSize / uResolution;
 
       vec3 rawCell = (
@@ -366,48 +630,102 @@
         texture(uSceneTex, cellOriginUV + cellSpanUV * vec2(0.75, 0.75)).rgb
       ) * 0.25;
 
-      vec4 crispSample = texture(uSceneTex, vUV);
+      vec4 crispSample = texture(uSceneTex, sampleUV);
       vec3 rawCrisp = crispSample.rgb;
       float heroFocus = crispSample.a;
-      vec3 bloom = texture(uBloomTex, vUV).rgb;
+      vec3 bloom = texture(uBloomTex, sampleUV).rgb;
 
       vec3 colCell = 1.0 - exp(-rawCell * 2.15);
       vec3 colCrisp = 1.0 - exp(-rawCrisp * 2.05);
       float luma = dot(colCell, vec3(0.2126, 0.7152, 0.0722));
 
       float vig = smoothstep(0.98, 0.14, length((vUV - 0.5) * vec2(1.12, 1.04)));
-      vec3 finalCol = vec3(0.013, 0.016, 0.025) * (0.45 + 0.55 * vig);
+      vec3 obsidianBase = vec3(0.0235, 0.0314, 0.0510); // Exact #06080d seam match
+      vec3 finalCol = vec3(0.014, 0.019, 0.031) * (0.45 + 0.55 * vig);
 
+      float cellHash = hash21(cellIndex);
+
+      // 3.25s Sci-Fi Holographic Opening Emergence Ritual (converges cleanly to 1.0)
+      // 1) Top-to-bottom electric-cyan laser scanner sweep (vUV.y = 1 top -> 0 bottom)
+      float scanLineY = mix(1.06, -0.06, smoothstep(0.02, 0.54, uReveal));
+      float behindScan = smoothstep(scanLineY - 0.06, scanLineY + 0.04, vUV.y);
+      float laserBeam = exp(-pow((vUV.y - scanLineY) / 0.0085, 2.0)) * smoothstep(0.01, 0.07, uReveal) * (1.0 - smoothstep(0.47, 0.58, uReveal));
+      float laserEcho = exp(-pow((vUV.y - (scanLineY + 0.055)) / 0.018, 2.0)) * smoothstep(0.05, 0.14, uReveal) * (1.0 - smoothstep(0.48, 0.62, uReveal));
+
+      // 2) Radial holographic decode shockwave expanding outward from Zenyatta's brow
+      float screenAspect = uResolution.x / max(uResolution.y, 1.0);
+      float radialDist = length((vUV - vec2(0.515, 0.60)) * vec2(screenAspect, 1.0));
+      float decodeRadius = mix(-0.08, 1.15, smoothstep(0.22, 0.86, uReveal));
+      float radialLock = 1.0 - smoothstep(decodeRadius - 0.14, decodeRadius + 0.10, radialDist + cellHash * 0.14);
+      float ringPulse = exp(-pow((radialDist - decodeRadius) / 0.032, 2.0)) * smoothstep(0.20, 0.30, uReveal) * (1.0 - smoothstep(0.76, 0.94, uReveal));
+
+      // Cell visibility wakes up softly behind the laser scan, then locks in solidly behind the radial wave
+      float earlyHoloAppear = behindScan * smoothstep(cellHash * 0.24, cellHash * 0.24 + 0.14, uReveal * 1.45);
+      float cellAppear = max(earlyHoloAppear * 0.85, radialLock);
+      cellAppear = mix(cellAppear, 1.0, smoothstep(0.84, 0.99, uReveal));
+
+      // Active cryptographic glyph-scramble energy along laser & expanding ring front
+      float scrambleZone = clamp(ringPulse * 1.35 + laserBeam * 0.9 + earlyHoloAppear * (1.0 - radialLock) * 0.72, 0.0, 1.0) * (1.0 - smoothstep(0.80, 0.96, uReveal));
+
+      // Scroll-linked cinematic dissolve: glyphs gracefully scatter as hero exits viewport
+      float scrollFade = 1.0 - smoothstep(0.10, 0.98, uScrollOut);
+      float scrollScatter = 1.0 - smoothstep(cellHash * 0.55, cellHash * 0.55 + 0.38, uScrollOut * 0.92);
+      float presence = cellAppear * scrollScatter;
+
+      // Ambient telemetry matrix crosshairs (brighter sci-fi grid wake-up during boot, settles calmly after)
+      float bootGridBoost = (1.0 - smoothstep(0.62, 0.96, uReveal)) * smoothstep(0.0, 0.16, uReveal);
       if (mod(cellIndex.x, 24.0) < 0.5 && mod(cellIndex.y, 18.0) < 0.5) {
         vec2 tickUV = vec2((7.0 + cellUV.x) / uGlyphCount, 1.0 - cellUV.y);
         float tickMask = texture(uFontAtlas, tickUV).r;
-        finalCol += uBloomTint * vec3(0.04, 0.10, 0.20) * 0.28 * vig * tickMask;
+        float tickWake = smoothstep(0.0, 0.18, uReveal + (1.0 - vUV.y) * 0.08);
+        finalCol += uBloomTint * vec3(0.05, 0.14, 0.26) * (0.28 + 0.95 * bootGridBoost) * vig * tickMask * tickWake * scrollFade;
       }
 
-      if (luma > 0.014) {
-        float flicker = (luma > 0.58 && heroFocus < 0.35) ? (sin(floor(uTime * 9.0) * 1.7 + hash21(cellIndex) * 40.0) * 0.4) : 0.0;
-        float mapped = pow(clamp(luma, 0.0, 1.0), 0.76);
-        float glyphIdx = clamp(floor(mapped * (uGlyphCount - 1.0) + 0.5 + flicker), 1.0, uGlyphCount - 1.0);
+      // Faint holographic telemetry laser beam & radial decode ring directly in glyph space
+      if (uReveal < 0.98) {
+        float beamGlyph = hash21(vec2(cellIndex.x, floor(uTime * 28.0))) * 0.45 + 0.55;
+        vec2 beamAtlasUV = vec2((clamp(floor(beamGlyph * (uGlyphCount - 2.0)) + 1.0, 1.0, uGlyphCount - 1.0) + cellUV.x) / uGlyphCount, 1.0 - cellUV.y);
+        float beamMask = texture(uFontAtlas, beamAtlasUV).r;
+        finalCol += vec3(0.12, 0.92, 1.35) * (laserBeam * (0.34 + 0.58 * beamMask) + laserEcho * 0.14 * beamMask) * vig * scrollFade;
+        finalCol += vec3(0.14, 0.94, 1.38) * ringPulse * (0.12 + 0.44 * beamMask) * vig * scrollFade;
+      }
+
+      if (luma > 0.014 && presence > 0.005) {
+        float flicker = (luma > 0.58 && heroFocus < 0.35) ? (sin(floor(uTime * 9.0) * 1.7 + cellHash * 40.0) * 0.4) : 0.0;
+        float cipherStep = hash21(cellIndex + vec2(floor(uTime * 22.0), 7.13));
+        float revealDensity = mix(0.32, 1.0, smoothstep(0.08, 0.92, radialLock));
+        float mapped = pow(clamp(luma * revealDensity, 0.0, 1.0), 0.76);
+        float baseGlyphIdx = floor(mapped * (uGlyphCount - 1.0) + 0.5 + flicker);
+        float cipherGlyphIdx = floor(2.0 + cipherStep * (uGlyphCount - 3.0));
+        float glyphIdx = clamp(mix(baseGlyphIdx, cipherGlyphIdx, step(0.34, scrambleZone) * 0.85), 1.0, uGlyphCount - 1.0);
+
         vec2 atlasUV = vec2((glyphIdx + cellUV.x) / uGlyphCount, 1.0 - cellUV.y);
         float glyphMask = texture(uFontAtlas, atlasUV).r;
 
         vec3 chroma = colCell / max(luma, 0.001);
         vec3 glyphCol = chroma * pow(luma, 0.66) * glyphMask * 1.06;
+        // Holographic electric-cyan phosphor boost while decoding
+        glyphCol += vec3(0.16, 0.96, 1.45) * glyphMask * scrambleZone * 0.42 * smoothstep(0.03, 0.32, luma);
 
-        float glyphWeight = mix(0.88, 0.56, heroFocus);
-        float crispWeight = mix(0.38, 0.76, heroFocus);
-        vec3 combined = glyphCol * glyphWeight + colCrisp * crispWeight;
+        // Hold back solid photorealistic crisp layer until the radial shockwave passes, then resolve crisply!
+        float crispReveal = smoothstep(0.46, 0.96, uReveal) * mix(0.25, 1.0, radialLock) * (1.0 - uScrollOut * 0.88);
+        float glyphWeight = mix(0.92, 0.56, heroFocus * crispReveal);
+        float crispWeight = mix(0.38, 0.76, heroFocus) * crispReveal;
+        vec3 combined = (glyphCol * glyphWeight + colCrisp * crispWeight) * presence;
         finalCol = max(finalCol, combined);
-      } else {
-        finalCol = max(finalCol, colCrisp * mix(0.28, 0.65, heroFocus));
+      } else if (presence > 0.005) {
+        float crispReveal = smoothstep(0.48, 0.96, uReveal) * mix(0.25, 1.0, radialLock) * (1.0 - uScrollOut * 0.88);
+        finalCol = max(finalCol, colCrisp * mix(0.28, 0.65, heroFocus) * crispReveal * presence);
       }
 
       vec3 bloomMapped = 1.0 - exp(-bloom * 2.0);
-      float bloomAtten = mix(0.28, 0.10, heroFocus);
+      float bloomAtten = mix(0.28, 0.10, heroFocus) * smoothstep(0.06, 0.88, uReveal) * scrollFade;
       finalCol += bloomMapped * uBloomTint * bloomAtten;
 
-      float bottomFade = smoothstep(0.0, 0.09, vUV.y);
-      finalCol = mix(vec3(0.020, 0.024, 0.034), finalCol, 0.25 + 0.75 * bottomFade);
+      // Seamless obsidian gradient at bottom edge bridging directly into the marquee below
+      float bottomFade = smoothstep(0.0, 0.14, vUV.y);
+      finalCol = mix(obsidianBase, finalCol, bottomFade);
+      finalCol = mix(finalCol, vec3(0.031, 0.043, 0.063), uScrollOut * 0.72);
 
       fragColor = vec4(finalCol, 1.0);
     }
@@ -574,7 +892,9 @@
       orbPulse: gl.getUniformLocation(sceneProg, 'uOrbPulse'),
       avgEnergy: gl.getUniformLocation(sceneProg, 'uAvgEnergy'),
       harmony: gl.getUniformLocation(sceneProg, 'uHarmony'),
-      parallax: gl.getUniformLocation(sceneProg, 'uParallax')
+      parallax: gl.getUniformLocation(sceneProg, 'uParallax'),
+      scrollOut: gl.getUniformLocation(sceneProg, 'uScrollOut'),
+      reveal: gl.getUniformLocation(sceneProg, 'uReveal')
     };
     const uSp = {
       time: gl.getUniformLocation(sparkProg, 'uTime'),
@@ -586,7 +906,9 @@
       orbs: gl.getUniformLocation(sparkProg, 'uOrbs'),
       orbEnergy: gl.getUniformLocation(sparkProg, 'uOrbEnergy'),
       accent: gl.getUniformLocation(sparkProg, 'uAccent'),
-      parallax: gl.getUniformLocation(sparkProg, 'uParallax')
+      parallax: gl.getUniformLocation(sparkProg, 'uParallax'),
+      scrollOut: gl.getUniformLocation(sparkProg, 'uScrollOut'),
+      reveal: gl.getUniformLocation(sparkProg, 'uReveal')
     };
     const uBlur = {
       tex: gl.getUniformLocation(blurProg, 'uTex'),
@@ -600,7 +922,9 @@
       cellSize: gl.getUniformLocation(asciiProg, 'uCellSize'),
       glyphCount: gl.getUniformLocation(asciiProg, 'uGlyphCount'),
       time: gl.getUniformLocation(asciiProg, 'uTime'),
-      bloomTint: gl.getUniformLocation(asciiProg, 'uBloomTint')
+      bloomTint: gl.getUniformLocation(asciiProg, 'uBloomTint'),
+      reveal: gl.getUniformLocation(asciiProg, 'uReveal'),
+      scrollOut: gl.getUniformLocation(asciiProg, 'uScrollOut')
     };
 
     const orbVec4Flat = new Float32Array(MAX_ORBS * 4);
@@ -627,6 +951,10 @@
       lastAutoIdx: -1
     };
 
+    const zenAudio = createZenAudio();
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const REVEAL_DURATION = 3.25; // 3.25s unhurried sci-fi holographic emergence ritual
+
     let sceneRT = null;
     let blurTempRT = null;
     let bloomRT = null;
@@ -635,6 +963,10 @@
     let rafId = 0;
     let startTime = 0;
     let lastTime = 0;
+    let artReadyFrames = 0;
+    let revealTime = reducedMotion ? REVEAL_DURATION : 0;
+    let scrollOutTarget = 0;
+    let scrollOutSmooth = 0;
     let pointerX = 0;
     let pointerY = 0;
     let smoothX = 0;
@@ -721,18 +1053,21 @@
       canvas.style.cursor = idx >= 0 ? 'pointer' : 'default';
     }
 
-    // Non-exclusive user click-to-light: coexists cleanly with slow auto lighting!
+    // Non-exclusive user click-to-light with ethereal pentatonic singing-bowl resonance!
     function onCanvasClick(e) {
       const idx = findOrbAtClient(e.clientX, e.clientY);
       if (idx < 0) return;
 
+      let turningOn = true;
       if (userLitFlags[idx] === 1 && cycle.phase !== 'ult') {
         userLitFlags[idx] = 0;
+        turningOn = false;
       } else {
         userLitFlags[idx] = 1;
         orbPulseAges[idx] = 0;
         userEnergies[idx] = Math.max(userEnergies[idx], 1.28);
       }
+      zenAudio.playOrbNote(idx, turningOn, PRESET.orbs[idx][0]);
 
       if (cycle.phase === 'lighting') {
         let allLit = true;
@@ -749,8 +1084,13 @@
           for (let i = 0; i < PRESET.orbs.length; i++) {
             orbPulseAges[i] = 0;
           }
+          zenAudio.playHarmonyChord();
         }
       }
+    }
+
+    function setScrollProgress(p) {
+      scrollOutTarget = Math.max(0, Math.min(1, Number(p) || 0));
     }
 
     function render(now) {
@@ -761,18 +1101,33 @@
       lastTime = now;
       const elapsed = (now - startTime) * 0.001;
 
+      // Wait 2 painted frames after 1080p artwork decodes so user sees the entire 3.25s sci-fi ritual from frame 0
+      if (art.ready) {
+        if (artReadyFrames < 2) {
+          artReadyFrames += 1;
+        } else if (revealTime < REVEAL_DURATION) {
+          revealTime = Math.min(REVEAL_DURATION, revealTime + dt);
+        }
+      }
+      const rawReveal = Math.max(0, Math.min(1, revealTime / REVEAL_DURATION));
+      const revealProgress = rawReveal;
+
       smoothX += (pointerX - smoothX) * Math.min(1, dt * 2.6);
       smoothY += (pointerY - smoothY) * Math.min(1, dt * 2.6);
+      scrollOutSmooth += (scrollOutTarget - scrollOutSmooth) * Math.min(1, dt * 7.5);
 
       const orbCount = PRESET.orbs.length;
       const lightingTotalSec = orbCount * PRESET.orbStepSec;
-      cycle.phaseTime += dt;
+      // Hold sequential orb lighting calmly until sci-fi emergence stabilizes (~82% reveal)
+      if (rawReveal >= 0.82) {
+        cycle.phaseTime += dt;
+      }
 
       let fullHarmony = 0;
 
       if (cycle.phase === 'lighting') {
         const stepFloat = cycle.phaseTime / PRESET.orbStepSec;
-        const activeIdx = Math.min(orbCount - 1, Math.floor(stepFloat));
+        const activeIdx = cycle.phaseTime > 0.001 ? Math.min(orbCount - 1, Math.floor(stepFloat)) : -1;
 
         if (activeIdx !== cycle.lastAutoIdx && activeIdx >= 0 && activeIdx < orbCount) {
           orbPulseAges[activeIdx] = 0;
@@ -808,6 +1163,7 @@
           for (let i = 0; i < orbCount; i++) {
             orbPulseAges[i] = 0;
           }
+          zenAudio.playHarmonyChord();
         }
       } else if (cycle.phase === 'ult') {
         // Hold all orbs in radiant harmony for exact 5.0 seconds
@@ -885,6 +1241,8 @@
       gl.uniform1f(uS.avgEnergy, avgEnergy);
       gl.uniform1f(uS.harmony, fullHarmony);
       gl.uniform2f(uS.parallax, smoothX, smoothY);
+      gl.uniform1f(uS.scrollOut, scrollOutSmooth);
+      gl.uniform1f(uS.reveal, revealProgress);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       // --- PASS 2: Additive GPU Code Sparks & Orb Embers ---
@@ -902,6 +1260,8 @@
       gl.uniform1fv(uSp.orbEnergy, orbEnergies);
       gl.uniform3fv(uSp.accent, PRESET.accent);
       gl.uniform2f(uSp.parallax, smoothX, smoothY);
+      gl.uniform1f(uSp.scrollOut, scrollOutSmooth);
+      gl.uniform1f(uSp.reveal, revealProgress);
       gl.drawArrays(gl.POINTS, 0, SPARK_COUNT);
       gl.disable(gl.BLEND);
 
@@ -948,6 +1308,8 @@
       gl.uniform1f(uAscii.glyphCount, GLYPH_COUNT);
       gl.uniform1f(uAscii.time, elapsed);
       gl.uniform3fv(uAscii.bloomTint, PRESET.bloomTint);
+      gl.uniform1f(uAscii.reveal, revealProgress);
+      gl.uniform1f(uAscii.scrollOut, scrollOutSmooth);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
@@ -959,6 +1321,7 @@
       running = true;
       startTime = performance.now();
       lastTime = startTime;
+      zenAudio.preloadAll();
       window.addEventListener('resize', resize, { passive: true });
       window.addEventListener('pointermove', onPointerMove, { passive: true });
       canvas.addEventListener('click', onCanvasClick);
@@ -988,6 +1351,7 @@
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('click', onCanvasClick);
+      zenAudio.close();
       destroyRT(sceneRT);
       destroyRT(blurTempRT);
       destroyRT(bloomRT);
@@ -996,6 +1360,7 @@
     return {
       start,
       destroy,
+      setScrollProgress,
       setPreset: function () {},
       getPreset: () => PRESET.id
     };
@@ -1012,6 +1377,9 @@
       if (!canvas) return;
       activeEngine = createEngine(canvas);
       if (activeEngine) activeEngine.start();
+    },
+    setScrollProgress: function (p) {
+      if (activeEngine) activeEngine.setScrollProgress(p);
     },
     setPreset: function () {},
     unmount: function () {

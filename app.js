@@ -44,8 +44,12 @@
     return `<div class="effect-stage effect-${e(project.effect)}${inline ? ' inline-effect' : ''}" style="--accent:${e(project.color)}" aria-hidden="${inline ? 'true' : 'false'}">${inner}</div>`;
   }
 
-  function cardMarkup(project) {
-    const index = config.projects.indexOf(project) + 1;
+  function getFeaturedProjects() {
+    return config.projects.filter(p => Boolean(p.appUrl));
+  }
+
+  function cardMarkup(project, displayIndex = null, isFeaturedHome = false) {
+    const index = displayIndex || (config.projects.indexOf(project) + 1);
     const isCase = project.category === 'case';
     const hasApp = Boolean(project.appUrl);
     const isLink = isCase || hasApp;
@@ -55,34 +59,38 @@
     const actionText = isLink ? e(project.actionLabel || (hasApp ? 'OPEN' : 'CASE STUDY')) : '';
     const open = isLink ? `<a href="${targetHref}"` : `<button type="button" data-preview="${e(project.id)}"`;
     const close = isLink ? '</a>' : '</button>';
-    return `<article class="project-card" data-project="${e(project.id)}" data-number="${index}" style="--accent:${e(project.color)}">
+    const metaRight = isFeaturedHome
+      ? 'LIVE'
+      : (isCase ? '' : project.category === 'pro' ? 'V 1.0.0' : `↗ ${e(project.saves)}`);
+    return `<article class="project-card${isFeaturedHome ? ' is-featured-work' : ''}" data-project="${e(project.id)}" data-number="${index}" style="--accent:${e(project.color)}">
       ${open} class="project-image" data-cursor="${cursorLabel}" aria-label="${isLink ? (hasApp ? 'Open interactive project' : 'View case study') : 'Play preview'}: ${e(project.title)}">
         <img src="${e(project.image)}" alt="${e(project.title)} — preview frame" loading="lazy" width="1200" height="800" draggable="false">
-        ${!isCase ? `<span class="image-label">${project.category.toUpperCase()}</span>` : ''}
+        ${!isFeaturedHome && !isCase ? `<span class="image-label">${project.category.toUpperCase()}</span>` : ''}
         <span class="image-action"><span class="action-text${isLink ? ' case-action' : ''}">${actionText}</span><span class="circle">↗</span></span>
       ${close}
-      <div class="project-meta"><span><span class="frame-number">${pad(index)}</span> ▸ ${e(project.meta)}</span><span>${isCase ? '' : project.category === 'pro' ? 'V 1.0.0' : `↗ ${e(project.saves)}`}</span></div>
+      <div class="project-meta"><span><span class="frame-number">${pad(index)}</span> ▸ ${e(project.meta)}</span><span>${metaRight}</span></div>
       <h3>${isLink ? `<a href="${targetHref}">${e(project.title)}</a>` : `<button data-preview="${e(project.id)}">${e(project.title)}</button>`}</h3>
-      ${isCase ? `<p class="project-subtitle">${e(project.subtitle)}</p>` : hasApp ? `<a class="live-link" href="${targetHref}">Open live demo ↗</a>` : `<button class="live-link" data-preview="${e(project.id)}">Open live demo ↗</button>`}
+      ${project.subtitle ? `<p class="project-subtitle">${e(project.subtitle)}</p>` : hasApp ? `<a class="live-link" href="${targetHref}">Open live demo ↗</a>` : `<button class="live-link" data-preview="${e(project.id)}">Open live demo ↗</button>`}
     </article>`;
   }
 
   function filmIntro(letter, title, description, count, extra = '') {
-    return `<div class="film-intro"><p class="eyebrow">${letter} · ${count}</p><h2>${title}</h2><p>${description}</p>${extra}<span class="section-index" aria-hidden="true">${letter}.</span></div>`;
+    return `<div class="film-intro"><p class="eyebrow">${letter} / ${count}</p><h2>${title}</h2><p>${description}</p>${extra}<span class="section-index" aria-hidden="true">${letter}.</span></div>`;
   }
 
   function contactMarkup() {
+    const nextFrame = pad(getFeaturedProjects().length + 1);
     return `<section class="contact" id="contact">
       <div class="contact-avatar-stage reveal" id="contactAvatarStage">
         <div class="contact-avatar-glow" aria-hidden="true"></div>
         <img class="contact-avatar-png" src="assets/qilulu-avatar.png?v=20261204k" alt="QILULU avatar" loading="lazy" draggable="false" />
-        <span class="contact-avatar-tag" aria-hidden="true">FRAME 18 / PNG</span>
+        <span class="contact-avatar-tag" aria-hidden="true">FRAME ${nextFrame} / PNG</span>
       </div>
       <div class="contact-body reveal">
-        <h2>Frame 18 is <em>still unexposed.</em></h2>
+        <h2>Frame ${nextFrame} is <em>still unexposed.</em></h2>
         <p>Tell me what it should feel like. I’ll build it.</p>
         <div class="contact-email">
-          <a href="mailto:${escapeHTML(config.email)}?subject=Frame%2018">${escapeHTML(config.email)}</a>
+          <a href="mailto:${escapeHTML(config.email)}?subject=Frame%20${nextFrame}">${escapeHTML(config.email)}</a>
           <button class="copy-email" type="button" aria-label="Copy email address"><span>▢</span> Copy</button>
         </div>
       </div>
@@ -108,25 +116,25 @@
   }
 
   function renderHome() {
-    const marquee = '<span>Interactive Map</span><b>/</b><span>3D Puzzle</span><b>/</b><span>WebGL2 Glyph Art</span><b>/</b><span>Experiments</span><b>/</b>';
+    const featured = getFeaturedProjects();
+    const totalLabel = pad(featured.length);
+    const firstTitle = escapeHTML((featured[0]?.title || 'Selected Works').toUpperCase());
+    const marquee = '<span>Interactive Map</span><b>/</b><span>3D Cozy Puzzle</span><b>/</b><span>WebGL2 Glyph Art</span><b>/</b><span>Sakura Valley 3D</span><b>/</b><span>Slit-Scan Films</span><b>/</b>';
     main.innerHTML = `<section class="zen-hero" id="zenHero" aria-label="QILULU">
         <canvas class="zen-glyph-canvas" id="zenGlyphCanvas"></canvas>
         <a href="#/" class="zen-code-brand" aria-label="QILULU">
           <span class="zen-code-prefix">&gt;_</span><span class="zen-code-name">QILULU</span><span class="zen-code-caret" aria-hidden="true"></span>
         </a>
         <button type="button" class="zen-scroll-cue" id="zenScrollCue" aria-label="Scroll to works">
+          <span class="zen-scroll-label">${totalLabel} WORKS</span>
           <span class="zen-scroll-line"></span>
         </button>
       </section>
-      <div class="marquee" aria-label="Interactive Map, 3D Puzzle, WebGL2 Glyph Art, Experiments"><div class="marquee-track" aria-hidden="true">${Array.from({ length: 4 }, () => `<div class="marquee-segment">${marquee}</div>`).join('')}</div></div>
-      <section class="film-section" id="works" aria-label="Selected work — a film in 17 frames"><div class="film-pin"><div class="film-track">
-        ${filmIntro('A', 'Case studies', 'Products I designed and built end to end. Open one for the whole story.', '03 FRAMES')}
-        ${config.projects.filter(p => p.category === 'case').map(cardMarkup).join('')}
-        ${filmIntro('B', 'Pro', 'On the bench for the store. Every piece runs live on the showcase.', '08 FRAMES', '<a href="#/fun?show=pro">ALL EXPERIMENTS →</a>')}
-        ${config.projects.filter(p => p.category === 'pro').map(cardMarkup).join('')}
-        ${filmIntro('C', 'Free,<br>for everyone.', 'Small explorations. Big possibilities. Pick a frame and it comes to life.', '06 FRAMES', '<a href="#/fun?show=free">EXPLORE THE ARCHIVE →</a>')}
-        ${config.projects.filter(p => p.category === 'free').map(cardMarkup).join('')}
-      </div><div class="film-hud"><div class="film-hud-left"><span class="film-counter">FRAME 01 / 17 / CASE STUDIES</span><div class="film-progress"><i></i></div></div><div class="film-controls"><span>SCROLL TO ADVANCE</span><button data-film-step="-1" aria-label="Previous frame">←</button><button data-film-step="1" aria-label="Next frame">→</button></div></div></div></section>
+      <div class="marquee" aria-label="Interactive Map, 3D Cozy Puzzle, WebGL2 Glyph Art, Sakura Valley 3D, Slit-Scan Films"><div class="marquee-track" aria-hidden="true">${Array.from({ length: 4 }, () => `<div class="marquee-segment">${marquee}</div>`).join('')}</div></div>
+      <section class="film-section" id="works" aria-label="Selected work — ${featured.length} interactive spaces" style="--film-accent:${escapeHTML(featured[0]?.color || '#38e8ff')}"><div class="film-pin"><div class="film-track">
+        ${filmIntro('01', 'Selected<br>works.', 'Interactive worlds, maps, 3D puzzles, and real-time shaders crafted to explore directly in the browser.', `${totalLabel} LIVE WORKS`, '<a href="#/fun">EXPLORE ALL EXPERIMENTS →</a>')}
+        ${featured.map((project, idx) => cardMarkup(project, idx + 1, true)).join('')}
+      </div><div class="film-hud"><div class="film-hud-left"><span class="film-counter">FRAME 01 / ${totalLabel} / ${firstTitle}</span><div class="film-progress"><i></i></div></div><div class="film-controls"><span>SCROLL TO ADVANCE</span><button data-film-step="-1" aria-label="Previous frame">←</button><button data-film-step="1" aria-label="Next frame">→</button></div></div></div></section>
       ${contactMarkup()}${footerMarkup()}`;
   }
 
@@ -137,7 +145,7 @@
 
   function updateArchive() {
     const projects = config.projects.filter(p => p.category !== 'case' && (archiveFilter === 'all' || p.category === archiveFilter) && `${p.title} ${p.meta}`.toLowerCase().includes(archiveQuery.toLowerCase()));
-    $('.archive-grid').innerHTML = projects.length ? projects.map(cardMarkup).join('') : '<p class="empty-state">No frames found. Try another word or a different filter.</p>';
+    $('.archive-grid').innerHTML = projects.length ? projects.map(p => cardMarkup(p)).join('') : '<p class="empty-state">No frames found. Try another word or a different filter.</p>';
     $('.results-count').textContent = `${pad(projects.length)} FRAMES IN VIEW`;
     $$('[data-filter]').forEach(button => {
       const active = button.dataset.filter === archiveFilter;
@@ -255,16 +263,32 @@
     const section = $('.film-section');
     if (!section) return;
     const track = $('.film-track', section);
+    const cards = $$('.project-card', track);
+    const projects = cards.map(card => config.projects.find(p => p.id === card.dataset.project)).filter(Boolean);
+    if (projects[0]) {
+      section.style.setProperty('--film-accent', projects[0].color || '#38e8ff');
+    }
     if (mobile.matches || reducedMotion.matches) {
       section.style.height = '';
       track.style.transform = '';
+      cards.forEach(card => card.classList.add('is-active'));
       film = null;
       return;
     }
     const distance = Math.max(0, track.scrollWidth - document.documentElement.clientWidth);
     // A 1:1 mapping keeps the film firmly connected to the physical scroll.
     section.style.height = `${distance + window.innerHeight}px`;
-    film = { section, track, distance, cards: $$('.project-card', track), counter: $('.film-counter'), progress: $('.film-progress i'), current: 0, offset: section.offsetTop };
+    film = {
+      section,
+      track,
+      distance,
+      cards,
+      projects,
+      counter: $('.film-counter'),
+      progress: $('.film-progress i'),
+      current: 0,
+      offset: section.offsetTop
+    };
     scheduleUpdate();
   }
 
@@ -278,7 +302,20 @@
     const max = document.documentElement.scrollHeight - window.innerHeight;
     $('.page-progress').style.transform = `scaleX(${max > 0 ? y / max : 0})`;
     document.body.classList.toggle('on-zen-hero', currentPage === 'work' && y < window.innerHeight * 0.55);
-    if (film) {
+    if (currentPage === 'work') {
+      const heroEl = $('#zenHero');
+      const heroH = heroEl ? heroEl.offsetHeight : window.innerHeight;
+      const heroProgress = Math.max(0, Math.min(1, y / Math.max(1, heroH * 0.92)));
+      window.ZenyattaGlyphHero?.setScrollProgress?.(heroProgress);
+      const cue = $('#zenScrollCue');
+      if (cue) {
+        const cueFade = Math.max(0, 1 - heroProgress * 3.4);
+        cue.style.opacity = cueFade > 0.01 ? '' : '0';
+        cue.style.setProperty('--cue-fade', cueFade.toFixed(3));
+        cue.style.pointerEvents = cueFade > 0.05 ? 'auto' : 'none';
+      }
+    }
+    if (film && film.cards.length) {
       const distance = Math.max(0, Math.min(film.distance, y - film.offset));
       film.track.style.transform = `translate3d(${-distance}px,0,0)`;
       film.progress.style.width = `${film.distance ? distance / film.distance * 100 : 0}%`;
@@ -290,11 +327,17 @@
         if (delta < smallest) { smallest = delta; nearest = i; }
       });
       film.current = nearest;
-      const category = config.projects[nearest].category;
-      const label = category === 'case' ? 'CASE STUDIES' : category.toUpperCase();
-      film.counter.textContent = `FRAME ${pad(nearest + 1)} / 17 · ${label}`;
+      film.cards.forEach((card, i) => card.classList.toggle('is-active', i === nearest));
+      const total = film.cards.length;
+      const activeProject = film.projects[nearest] || film.projects[0];
+      if (activeProject) {
+        film.section.style.setProperty('--film-accent', activeProject.color || '#38e8ff');
+        film.counter.textContent = `FRAME ${pad(nearest + 1)} / ${pad(total)} / ${activeProject.title.toUpperCase()}`;
+      } else {
+        film.counter.textContent = `FRAME ${pad(nearest + 1)} / ${pad(total)} / SELECTED WORKS`;
+      }
       $('[data-film-step="-1"]').disabled = nearest === 0 && distance < 10;
-      $('[data-film-step="1"]').disabled = nearest === 16 && distance >= film.distance - 10;
+      $('[data-film-step="1"]').disabled = nearest === total - 1 && distance >= film.distance - 10;
     }
     const footer = $('.footer');
     if (footer && !reducedMotion.matches) {

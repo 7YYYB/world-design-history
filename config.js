@@ -78,7 +78,7 @@ window.PORTFOLIO = {
       id: 'films-time-blocks',
       title: '3D 电影时间块 / Films',
       meta: 'Pro / Three.js Slit-Scan / 2026',
-      subtitle: '麦布里奇点阵奔马 · 3D 狭缝扫描时间块 · 18 页交互品牌手册',
+      subtitle: '麦布里奇点阵奔马 / 3D 狭缝扫描时间块 / 18 页交互品牌手册',
       image: 'assets/frame-05-films.jpg?v=20261205c',
       color: '#c89b6e',
       category: 'pro',
@@ -86,17 +86,17 @@ window.PORTFOLIO = {
       actionLabel: 'OPEN FILMS',
       cursorLabel: 'OPEN ↗'
     },
-    { id: 'eclipse', title: 'Crimson Eclipse Landing', meta: 'Pro · Landing page', image: 'assets/frame-06.jpg', color: '#d3482f', category: 'pro', effect: 'eclipse' },
-    { id: 'postcard', title: 'Postcard Contact', meta: 'Pro · Component', image: 'assets/frame-07.jpg', color: '#b49771', category: 'pro', effect: 'postcard' },
-    { id: 'koi', title: 'Koi Pond', meta: 'Pro · Hero · Footer', image: 'assets/frame-08.jpg', color: '#6d8479', category: 'pro', effect: 'koi' },
-    { id: 'graffiti', title: 'Graffiti Script Landing', meta: 'Pro · Landing page', image: 'assets/frame-09.jpg', color: '#a7af63', category: 'pro', effect: 'graffiti' },
-    { id: 'lanyard', title: 'Lanyard Studio', meta: 'Pro · Component', image: 'assets/frame-10.jpg', color: '#7f8eae', category: 'pro', effect: 'lanyard' },
-    { id: 'vortex', title: 'Cel Vortex', meta: 'Pro · Component', image: 'assets/frame-11.jpg', color: '#9c79a5', category: 'pro', effect: 'vortex' },
-    { id: 'morph', title: 'Morph Gallery', meta: 'Free · Gallery', image: 'assets/frame-12.jpg', color: '#a0a574', category: 'free', effect: 'morph', saves: '1728' },
-    { id: 'glass', title: 'Glass Cards', meta: 'Free · Interaction', image: 'assets/frame-13.jpg', color: '#779eae', category: 'free', effect: 'glass', saves: '778' },
-    { id: 'particles', title: 'Particle Animation', meta: 'Free · Motion', image: 'assets/frame-14.jpg', color: '#a3a788', category: 'free', effect: 'particles', saves: '686' },
-    { id: 'tiger', title: 'Tiger Tear Reveal', meta: 'Free · Reveal', image: 'assets/frame-15.jpg', color: '#b38055', category: 'free', effect: 'tiger', saves: '726' },
-    { id: 'carousel', title: '3D Curved Carousel', meta: 'Free · Gallery', image: 'assets/frame-16.jpg', color: '#808f9e', category: 'free', effect: 'carousel', saves: '55' },
-    { id: 'overprint', title: 'Overprint Swarm Template', meta: 'Free · Typography', image: 'assets/frame-17.jpg', color: '#b05a4b', category: 'free', effect: 'overprint', saves: '14' }
+    { id: 'eclipse', title: 'Crimson Eclipse Landing', meta: 'Pro / Landing page', image: 'assets/frame-06.jpg', color: '#d3482f', category: 'pro', effect: 'eclipse' },
+    { id: 'postcard', title: 'Postcard Contact', meta: 'Pro / Component', image: 'assets/frame-07.jpg', color: '#b49771', category: 'pro', effect: 'postcard' },
+    { id: 'koi', title: 'Koi Pond', meta: 'Pro / Hero / Footer', image: 'assets/frame-08.jpg', color: '#6d8479', category: 'pro', effect: 'koi' },
+    { id: 'graffiti', title: 'Graffiti Script Landing', meta: 'Pro / Landing page', image: 'assets/frame-09.jpg', color: '#a7af63', category: 'pro', effect: 'graffiti' },
+    { id: 'lanyard', title: 'Lanyard Studio', meta: 'Pro / Component', image: 'assets/frame-10.jpg', color: '#7f8eae', category: 'pro', effect: 'lanyard' },
+    { id: 'vortex', title: 'Cel Vortex', meta: 'Pro / Component', image: 'assets/frame-11.jpg', color: '#9c79a5', category: 'pro', effect: 'vortex' },
+    { id: 'morph', title: 'Morph Gallery', meta: 'Free / Gallery', image: 'assets/frame-12.jpg', color: '#a0a574', category: 'free', effect: 'morph', saves: '1728' },
+    { id: 'glass', title: 'Glass Cards', meta: 'Free / Interaction', image: 'assets/frame-13.jpg', color: '#779eae', category: 'free', effect: 'glass', saves: '778' },
+    { id: 'particles', title: 'Particle Animation', meta: 'Free / Motion', image: 'assets/frame-14.jpg', color: '#a3a788', category: 'free', effect: 'particles', saves: '686' },
+    { id: 'tiger', title: 'Tiger Tear Reveal', meta: 'Free / Reveal', image: 'assets/frame-15.jpg', color: '#b38055', category: 'free', effect: 'tiger', saves: '726' },
+    { id: 'carousel', title: '3D Curved Carousel', meta: 'Free / Gallery', image: 'assets/frame-16.jpg', color: '#808f9e', category: 'free', effect: 'carousel', saves: '55' },
+    { id: 'overprint', title: 'Overprint Swarm Template', meta: 'Free / Typography', image: 'assets/frame-17.jpg', color: '#b05a4b', category: 'free', effect: 'overprint', saves: '14' }
   ]
 };

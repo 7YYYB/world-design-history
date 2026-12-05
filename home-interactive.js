@@ -243,8 +243,8 @@
       // Subtle atmospheric dark radial glow following pointer
       if (pointer.energy > 0.02) {
         const g = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 260);
-        g.addColorStop(0, `rgba(184, 255, 66, ${(0.11 * pointer.energy).toFixed(3)})`);
-        g.addColorStop(0.45, `rgba(76, 232, 255, ${(0.05 * pointer.energy).toFixed(3)})`);
+        g.addColorStop(0, `rgba(56, 232, 255, ${(0.12 * pointer.energy).toFixed(3)})`);
+        g.addColorStop(0.45, `rgba(143, 243, 255, ${(0.055 * pointer.energy).toFixed(3)})`);
         g.addColorStop(1, 'rgba(6, 8, 11, 0)');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
@@ -260,7 +260,7 @@
         } else {
           ctx.beginPath();
           ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(184, 255, 66, ${(rp.alpha * 0.22).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(56, 232, 255, ${(rp.alpha * 0.24).toFixed(3)})`;
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -344,11 +344,11 @@
         }
 
         if (c.heat > 0.08) {
-          const isLime = c.heat > 0.45;
+          const isHot = c.heat > 0.45;
           const alpha = Math.min(0.95, 0.14 + c.heat * 0.82);
-          ctx.fillStyle = isLime
-            ? `rgba(184, 255, 66, ${alpha.toFixed(3)})`
-            : `rgba(110, 231, 255, ${alpha.toFixed(3)})`;
+          ctx.fillStyle = isHot
+            ? `rgba(155, 244, 255, ${alpha.toFixed(3)})`
+            : `rgba(56, 232, 255, ${alpha.toFixed(3)})`;
         } else {
           const baseAlpha = 0.075 + wave * 0.085;
           ctx.fillStyle = `rgba(164, 184, 206, ${baseAlpha.toFixed(3)})`;
@@ -369,7 +369,7 @@
             const d2 = dx * dx + dy * dy;
             if (d2 < 8600) {
               const lineAlpha = (1 - Math.sqrt(d2) / 93) * Math.min(a.h, b.h) * 0.34;
-              ctx.strokeStyle = `rgba(184, 255, 66, ${lineAlpha.toFixed(3)})`;
+              ctx.strokeStyle = `rgba(56, 232, 255, ${lineAlpha.toFixed(3)})`;
               ctx.beginPath();
               ctx.moveTo(a.x, a.y);
               ctx.lineTo(b.x, b.y);

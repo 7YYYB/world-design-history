@@ -667,6 +667,8 @@ window.TopoLandmarks3D = (function () {
       onAdd: function (map, gl) {
         mapRef = map;
         if (typeof THREE === "undefined") return;
+        var prevFb = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+        var prevVp = gl.getParameter(gl.VIEWPORT);
         camera = new THREE.Camera();
         renderer = new THREE.WebGLRenderer({
           canvas: map.getCanvas(),
@@ -674,6 +676,11 @@ window.TopoLandmarks3D = (function () {
           antialias: true
         });
         renderer.autoClear = false;
+        renderer.resetState();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, prevFb);
+        if (prevVp && prevVp.length === 4) {
+          gl.viewport(prevVp[0], prevVp[1], prevVp[2], prevVp[3]);
+        }
       },
 
       render: function (gl, matrix) {

@@ -1561,6 +1561,9 @@
     var fOpts = flightOpts || {};
 
     if (!fOpts.skipFlight && window.TopoFlight && typeof window.TopoFlight.fly === "function") {
+      if (map.getTerrain()) {
+        try { map.setTerrain(null); } catch (_) {}
+      }
       var cur = map.getCenter();
       var fromPt = (fOpts.fromCoord && typeof fOpts.fromCoord[0] === "number")
         ? fOpts.fromCoord
@@ -1576,7 +1579,10 @@
         endPitch: endPitch,
         endBearing: endBearing,
         theme: state.theme,
-        onArrive: fOpts.onArrive
+        onArrive: function () {
+          if (state.is3D) syncTerrainForState();
+          if (typeof fOpts.onArrive === "function") fOpts.onArrive();
+        }
       });
     } else {
       map.flyTo({
@@ -1700,6 +1706,18 @@
     autopilot.timer = null;
     if (!silent && window.TopoFlight && window.TopoFlight.isFlying()) {
       window.TopoFlight.cancel();
+      if (map) {
+        try {
+          if (map.getTerrain()) map.setTerrain(null);
+          map.easeTo({
+            center: map.getCenter(),
+            zoom: Math.max(4.5, map.getZoom()),
+            pitch: state.is3D ? 45 : 0,
+            duration: 280
+          });
+          map.triggerRepaint();
+        } catch (_) {}
+      }
     }
     if (els.autopilotPill) els.autopilotPill.hidden = true;
     if (els.cmdAutoBtn) els.cmdAutoBtn.classList.remove("is-active");
@@ -1724,12 +1742,13 @@
       return;
     }
     if (els.autopilotLabel) els.autopilotLabel.textContent = "巡航 → " + stop.name;
-    if (stop.prefer3D && !state.is3D) {
-      set3DMode(true, true);
-    }
     teleportTo(stop.lng, stop.lat, stop.name, stop.zoom || 15.5, null, {
       onArrive: function () {
         if (!autopilot.active) return;
+        // Activate 2.5D sculptural mode cleanly AFTER landing so Three.js & terrain never clash mid-flight
+        if (stop.prefer3D && !state.is3D) {
+          set3DMode(true, false);
+        }
         scheduleNextAutopilotHop();
       }
     });
@@ -2022,9 +2041,10 @@
 
   function syncTerrainForState() {
     if (!map) return;
-    if (shouldEnableTerrain()) {
+    var flying = Boolean(window.TopoFlight && window.TopoFlight.isFlying());
+    if (!flying && shouldEnableTerrain() && map.getZoom() >= 11.5) {
       map.setTerrain({ source: "terrain-dem", exaggeration: 1.18 });
-    } else {
+    } else if (map.getTerrain()) {
       map.setTerrain(null);
     }
   }
@@ -2036,12 +2056,22 @@
         state.threeMounted = true;
         return;
       }
+      if (window.TopoFlight && window.TopoFlight.isFlying()) {
+        // Defer WebGL custom layer creation until flight finishes so MapLibre's frame stays clean
+        return;
+      }
       try {
+        var hadTerrain = Boolean(map.getTerrain());
+        if (hadTerrain) map.setTerrain(null);
         map.addLayer(
           window.TopoLandmarks3D.createCustomLayer(function () { return state; }),
           "water-labels"
         );
         state.threeMounted = true;
+        map.triggerRepaint();
+        if (hadTerrain) {
+          requestAnimationFrame(syncTerrainForState);
+        }
         if (state.is3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
           setTimeout(function () {
             window.TopoLandmarks3D.suppressGenericOsmAtLandmarks(map);

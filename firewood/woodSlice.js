@@ -168,6 +168,20 @@
       return finalizeShapePolygon(buildRoundedRectPoints(h, h, radius * 0.08, 2), slightYaw);
     }
 
+    if (shapeType === 'cube_block') {
+      // Crisp 4-corner game block (MC Grass/TNT/Ore/Crafting, Mario ?, Rubik's, Companion Cube)
+      const h = radius * 0.98;
+      return finalizeShapePolygon(
+        [
+          { x: h, z: h },
+          { x: -h, z: h },
+          { x: -h, z: -h },
+          { x: h, z: -h }
+        ],
+        slightYaw * 0.75
+      );
+    }
+
     if (shapeType === 'tofu_cube') {
       const h = radius * 1.02;
       return finalizeShapePolygon(buildRoundedRectPoints(h, h, radius * 0.14, 3), slightYaw * 0.5);
@@ -537,11 +551,12 @@
     const opts = geomOpts || {};
     const smoothOuter = !!opts.smoothOuter;
     const flatInner = !!opts.flatInner;
+    const sideRepeat = opts.sideRepeat || 2.0;
     const metrics = polygonMetrics(poly);
     const cx = metrics.centroid.x;
     const cz = metrics.centroid.z;
     const halfH = height * 0.5;
-    const uvScale = baseRadius * 2.32;
+    const uvScale = baseRadius * (opts.tightTopUV ? 2.02 : 2.32);
 
     const positions = [];
     const uvs = [];
@@ -649,7 +664,7 @@
             const furrow = smoothOuter ? 0 : barkFurrowOffset(p.origX, p.origZ, vt);
             const lx = (p.x - cx) * flare + (p.origX / origRad) * furrow;
             const lz = (p.z - cz) * flare + (p.origZ / origRad) * furrow;
-            const u = (c === 0 ? ub0 : ub1) * 2.0;
+            const u = (c === 0 ? ub0 : ub1) * sideRepeat;
             rowIndices.push(pushVert(lx, y, lz, u, vt, ao));
           }
           grid.push(rowIndices);

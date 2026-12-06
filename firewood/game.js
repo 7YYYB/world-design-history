@@ -361,25 +361,37 @@
       const exp = Math.min(6, Math.floor(STATE.logsChopped / 3));
       const specialBoost = hLv >= 5 ? 1.55 : 1.0;
 
-      // ~70% real woods (including square timber beam & hex bamboo) + ~30% bold non-cylindrical shapes!
+      // ~55% authentic woods + ~45% iconic game blocks & internet meme objects!
       const weights = {
-        oak: Math.max(12, 34 - hLv * 1.4 - exp * 2),
-        birch: 14 + hLv * 0.6,
-        pine: 12 + hLv * 0.6,
-        timber_beam: 10 + hLv * 0.9 + exp * 0.8,
-        cedar: 9 + hLv * 0.5,
-        walnut: 7 + hLv * 0.7 + exp * 0.6,
-        sakura: 6 + hLv * 0.7 + exp * 0.6,
-        bamboo: 7 + hLv * 0.6,
-        golden: 3 + hLv * 0.8 + (exp >= 2 ? 2 : 0),
-        tofu: (6 + exp * 0.7) * specialBoost,
-        watermelon: (5.5 + exp * 0.6) * specialBoost,
-        cheese: (5.5 + exp * 0.6) * specialBoost,
-        red_brick: (5 + exp * 0.7) * specialBoost,
-        crystal: (4 + hLv * 0.5) * specialBoost,
-        obsidian: ((STATE.logsChopped >= 2 ? 4 : 1.5) + hLv * 0.5) * specialBoost,
-        nokia: ((STATE.logsChopped >= 3 ? 3.2 : 1.0) + hLv * 0.45) * specialBoost,
-        goldbar: ((STATE.logsChopped >= 3 ? 3.5 : 1.0) + hLv * 0.5) * specialBoost
+        oak: Math.max(10, 26 - hLv * 1.1 - exp * 1.6),
+        birch: 11 + hLv * 0.4,
+        pine: 9 + hLv * 0.4,
+        timber_beam: 9 + hLv * 0.7 + exp * 0.6,
+        cedar: 7 + hLv * 0.4,
+        walnut: 6 + hLv * 0.5 + exp * 0.5,
+        sakura: 5.5 + hLv * 0.5 + exp * 0.5,
+        bamboo: 6.5 + hLv * 0.5,
+        golden: 3 + hLv * 0.6 + (exp >= 2 ? 1.5 : 0),
+        tofu: (4.8 + exp * 0.4) * specialBoost,
+        watermelon: (4.8 + exp * 0.4) * specialBoost,
+        cheese: (4.8 + exp * 0.4) * specialBoost,
+        red_brick: (4.5 + exp * 0.4) * specialBoost,
+        crystal: (3.6 + hLv * 0.4) * specialBoost,
+        obsidian: ((STATE.logsChopped >= 2 ? 3.5 : 1.5) + hLv * 0.4) * specialBoost,
+        nokia: ((STATE.logsChopped >= 2 ? 3.2 : 1.2) + hLv * 0.4) * specialBoost,
+        goldbar: ((STATE.logsChopped >= 2 ? 3.2 : 1.2) + hLv * 0.4) * specialBoost,
+        // New classic game blocks & viral internet memes
+        mc_grass: (5.2 + exp * 0.4) * specialBoost,
+        mc_crafting: (4.6 + exp * 0.4) * specialBoost,
+        mc_tnt: (4.4 + exp * 0.5) * specialBoost,
+        mc_diamond_ore: (3.8 + hLv * 0.45) * specialBoost,
+        mario_qblock: (4.6 + exp * 0.5) * specialBoost,
+        rubik_cube: (4.6 + exp * 0.4) * specialBoost,
+        companion_cube: (3.6 + hLv * 0.4) * specialBoost,
+        keyboard_block: (4.8 + exp * 0.5) * specialBoost,
+        ramen_brick: (5.0 + exp * 0.4) * specialBoost,
+        cake_slice: (4.8 + exp * 0.4) * specialBoost,
+        mahjong_fa: (4.5 + exp * 0.5) * specialBoost
       };
 
       let total = 0;
@@ -397,7 +409,9 @@
       const specCfg = window.FirewoodTextures.SPECIES_CONFIG[speciesKey] || window.FirewoodTextures.SPECIES_CONFIG.oak;
       const built = window.WoodSlice.buildLogPieceGeometry(poly, height, baseRadius, nextPieceId, {
         smoothOuter: !!specCfg.smoothOuter,
-        flatInner: !!specCfg.flatInner
+        flatInner: !!specCfg.flatInner,
+        sideRepeat: specCfg.sideRepeat,
+        tightTopUV: !!specCfg.tightTopUV
       });
       const specMatSet = texAssets.getSpeciesMaterials(speciesKey);
       const mats = [
@@ -806,6 +820,9 @@
       const vt = weapon.vfxType;
       if (vt === 'slash_silver') {
         world.vfx.spawnSlashArc(origin, orbit.yaw, 0xdff2ff, 1.0);
+      } else if (vt === 'slash_cyan') {
+        world.vfx.spawnSlashArc(origin, orbit.yaw, 0x6ef0ff, 1.35);
+        world.vfx.spawnShockwave(origin, 0x6ef0ff);
       } else if (vt === 'slash_gold') {
         world.vfx.spawnSlashArc(origin, orbit.yaw, 0xffd570, 1.25);
         world.vfx.spawnShockwave(origin, 0xf2d38c);
@@ -820,6 +837,12 @@
         world.vfx.spawnVoxelCubes(origin, 0x45e8e0, 18);
       } else if (vt === 'voxel_purple') {
         world.vfx.spawnVoxelCubes(origin, 0xa864ff, 20);
+      } else if (vt === 'voxel_white') {
+        world.vfx.spawnVoxelCubes(origin, 0xf0f2f6, 20);
+      } else if (vt === 'water_splash') {
+        world.vfx.spawnVoxelCubes(origin, 0x8be4ff, 14);
+      } else if (vt === 'crumbs') {
+        world.vfx.spawnChips(origin, lineNormal, [224, 176, 94], 18, 1.2);
       } else if (vt === 'frost') {
         world.vfx.spawnFrostShards(origin, 20);
       } else if (vt === 'lightning') {
@@ -836,8 +859,18 @@
         world.vfx.spawnShockwave(origin, 0xf2d38c);
       }
 
-      if (specCfg.soundType === 'stone' || specCfg.soundType === 'metal') {
-        world.vfx.spawnEmbers(origin, 18);
+      // Bespoke material impact VFX for game blocks & meme objects
+      if (currentSpecies === 'mc_tnt') {
+        world.vfx.spawnEmbers(origin, 24);
+        world.vfx.spawnShockwave(origin, 0xff6b38);
+      } else if (currentSpecies === 'mario_qblock') {
+        world.vfx.spawnVoxelCubes(origin, 0xffd244, 14);
+      } else if (currentSpecies === 'mc_diamond_ore') {
+        world.vfx.spawnVoxelCubes(origin, 0x4ef0e8, 16);
+      } else if (currentSpecies === 'keyboard_block') {
+        world.vfx.spawnVoxelCubes(origin, 0xedeff4, 16);
+      } else if (specCfg.soundType === 'obsidian' || specCfg.soundType === 'gold_bell' || specCfg.soundType === 'metal_retro') {
+        world.vfx.spawnEmbers(origin, 16);
       }
     }
 
@@ -1074,6 +1107,10 @@
             setTimeout(function () {
               window.FirewoodAudio.playRetroBeep();
             }, 120);
+          } else if (currentSpecies === 'mc_tnt') {
+            world.vfx.spawnEmbers(new THREE.Vector3(0, sceneApi.STUMP_TOP_Y + 0.35, 0), 38);
+            world.vfx.spawnShockwave(new THREE.Vector3(0, sceneApi.STUMP_TOP_Y + 0.05, 0), 0xff5a28);
+            orbit.shakeAmp = Math.min(1.0, orbit.shakeAmp + 0.85);
           }
           const clearStageMult = hLv >= 20 ? 3.0 : hLv >= 10 ? 2.0 : 1.0;
           const clearBonus = Math.round(35 * specCfg.mult * activeWeapon.mult * harvestMult * powerScoreMult * comboMult * clearStageMult);

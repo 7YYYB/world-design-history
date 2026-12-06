@@ -2,17 +2,22 @@
   'use strict';
 
   /**
-   * Rich Procedural Web Audio Synthesizer:
-   * - Layered wood/melon/ice/bamboo/stone/metal break physics
-   * - Distinct per-weapon acoustic signatures (cleaver, katana, chainsaw, lightsaber, frost, thunder, voxel, holy, cyber)
-   * - Blind-box gacha reveal chords & discard whoosh
+   * Organic Physical Foley & Spatial Courtyard Web Audio Engine:
+   * - Replaces raw electronic oscillators with natural acoustic impulse-excited modal resonators
+   *   and sparse micro-impulse fiber-crackle buffers (wood splinters, brick crunch, dry ramen snap,
+   *   mahjong resin clack, mechanical keycap burst, cast-iron pan dong, soft tofu slice, ice shards)
+   * - Open-courtyard early-reflection Convolver reverb
+   * - Living time-of-day outdoor soundscape (wind gusts, rustling canopy leaves, distant birdsong, night crickets)
    */
 
   let ctx = null;
   let masterGain = null;
   let dryBus = null;
   let reverbSend = null;
-  let noiseBuffer = null;
+  let pinkBuffer = null;
+  let crackleBuffer = null;
+  let impactBuffer = null;
+
   let ambientNode = null;
   let ambientGain = null;
   let leafNode = null;
@@ -24,8 +29,12 @@
   let cricketCooldown = 0.6;
   let lastDayHours = 13.5;
 
+  function rand(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
   function createCourtyardImpulse(audioCtx) {
-    const duration = 0.42;
+    const duration = 0.44;
     const rate = audioCtx.sampleRate;
     const len = Math.floor(rate * duration);
     const buf = audioCtx.createBuffer(2, len, rate);
@@ -33,11 +42,10 @@
       const d = buf.getChannelData(ch);
       for (let i = 0; i < len; i++) {
         const t = i / len;
-        // Fast natural outdoor decay + tiny early brick-wall slapback around 22ms & 46ms
-        const env = Math.pow(1 - t, 3.6);
-        let s = (Math.random() * 2 - 1) * env * 0.34;
-        if (Math.abs(i - Math.floor(rate * (0.019 + ch * 0.003))) < 18) s += 0.26 * env;
-        if (Math.abs(i - Math.floor(rate * (0.044 + (1 - ch) * 0.004))) < 22) s += 0.16 * env;
+        const env = Math.pow(1 - t, 3.8);
+        let s = (Math.random() * 2 - 1) * env * 0.30;
+        if (Math.abs(i - Math.floor(rate * (0.018 + ch * 0.003))) < 16) s += 0.24 * env;
+        if (Math.abs(i - Math.floor(rate * (0.042 + (1 - ch) * 0.004))) < 20) s += 0.14 * env;
         d[i] = s;
       }
     }
@@ -50,39 +58,71 @@
       if (!AC) return null;
       ctx = new AC();
       masterGain = ctx.createGain();
-      masterGain.gain.value = muted ? 0 : 0.82;
+      masterGain.gain.value = muted ? 0 : 0.86;
 
-      // Outdoor spatial bus: clean dry path + subtle 18% open-courtyard early-reflection reverb
+      // Subtle warm output low-pass ceiling (9.5kHz) to eliminate any digital harshness
+      const warmthFilter = ctx.createBiquadFilter();
+      warmthFilter.type = 'lowpass';
+      warmthFilter.frequency.value = 9500;
+      warmthFilter.Q.value = 0.5;
+      masterGain.connect(warmthFilter);
+
       dryBus = ctx.createGain();
       dryBus.gain.value = 1.0;
+      warmthFilter.connect(dryBus);
       dryBus.connect(ctx.destination);
 
       reverbSend = ctx.createGain();
-      reverbSend.gain.value = 0.19;
+      reverbSend.gain.value = 0.20;
       const conv = ctx.createConvolver();
       conv.buffer = createCourtyardImpulse(ctx);
       const revFilter = ctx.createBiquadFilter();
       revFilter.type = 'lowpass';
-      revFilter.frequency.value = 3600;
+      revFilter.frequency.value = 3100;
+      warmthFilter.connect(reverbSend);
       reverbSend.connect(conv);
       conv.connect(revFilter);
       revFilter.connect(ctx.destination);
 
-      masterGain.connect(dryBus);
-      masterGain.connect(reverbSend);
+      const sr = ctx.sampleRate;
 
-      const length = ctx.sampleRate * 3;
-      noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      let b0 = 0;
-      let b1 = 0;
-      let b2 = 0;
-      for (let i = 0; i < length; i++) {
+      // 1. Warm natural pink-noise buffer (3.2s) for wind, foliage, wet splashes, grit
+      const pinkLen = Math.floor(sr * 3.2);
+      pinkBuffer = ctx.createBuffer(1, pinkLen, sr);
+      const pData = pinkBuffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0;
+      for (let i = 0; i < pinkLen; i++) {
         const w = Math.random() * 2 - 1;
         b0 = 0.997 * b0 + w * 0.029;
         b1 = 0.985 * b1 + w * 0.032;
         b2 = 0.950 * b2 + w * 0.048;
-        data[i] = (b0 + b1 + b2 + w * 0.36) * 0.72;
+        b3 = 0.850 * b3 + w * 0.085;
+        pData[i] = (b0 + b1 + b2 + b3 + w * 0.20) * 0.58;
+      }
+
+      // 2. Organic micro-splinter crackle buffer (2.4s) for ripping wood fibers, brick fracture, crispy noodles, ice
+      const crLen = Math.floor(sr * 2.4);
+      crackleBuffer = ctx.createBuffer(1, crLen, sr);
+      const cData = crackleBuffer.getChannelData(0);
+      for (let i = 0; i < crLen; i++) {
+        const r = Math.random();
+        if (r > 0.986) {
+          cData[i] = (Math.random() * 2 - 1) * (0.65 + Math.random() * 0.35);
+        } else if (r > 0.955) {
+          cData[i] = (Math.random() * 2 - 1) * 0.28;
+        } else {
+          cData[i] = (Math.random() * 2 - 1) * 0.06;
+        }
+      }
+
+      // 3. Acoustic mallet/blade strike impulse buffer (65ms) for exciting physical modal resonators
+      const impLen = Math.floor(sr * 0.065);
+      impactBuffer = ctx.createBuffer(1, impLen, sr);
+      const iData = impactBuffer.getChannelData(0);
+      for (let i = 0; i < impLen; i++) {
+        const t = i / impLen;
+        const env = Math.exp(-t * 28.0);
+        iData[i] = (Math.random() * 2 - 1) * env;
       }
 
       startAmbientLayers();
@@ -96,32 +136,32 @@
   function startAmbientLayers() {
     if (!ctx || ambientNode) return;
 
-    // Layer 1: Warm low outdoor air bed
+    // Layer 1: Warm low outdoor courtyard breeze
     const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer;
+    src.buffer = pinkBuffer;
     src.loop = true;
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 260;
+    lp.frequency.value = 240;
     lp.Q.value = 0.6;
     ambientGain = ctx.createGain();
-    ambientGain.gain.value = 0.012;
+    ambientGain.gain.value = 0.011;
     src.connect(lp);
     lp.connect(ambientGain);
     ambientGain.connect(masterGain);
     src.start();
     ambientNode = src;
 
-    // Layer 2: Rustling overhead tree canopy leaves that breathe with courtyard gusts
+    // Layer 2: Soft rustling overhead tree leaves breathing with wind gusts
     const lSrc = ctx.createBufferSource();
-    lSrc.buffer = noiseBuffer;
+    lSrc.buffer = pinkBuffer;
     lSrc.loop = true;
     leafFilter = ctx.createBiquadFilter();
     leafFilter.type = 'bandpass';
-    leafFilter.frequency.value = 1450;
+    leafFilter.frequency.value = 1350;
     leafFilter.Q.value = 0.85;
     leafGain = ctx.createGain();
-    leafGain.gain.value = 0.008;
+    leafGain.gain.value = 0.007;
     lSrc.connect(leafFilter);
     leafFilter.connect(leafGain);
     leafGain.connect(masterGain);
@@ -138,6 +178,124 @@
     return null;
   }
 
+  /**
+   * Core Acoustic Modal Strike:
+   * Excites parallel resonant bandpass filters with a real physical impact transient
+   * instead of driving synthetic oscillators — sounds organic, woody, ceramic, or metallic!
+   */
+  function playModalStrike(modes, startTime, gainMult, pan) {
+    const c = ensureContext();
+    if (!c || muted) return;
+    const t0 = startTime || c.currentTime;
+    const gScale = gainMult || 1.0;
+
+    const src = c.createBufferSource();
+    src.buffer = impactBuffer;
+
+    const panNode = pan !== undefined ? createPannerIfSupported(c, pan) : null;
+    const out = panNode || masterGain;
+    if (panNode) panNode.connect(masterGain);
+
+    for (let i = 0; i < modes.length; i++) {
+      const m = modes[i];
+      const bp = c.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(m.f, t0);
+      bp.Q.value = m.q || 10;
+
+      const g = c.createGain();
+      g.gain.setValueAtTime((m.g || 0.5) * gScale, t0);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(out);
+    }
+    src.start(t0);
+  }
+
+  /**
+   * Core Fiber / Grit Crackle Burst:
+   * Shapes sparse micro-splinter crackle buffer into tearing wood fibers, snapping noodles,
+   * crumbling brick, or sparkling ice shards.
+   */
+  function playFiberBurst(freq, q, dur, amp, delay, bufferType) {
+    const c = ensureContext();
+    if (!c || muted) return;
+    const t0 = c.currentTime + (delay || 0);
+    const src = c.createBufferSource();
+    src.buffer = bufferType === 'pink' ? pinkBuffer : crackleBuffer;
+
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(freq, t0);
+    bp.Q.value = q || 1.4;
+
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.001, t0);
+    g.gain.linearRampToValueAtTime(amp, t0 + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(masterGain);
+    src.start(t0, rand(0, 1.6), dur + 0.02);
+  }
+
+  /**
+   * Warm Low-Frequency Body Thud (damped wooden stump / earth impact with zero electronic tom sweep)
+   */
+  function playBodyThud(freqStart, freqEnd, dur, amp, delay) {
+    const c = ensureContext();
+    if (!c || muted) return;
+    const t0 = c.currentTime + (delay || 0);
+
+    const osc = c.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freqStart, t0);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(24, freqEnd), t0 + dur);
+
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 260;
+
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.001, t0);
+    g.gain.linearRampToValueAtTime(amp, t0 + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  /**
+   * Warm Acoustic Plucked/Mallet Note (marimba / kalimba / harp harmonic warmth, never harsh synth)
+   */
+  function playWarmAcousticNote(freq, dur, amp, delay) {
+    const c = ensureContext();
+    if (!c || muted) return;
+    const t0 = c.currentTime + (delay || 0);
+
+    // Subtle wooden mallet tap + warm fundamental + quiet 2nd harmonic
+    playModalStrike([{ f: freq * 1.02, q: 14, g: amp * 1.4 }], t0, 1.0);
+
+    [1.0, 2.0].forEach(function (mult, idx) {
+      const osc = c.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * mult, t0);
+      const g = c.createGain();
+      const a = amp * (idx === 0 ? 0.65 : 0.16);
+      g.gain.setValueAtTime(0.0005, t0);
+      g.gain.linearRampToValueAtTime(a, t0 + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0004, t0 + dur * (idx === 0 ? 1.0 : 0.45));
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.03);
+    });
+  }
+
   function playDistantBirdsong(intensity) {
     if (!ctx || muted || ctx.state !== 'running') return;
     const now = ctx.currentTime;
@@ -148,23 +306,23 @@
     const motif = Math.floor(Math.random() * 3);
     const notes =
       motif === 0
-        ? [rand(2750, 3150), rand(3300, 3850), rand(2900, 3300)]
+        ? [rand(2650, 3050), rand(3200, 3650), rand(2800, 3150)]
         : motif === 1
-          ? [rand(3400, 3900), rand(2650, 3050)]
-          : [rand(2400, 2750), rand(2900, 3300), rand(3550, 4050), rand(3200, 3600)];
+          ? [rand(3250, 3700), rand(2550, 2950)]
+          : [rand(2350, 2650), rand(2800, 3150), rand(3350, 3800), rand(3050, 3400)];
 
     let cursor = now + 0.02;
     for (let i = 0; i < notes.length; i++) {
-      const dur = rand(0.065, 0.125);
+      const dur = rand(0.065, 0.12);
       const osc = ctx.createOscillator();
       osc.type = 'sine';
       const f0 = notes[i];
-      osc.frequency.setValueAtTime(f0 * rand(0.94, 1.02), cursor);
-      osc.frequency.exponentialRampToValueAtTime(f0 * rand(1.06, 1.24), cursor + dur * 0.55);
-      osc.frequency.exponentialRampToValueAtTime(f0 * rand(0.88, 1.0), cursor + dur);
+      osc.frequency.setValueAtTime(f0 * rand(0.95, 1.02), cursor);
+      osc.frequency.exponentialRampToValueAtTime(f0 * rand(1.06, 1.22), cursor + dur * 0.55);
+      osc.frequency.exponentialRampToValueAtTime(f0 * rand(0.90, 1.0), cursor + dur);
 
       const g = ctx.createGain();
-      const peak = rand(0.012, 0.022) * intensity;
+      const peak = rand(0.011, 0.020) * intensity;
       g.gain.setValueAtTime(0.0001, cursor);
       g.gain.linearRampToValueAtTime(peak, cursor + dur * 0.25);
       g.gain.exponentialRampToValueAtTime(0.0001, cursor + dur);
@@ -184,20 +342,18 @@
     const dest = panNode || masterGain;
     if (panNode) panNode.connect(masterGain);
 
-    const baseFreq = rand(4080, 4480);
+    const baseFreq = rand(3950, 4320);
     const pulses = 3 + Math.floor(Math.random() * 2);
     for (let i = 0; i < pulses; i++) {
-      const t = now + i * 0.046;
+      const t = now + i * 0.048;
       const osc = ctx.createOscillator();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(baseFreq, t);
-
       const g = ctx.createGain();
-      const peak = rand(0.008, 0.015) * intensity;
+      const peak = rand(0.007, 0.013) * intensity;
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(peak, t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
-
       osc.connect(g);
       g.connect(dest);
       osc.start(t);
@@ -208,28 +364,10 @@
   function playBirdFlutter() {
     const c = ensureContext();
     if (!c || muted || c.state !== 'running') return;
-    const now = c.currentTime;
-
-    // 4 quick soft wing-beat rustles + tiny fleeing chirp
     for (let i = 0; i < 4; i++) {
-      const t = now + i * 0.068;
-      const src = c.createBufferSource();
-      src.buffer = noiseBuffer;
-      const bp = c.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = rand(680, 980);
-      bp.Q.value = 1.6;
-      const g = c.createGain();
-      const amp = 0.042 * (1 - i * 0.18);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(amp, t + 0.016);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.056);
-      src.connect(bp);
-      bp.connect(g);
-      g.connect(masterGain);
-      src.start(t, rand(0, 1.5), 0.065);
+      playFiberBurst(rand(620, 920), 1.5, 0.055, 0.05 * (1 - i * 0.18), i * 0.068, 'pink');
     }
-    playDistantBirdsong(0.75);
+    playDistantBirdsong(0.70);
   }
 
   function updateAmbience(dayHours, windStrength, dt) {
@@ -239,27 +377,24 @@
     const now = ctx.currentTime;
     const w = Math.max(0.1, Math.min(1.0, windStrength || 0.35));
 
-    // Dynamic breathing wind & rustling tree canopy
     if (ambientGain) {
-      ambientGain.gain.setTargetAtTime(0.009 + w * 0.018, now, 0.25);
+      ambientGain.gain.setTargetAtTime(0.008 + w * 0.016, now, 0.25);
     }
     if (leafGain && leafFilter) {
-      leafGain.gain.setTargetAtTime(0.004 + w * 0.022, now, 0.25);
-      leafFilter.frequency.setTargetAtTime(1050 + w * 1150, now, 0.3);
+      leafGain.gain.setTargetAtTime(0.004 + w * 0.020, now, 0.25);
+      leafFilter.frequency.setTargetAtTime(980 + w * 1100, now, 0.3);
     }
 
-    // Morning & daytime birdsong (05:30 - 17:45, liveliest in morning 06:00 - 10:30)
     const isDayBirdTime = lastDayHours >= 5.5 && lastDayHours <= 17.75;
     if (isDayBirdTime) {
       birdCooldown -= dt;
       if (birdCooldown <= 0) {
-        const morningBoost = lastDayHours >= 5.8 && lastDayHours <= 10.5 ? 1.15 : 0.72;
+        const morningBoost = lastDayHours >= 5.8 && lastDayHours <= 10.5 ? 1.12 : 0.72;
         playDistantBirdsong(morningBoost);
-        birdCooldown = morningBoost > 1 ? rand(3.2, 7.2) : rand(6.0, 12.5);
+        birdCooldown = morningBoost > 1 ? rand(3.5, 7.5) : rand(6.5, 13.0);
       }
     }
 
-    // Evening & night grass crickets (18:15 - 05:15)
     const isNightCricketTime = lastDayHours >= 18.25 || lastDayHours <= 5.25;
     if (isNightCricketTime) {
       cricketCooldown -= dt;
@@ -271,586 +406,431 @@
               ? (5.25 - lastDayHours)
               : 1.0;
         playCricketChirp(Math.max(0.2, duskFade));
-        cricketCooldown = rand(0.45, 1.35);
+        cricketCooldown = rand(0.5, 1.45);
       }
     }
   }
 
-  function rand(min, max) {
-    return min + Math.random() * (max - min);
-  }
+  // ---------- Natural Physical Material Voices ----------
 
   function playMiss() {
-    const c = ensureContext();
-    if (!c || muted) return;
-    const now = c.currentTime;
-
-    const src = c.createBufferSource();
-    src.buffer = noiseBuffer;
-    const bp = c.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(540, now);
-    bp.frequency.exponentialRampToValueAtTime(210, now + 0.14);
-    bp.Q.value = 1.4;
-
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.16, now + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(masterGain);
-    src.start(now, rand(0, 1.4), 0.16);
-  }
-
-  function playHardClang(cracked) {
-    const c = ensureContext();
-    if (!c || muted) return;
-    const now = c.currentTime;
-
-    const freqs = [rand(1720, 1940), rand(2640, 2920), rand(3950, 4350)];
-    for (let i = 0; i < freqs.length; i++) {
-      const osc = c.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freqs[i], now);
-      osc.frequency.exponentialRampToValueAtTime(freqs[i] * 0.94, now + 0.24);
-
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.14 / (i + 1), now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + (cracked ? 0.28 : 0.18));
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.30);
-    }
-
-    const src = c.createBufferSource();
-    src.buffer = noiseBuffer;
-    const hp = c.createBiquadFilter();
-    hp.type = 'bandpass';
-    hp.frequency.value = cracked ? 1100 : 1850;
-    hp.Q.value = 1.1;
-    const ng = c.createGain();
-    ng.gain.setValueAtTime(cracked ? 0.42 : 0.26, now);
-    ng.gain.exponentialRampToValueAtTime(0.001, now + (cracked ? 0.16 : 0.08));
-    src.connect(hp);
-    hp.connect(ng);
-    ng.connect(masterGain);
-    src.start(now, rand(0, 1.4), 0.18);
-  }
-
-  function playJuicySplit() {
-    const c = ensureContext();
-    if (!c || muted) return;
-    const now = c.currentTime;
-
-    const osc = c.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(rand(290, 360), now);
-    osc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
-    const og = c.createGain();
-    og.gain.setValueAtTime(0.28, now);
-    og.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-    osc.connect(og);
-    og.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.10);
-
-    const src = c.createBufferSource();
-    src.buffer = noiseBuffer;
-    const bp = c.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1400, now + 0.01);
-    bp.frequency.exponentialRampToValueAtTime(620, now + 0.14);
-    bp.Q.value = 1.2;
-    const ng = c.createGain();
-    ng.gain.setValueAtTime(0.30, now + 0.01);
-    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-    src.connect(bp);
-    bp.connect(ng);
-    ng.connect(masterGain);
-    src.start(now, rand(0, 1.4), 0.16);
-  }
-
-  function playIceShatter() {
-    const c = ensureContext();
-    if (!c || muted) return;
-    const now = c.currentTime;
-
-    const chimes = [2480, 3320, 4460, 5620];
-    for (let i = 0; i < chimes.length; i++) {
-      const t = now + i * 0.016;
-      const osc = c.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(chimes[i] + rand(-120, 120), t);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.09, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(t);
-      osc.stop(t + 0.20);
-    }
-
-    const src = c.createBufferSource();
-    src.buffer = noiseBuffer;
-    const hp = c.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 3200;
-    const ng = c.createGain();
-    ng.gain.setValueAtTime(0.24, now);
-    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-    src.connect(hp);
-    hp.connect(ng);
-    ng.connect(masterGain);
-    src.start(now, rand(0, 1.4), 0.12);
-  }
-
-  function playBambooCrack() {
-    const c = ensureContext();
-    if (!c || muted) return;
-    const now = c.currentTime;
-
-    const f0 = rand(410, 490);
-    const osc = c.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(f0, now);
-    osc.frequency.exponentialRampToValueAtTime(f0 * 0.78, now + 0.095);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.32, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-    osc.connect(g);
-    g.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.12);
-
-    playSplitSecondary();
-  }
-
-  function playRetroBeep() {
-    const c = ensureContext();
-    if (!c || muted) return;
-    const now = c.currentTime;
-    const notes = [1318.5, 1567.98];
-    for (let i = 0; i < notes.length; i++) {
-      const t = now + i * 0.085;
-      const osc = c.createOscillator();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(notes[i], t);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.055, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(t);
-      osc.stop(t + 0.08);
-    }
+    playFiberBurst(440, 1.2, 0.14, 0.14, 0, 'pink');
   }
 
   function playWoodCore(intensity, isCrit, pitchScale) {
     const c = ensureContext();
     if (!c || muted) return;
     const now = c.currentTime;
-    const gainScale = Math.min(1.25, Math.max(0.55, intensity || 1));
-    const pScale = pitchScale || 1.0;
+    const gs = Math.min(1.25, Math.max(0.60, intensity || 1));
+    const ps = pitchScale || 1.0;
 
-    const crackSrc = c.createBufferSource();
-    crackSrc.buffer = noiseBuffer;
-    const crackFilter = c.createBiquadFilter();
-    crackFilter.type = 'bandpass';
-    crackFilter.frequency.setValueAtTime(rand(1500, 2400) * pScale, now);
-    crackFilter.Q.value = 1.6;
-    const crackGain = c.createGain();
-    crackGain.gain.setValueAtTime(0.001, now);
-    crackGain.gain.linearRampToValueAtTime(0.52 * gainScale, now + 0.003);
-    crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-    crackSrc.connect(crackFilter);
-    crackFilter.connect(crackGain);
-    crackGain.connect(masterGain);
-    crackSrc.start(now, rand(0, 1.5), 0.07);
+    // 1. Solid axe-on-oak-stump muffled sub impact
+    playBodyThud(rand(92, 112) * Math.max(0.78, ps), 36, 0.11, 0.34 * gs, 0);
 
-    const freqs = [rand(165, 210) * pScale, rand(310, 385) * pScale, rand(580, 740) * pScale];
-    for (let i = 0; i < freqs.length; i++) {
-      const osc = c.createOscillator();
-      osc.type = i === 0 ? 'triangle' : 'sine';
-      const t0 = now + i * 0.004;
-      osc.frequency.setValueAtTime(freqs[i], t0);
-      osc.frequency.exponentialRampToValueAtTime(freqs[i] * 0.62, t0 + 0.09);
+    // 2. Real wooden cavity modal knock (zero synthetic sine beep!)
+    playModalStrike(
+      [
+        { f: rand(215, 265) * ps, q: 7.5, g: 0.95 },
+        { f: rand(490, 610) * ps, q: 8.5, g: 0.75 },
+        { f: rand(1120, 1450) * ps, q: 6.0, g: 0.55 }
+      ],
+      now,
+      gs
+    );
 
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.001, t0);
-      g.gain.linearRampToValueAtTime((0.22 - i * 0.04) * gainScale, t0 + 0.003);
-      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(t0);
-      osc.stop(t0 + 0.12);
-    }
-
-    const thump = c.createOscillator();
-    thump.type = 'sine';
-    thump.frequency.setValueAtTime(rand(86, 102) * Math.max(0.75, pScale), now);
-    thump.frequency.exponentialRampToValueAtTime(38, now + 0.11);
-    const thumpG = c.createGain();
-    thumpG.gain.setValueAtTime(0.30 * gainScale, now);
-    thumpG.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-    thump.connect(thumpG);
-    thumpG.connect(masterGain);
-    thump.start(now);
-    thump.stop(now + 0.14);
+    // 3. Organic tearing wood-fiber crackle burst
+    playFiberBurst(rand(1750, 2550) * ps, 1.3, 0.068, 0.50 * gs, 0.002);
+    playFiberBurst(rand(950, 1450) * ps, 1.5, 0.095, 0.24 * gs, 0.016);
 
     if (isCrit) {
-      const chime = c.createOscillator();
-      chime.type = 'triangle';
-      chime.frequency.setValueAtTime(rand(980, 1180), now + 0.01);
-      chime.frequency.exponentialRampToValueAtTime(1480, now + 0.11);
-      const cg = c.createGain();
-      cg.gain.setValueAtTime(0.11, now + 0.01);
-      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-      chime.connect(cg);
-      cg.connect(masterGain);
-      chime.start(now + 0.01);
-      chime.stop(now + 0.14);
+      // Crisp extra deep timber crack on sweet-spot center split
+      playFiberBurst(rand(2600, 3400), 1.4, 0.075, 0.36, 0.012);
     }
+  }
+
+  function playBambooCrack() {
+    const c = ensureContext();
+    if (!c || muted) return;
+    const now = c.currentTime;
+    const f0 = rand(430, 510);
+    // Hollow cylindrical bamboo tube knock + dry fiber snap
+    playModalStrike(
+      [
+        { f: f0, q: 15, g: 1.25 },
+        { f: f0 * 2.08, q: 13, g: 0.75 },
+        { f: f0 * 3.45, q: 10, g: 0.42 }
+      ],
+      now,
+      1.0
+    );
+    playFiberBurst(2600, 1.6, 0.055, 0.38, 0.006);
+  }
+
+  function playDirtGrassChop() {
+    const c = ensureContext();
+    if (!c || muted) return;
+    // Soft earthen spade-thump + fibrous turf rip
+    playBodyThud(96, 34, 0.12, 0.38, 0);
+    playFiberBurst(340, 0.9, 0.11, 0.36, 0, 'pink');
+    playFiberBurst(1850, 1.2, 0.085, 0.32, 0.01);
   }
 
   function playTofuSlice() {
-    // Ultra-soft damp ASMR knife-glide & gentle watery plop through farm tofu
+    // Ultra-soft damp knife glide through fresh farm tofu / cream cake
     const c = ensureContext();
     if (!c || muted) return;
     const now = c.currentTime;
-
     const src = c.createBufferSource();
-    src.buffer = noiseBuffer;
-    const lp = c.createBiquadFilter();
-    lp.type = 'bandpass';
-    lp.frequency.setValueAtTime(1150, now);
-    lp.frequency.exponentialRampToValueAtTime(320, now + 0.12);
-    lp.Q.value = 1.2;
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.24, now + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-    src.connect(lp);
-    lp.connect(g);
-    g.connect(masterGain);
-    src.start(now, rand(0, 1.4), 0.14);
-
-    const plop = c.createOscillator();
-    plop.type = 'sine';
-    plop.frequency.setValueAtTime(240, now + 0.01);
-    plop.frequency.exponentialRampToValueAtTime(92, now + 0.09);
-    const pg = c.createGain();
-    pg.gain.setValueAtTime(0.18, now + 0.01);
-    pg.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
-    plop.connect(pg);
-    pg.connect(masterGain);
-    plop.start(now + 0.01);
-    plop.stop(now + 0.11);
-  }
-
-  function playCheeseSlice() {
-    // Waxy dense squelch-cut through Swiss cheese wedge
-    const c = ensureContext();
-    if (!c || muted) return;
-    const now = c.currentTime;
-
-    const src = c.createBufferSource();
-    src.buffer = noiseBuffer;
+    src.buffer = pinkBuffer;
     const bp = c.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(760, now);
-    bp.frequency.exponentialRampToValueAtTime(260, now + 0.14);
-    bp.Q.value = 2.4;
+    bp.frequency.setValueAtTime(980, now);
+    bp.frequency.exponentialRampToValueAtTime(240, now + 0.13);
+    bp.Q.value = 1.1;
     const g = c.createGain();
     g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.28, now + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    g.gain.linearRampToValueAtTime(0.28, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
     src.connect(bp);
     bp.connect(g);
     g.connect(masterGain);
-    src.start(now, rand(0, 1.4), 0.16);
+    src.start(now, rand(0, 1.8), 0.15);
+    playBodyThud(145, 58, 0.075, 0.16, 0.01);
+  }
 
-    const body = c.createOscillator();
-    body.type = 'triangle';
-    body.frequency.setValueAtTime(168, now);
-    body.frequency.exponentialRampToValueAtTime(72, now + 0.10);
-    const bg = c.createGain();
-    bg.gain.setValueAtTime(0.22, now);
-    bg.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-    body.connect(bg);
-    bg.connect(masterGain);
-    body.start(now);
-    body.stop(now + 0.12);
+  function playCheeseSlice() {
+    // Dense waxy cut drag through Swiss cheese wedge
+    const c = ensureContext();
+    if (!c || muted) return;
+    const now = c.currentTime;
+    const src = c.createBufferSource();
+    src.buffer = pinkBuffer;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(720, now);
+    bp.frequency.exponentialRampToValueAtTime(210, now + 0.15);
+    bp.Q.value = 1.8;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.32, now + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(masterGain);
+    src.start(now, rand(0, 1.8), 0.17);
+    playBodyThud(120, 48, 0.08, 0.20, 0);
+  }
+
+  function playJuicySplit() {
+    // Crisp watermelon rind crack + lush wet flesh splash
+    const c = ensureContext();
+    if (!c || muted) return;
+    playModalStrike([{ f: rand(310, 380), q: 6, g: 0.85 }], c.currentTime, 0.9);
+    playFiberBurst(2100, 1.4, 0.045, 0.42, 0);
+    const now = c.currentTime + 0.012;
+    const src = c.createBufferSource();
+    src.buffer = pinkBuffer;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1450, now);
+    bp.frequency.exponentialRampToValueAtTime(480, now + 0.15);
+    bp.Q.value = 0.95;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.36, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(masterGain);
+    src.start(now, rand(0, 1.8), 0.17);
+  }
+
+  function playCrunchyDry() {
+    // Ultra-satisfying dry crispy instant-noodle crunch!
+    const c = ensureContext();
+    if (!c || muted) return;
+    playFiberBurst(rand(2400, 3100), 1.1, 0.055, 0.56, 0.00);
+    playFiberBurst(rand(3600, 4800), 1.3, 0.065, 0.50, 0.022);
+    playFiberBurst(rand(1900, 2600), 1.2, 0.070, 0.40, 0.048);
+    playFiberBurst(rand(3200, 4400), 1.4, 0.060, 0.30, 0.075);
   }
 
   function playBrickCrack() {
-    // Dry gritty terracotta ceramic snap + crumbling brick dust granules
+    // Dry porous terracotta brick fracture + crumbling gravel grit
     const c = ensureContext();
     if (!c || muted) return;
     const now = c.currentTime;
+    playBodyThud(125, 48, 0.09, 0.28, 0);
+    playModalStrike(
+      [
+        { f: rand(680, 820), q: 11, g: 1.0 },
+        { f: rand(1420, 1740), q: 9, g: 0.78 },
+        { f: rand(2650, 3150), q: 8, g: 0.52 }
+      ],
+      now,
+      1.0
+    );
+    playFiberBurst(2500, 1.2, 0.09, 0.52, 0.002);
+    playFiberBurst(3800, 1.4, 0.11, 0.26, 0.032);
+  }
 
-    const snap = c.createBufferSource();
-    snap.buffer = noiseBuffer;
-    const hp = c.createBiquadFilter();
-    hp.type = 'bandpass';
-    hp.frequency.setValueAtTime(rand(2200, 2900), now);
-    hp.Q.value = 1.9;
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.46, now + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-    snap.connect(hp);
-    hp.connect(g);
-    g.connect(masterGain);
-    snap.start(now, rand(0, 1.4), 0.095);
-
-    [rand(620, 740), rand(1180, 1420), rand(2050, 2400)].forEach(function (f, i) {
-      const osc = c.createOscillator();
-      osc.type = 'triangle';
-      const t = now + i * 0.008;
-      osc.frequency.setValueAtTime(f, t);
-      osc.frequency.exponentialRampToValueAtTime(f * 0.72, t + 0.06);
-      const og = c.createGain();
-      og.gain.setValueAtTime(0.14 / (i + 1), t);
-      og.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
-      osc.connect(og);
-      og.connect(masterGain);
-      osc.start(t);
-      osc.stop(t + 0.085);
-    });
+  function playIceShatter() {
+    // Crisp crystalline ice fracture + tinkling shard sprinkle
+    const c = ensureContext();
+    if (!c || muted) return;
+    const now = c.currentTime;
+    playFiberBurst(4200, 1.0, 0.095, 0.44, 0);
+    playFiberBurst(5600, 1.3, 0.12, 0.28, 0.028);
+    const modes = [
+      { f: rand(2550, 2900), q: 24, g: 0.85 },
+      { f: rand(3850, 4400), q: 22, g: 0.72 },
+      { f: rand(5300, 6100), q: 18, g: 0.55 }
+    ];
+    playModalStrike(modes, now, 0.9);
+    playModalStrike(modes, now + 0.036, 0.45, rand(-0.4, 0.4));
   }
 
   function playObsidianShatter() {
-    // Deep volcanic glass fracture ring + sharp crystalline crack
+    // Dense volcanic rock fracture + sharp glassy mineral clink
     const c = ensureContext();
     if (!c || muted) return;
     const now = c.currentTime;
-
-    const freqs = [rand(860, 960), rand(1940, 2240), rand(3380, 3850)];
-    freqs.forEach(function (f, idx) {
-      const osc = c.createOscillator();
-      osc.type = idx === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(f, now + idx * 0.005);
-      osc.frequency.exponentialRampToValueAtTime(f * 0.88, now + 0.24);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.16 / (idx + 1), now + idx * 0.005);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(now + idx * 0.005);
-      osc.stop(now + 0.28);
-    });
     playBrickCrack();
+    playModalStrike(
+      [
+        { f: rand(1950, 2250), q: 20, g: 0.95 },
+        { f: rand(3400, 3850), q: 18, g: 0.70 }
+      ],
+      now + 0.006,
+      0.95
+    );
+  }
+
+  function playOreChime() {
+    // Crisp stone pick-crack + delicate natural crystal gleam
+    const c = ensureContext();
+    if (!c || muted) return;
+    playBrickCrack();
+    playWarmAcousticNote(rand(1180, 1340), 0.26, 0.14, 0.015);
+    playWarmAcousticNote(rand(1760, 1980), 0.22, 0.10, 0.055);
+  }
+
+  function playPlasticClack(burstCount) {
+    // Crisp ABS plastic Rubik's cube / blue-switch mechanical keyboard clack!
+    const c = ensureContext();
+    if (!c || muted) return;
+    const now = c.currentTime;
+    const taps = burstCount || 2;
+    for (let i = 0; i < taps; i++) {
+      const dt = i * rand(0.024, 0.044);
+      playModalStrike(
+        [
+          { f: rand(1580, 1920), q: 13, g: 1.05 },
+          { f: rand(3050, 3650), q: 11, g: 0.82 }
+        ],
+        now + dt,
+        0.95 - i * 0.14,
+        rand(-0.35, 0.35)
+      );
+    }
+  }
+
+  function playMahjongClack() {
+    // Iconic crisp heavy ivory/jade Mahjong tile CLACK!
+    const c = ensureContext();
+    if (!c || muted) return;
+    const now = c.currentTime;
+    playModalStrike(
+      [
+        { f: rand(1380, 1520), q: 18, g: 1.35 },
+        { f: rand(2680, 2940), q: 16, g: 1.10 },
+        { f: rand(4050, 4450), q: 14, g: 0.65 }
+      ],
+      now,
+      1.15
+    );
+    // Subtle second micro-clack as the split halves knock together
+    playModalStrike(
+      [
+        { f: rand(1440, 1620), q: 18, g: 0.80 },
+        { f: rand(2820, 3080), q: 15, g: 0.65 }
+      ],
+      now + 0.048,
+      0.75
+    );
   }
 
   function playGoldBellStrike() {
-    // Rich warm 24K gold ingot bell resonance shimmer
+    // Warm heavy 24K bullion bar metallic ring (real impulse + gentle harmonic partials)
     const c = ensureContext();
     if (!c || muted) return;
     const now = c.currentTime;
-
-    const harmonics = [587.33, 880.0, 1480.0, 2349.3];
-    harmonics.forEach(function (f, i) {
-      const osc = c.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f * rand(0.996, 1.004), now);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.15 / (i * 0.75 + 1), now + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0005, now + (0.48 - i * 0.07));
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.52);
-    });
+    playModalStrike(
+      [
+        { f: 1180, q: 22, g: 1.1 },
+        { f: 2490, q: 20, g: 0.8 }
+      ],
+      now,
+      1.0
+    );
+    playWarmAcousticNote(587.33, 0.44, 0.16, 0);
+    playWarmAcousticNote(880.0, 0.36, 0.11, 0.008);
   }
 
-  function playReelTick(progress) {
+  function playCoinBlock() {
+    // Solid wooden/brick knock + crisp real metal coin clink!
+    const c = ensureContext();
+    if (!c || muted) return;
+    playBrickCrack();
+    playWarmAcousticNote(987.77, 0.16, 0.14, 0.015);
+    playWarmAcousticNote(1318.51, 0.30, 0.16, 0.085);
+  }
+
+  function playTntPop() {
+    // Warm outdoor deep earth boom + roaring air burst + falling grit (zero buzzy synth!)
+    const c = ensureContext();
+    if (!c || muted) return;
+    playBodyThud(118, 28, 0.36, 0.58, 0);
+    playFiberBurst(260, 0.65, 0.38, 0.56, 0.005, 'pink');
+    playFiberBurst(1250, 0.9, 0.24, 0.38, 0.015);
+    playFiberBurst(2600, 1.1, 0.28, 0.24, 0.08);
+  }
+
+  function playHardClang(cracked) {
+    // Natural heavy steel-on-stone/iron impact (modal metallic strike + grit)
     const c = ensureContext();
     if (!c || muted) return;
     const now = c.currentTime;
-    const f = 920 + (1 - Math.min(1, progress || 0)) * 520;
-    const osc = c.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(f, now);
-    osc.frequency.exponentialRampToValueAtTime(f * 0.55, now + 0.025);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.085, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
-    osc.connect(g);
-    g.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.035);
+    playBodyThud(130, 52, 0.09, 0.26, 0);
+    playModalStrike(
+      [
+        { f: rand(1280, 1480), q: 19, g: 1.15 },
+        { f: rand(2680, 2980), q: 17, g: 0.85 },
+        { f: rand(4120, 4580), q: 14, g: 0.50 }
+      ],
+      now,
+      cracked ? 1.1 : 0.85
+    );
+    playFiberBurst(1900, 1.3, cracked ? 0.11 : 0.06, cracked ? 0.38 : 0.22, 0);
   }
+
+  function playRetroBeep() {
+    // Soft warm acoustic chime tribute when a Nokia 3310 is fully cleared
+    playWarmAcousticNote(1318.5, 0.14, 0.10, 0);
+    playWarmAcousticNote(1567.98, 0.20, 0.11, 0.095);
+  }
+
+  // ---------- Organic Weapon Foley Accents ----------
 
   function playWeaponSignature(sfxType) {
     const c = ensureContext();
     if (!c || muted) return;
     const now = c.currentTime;
 
-    if (sfxType === 'cleaver' || sfxType === 'machete') {
-      const osc = c.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(sfxType === 'cleaver' ? 1650 : 2100, now);
-      osc.frequency.exponentialRampToValueAtTime(680, now + 0.075);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.11, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.09);
-    } else if (sfxType === 'katana') {
-      // Crisp razor "SHING!" steel shimmer
-      [2680, 3820].forEach(function (f, idx) {
-        const osc = c.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now);
-        osc.frequency.exponentialRampToValueAtTime(f * 0.96, now + 0.22);
-        const g = c.createGain();
-        g.gain.setValueAtTime(0.09 / (idx + 1), now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-        osc.connect(g);
-        g.connect(masterGain);
-        osc.start(now);
-        osc.stop(now + 0.25);
+    if (sfxType === 'slap' || sfxType === 'wet_slap') {
+      // Crisp physical slap transient (ruler / slipper / salted fish)
+      playFiberBurst(rand(920, 1280), 0.95, 0.055, 0.55, 0, 'pink');
+      playModalStrike([{ f: rand(340, 440), q: 5, g: 0.95 }], now, 1.0);
+      if (sfxType === 'wet_slap') {
+        playFiberBurst(1650, 1.1, 0.11, 0.30, 0.018, 'pink');
+      }
+    } else if (sfxType === 'pan_clang') {
+      // Unmistakable cast-iron frying pan DONG!
+      playModalStrike(
+        [
+          { f: 318, q: 18, g: 1.45 },
+          { f: 684, q: 16, g: 1.05 },
+          { f: 1155, q: 14, g: 0.72 }
+        ],
+        now,
+        1.15
+      );
+      playWarmAcousticNote(318, 0.36, 0.18, 0);
+    } else if (sfxType === 'keycap_burst') {
+      playPlasticClack(4);
+    } else if (sfxType === 'guitar_chord') {
+      // Warm acoustic-rock power chord (E2 + B2 + E3 warm damped harmonics)
+      [164.81, 246.94, 329.63].forEach(function (f, i) {
+        playWarmAcousticNote(f, 0.34, 0.14 - i * 0.02, i * 0.014);
       });
+      playFiberBurst(1800, 1.3, 0.05, 0.22, 0);
+    } else if (sfxType === 'cleaver' || sfxType === 'machete' || sfxType === 'katana') {
+      // Crisp air blade whoosh + subtle brushed-steel edge ring
+      playFiberBurst(sfxType === 'katana' ? 2800 : 1900, 1.4, 0.075, 0.24, 0, 'pink');
+      playModalStrike(
+        [
+          { f: sfxType === 'katana' ? 2650 : 1850, q: 22, g: 0.78 },
+          { f: sfxType === 'katana' ? 4100 : 2950, q: 18, g: 0.45 }
+        ],
+        now,
+        0.85
+      );
     } else if (sfxType === 'chainsaw' || sfxType === 'saw') {
-      const osc = c.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(sfxType === 'chainsaw' ? 128 : 210, now);
-      osc.frequency.linearRampToValueAtTime(sfxType === 'chainsaw' ? 88 : 140, now + 0.16);
+      // Warm low-passed mechanical wood-tearing rasp (no harsh electronic buzz!)
+      playBodyThud(96, 62, 0.16, 0.26, 0);
+      playFiberBurst(520, 1.0, 0.16, 0.40, 0, 'pink');
+      playFiberBurst(1450, 1.2, 0.14, 0.34, 0.01);
+    } else if (sfxType === 'lightsaber' || sfxType === 'cyber') {
+      // Smooth cinematic low-passed plasma air-whoosh
+      const src = c.createBufferSource();
+      src.buffer = pinkBuffer;
       const bp = c.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = 620;
-      bp.Q.value = 1.4;
+      bp.frequency.setValueAtTime(sfxType === 'cyber' ? 1400 : 380, now);
+      bp.frequency.exponentialRampToValueAtTime(160, now + 0.20);
+      bp.Q.value = 3.2;
       const g = c.createGain();
-      g.gain.setValueAtTime(sfxType === 'chainsaw' ? 0.20 : 0.12, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      osc.connect(bp);
+      g.gain.setValueAtTime(0.32, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      src.connect(bp);
       bp.connect(g);
       g.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.19);
-    } else if (sfxType === 'lightsaber') {
-      // Harmonic plasma hum + VWOOM snap
-      const osc = c.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(145, now);
-      osc.frequency.exponentialRampToValueAtTime(84, now + 0.20);
-      const lp = c.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(1600, now);
-      lp.frequency.exponentialRampToValueAtTime(340, now + 0.20);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.22, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      osc.connect(lp);
-      lp.connect(g);
-      g.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.23);
+      src.start(now, rand(0, 1.6), 0.23);
     } else if (sfxType === 'frost') {
       playIceShatter();
     } else if (sfxType === 'thunder') {
-      const zap = c.createOscillator();
-      zap.type = 'sawtooth';
-      zap.frequency.setValueAtTime(1750, now);
-      zap.frequency.exponentialRampToValueAtTime(160, now + 0.16);
-      const zf = c.createBiquadFilter();
-      zf.type = 'bandpass';
-      zf.frequency.value = 1400;
-      const zg = c.createGain();
-      zg.gain.setValueAtTime(0.18, now);
-      zg.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      zap.connect(zf);
-      zf.connect(zg);
-      zg.connect(masterGain);
-      zap.start(now);
-      zap.stop(now + 0.19);
+      // Authentic outdoor rolling thunderclap (warm filtered air crack, zero laser zap!)
+      playBodyThud(88, 30, 0.28, 0.42, 0);
+      playFiberBurst(380, 0.75, 0.30, 0.44, 0.01, 'pink');
+      playFiberBurst(1900, 1.2, 0.09, 0.32, 0);
     } else if (sfxType === 'voxel') {
-      const sq = c.createOscillator();
-      sq.type = 'square';
-      sq.frequency.setValueAtTime(420, now);
-      sq.frequency.exponentialRampToValueAtTime(150, now + 0.08);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.08, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      sq.connect(g);
-      g.connect(masterGain);
-      sq.start(now);
-      sq.stop(now + 0.10);
-    } else if (sfxType === 'gong' || sfxType === 'greatsword') {
-      [240, 360, 610].forEach(function (f, i) {
-        const osc = c.createOscillator();
-        osc.type = i === 0 ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(f, now);
-        const g = c.createGain();
-        g.gain.setValueAtTime(0.11 / (i + 1), now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-        osc.connect(g);
-        g.connect(masterGain);
-        osc.start(now);
-        osc.stop(now + 0.27);
-      });
-    } else if (sfxType === 'holy') {
-      [587.33, 880.0, 1174.66].forEach(function (f, i) {
-        const osc = c.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now + i * 0.018);
-        const g = c.createGain();
-        g.gain.setValueAtTime(0.09, now + i * 0.018);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-        osc.connect(g);
-        g.connect(masterGain);
-        osc.start(now + i * 0.018);
-        osc.stop(now + 0.36);
-      });
-    } else if (sfxType === 'cyber') {
-      const osc = c.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(2400, now);
-      osc.frequency.exponentialRampToValueAtTime(280, now + 0.13);
-      const bp = c.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 1800;
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.14, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      osc.connect(bp);
-      bp.connect(g);
-      g.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.15);
+      // Warm tactile hollow wooden block pop (zero harsh square wave!)
+      playModalStrike(
+        [
+          { f: rand(390, 460), q: 12, g: 1.05 },
+          { f: rand(780, 920), q: 10, g: 0.65 }
+        ],
+        now,
+        0.9
+      );
+    } else if (sfxType === 'gong' || sfxType === 'greatsword' || sfxType === 'holy') {
+      // Warm bronze temple resonance / soft acoustic chord
+      playBodyThud(110, 42, 0.18, 0.30, 0);
+      playWarmAcousticNote(sfxType === 'holy' ? 587.33 : 246.94, 0.38, 0.14, 0);
+      playWarmAcousticNote(sfxType === 'holy' ? 880.0 : 369.99, 0.32, 0.10, 0.02);
     } else if (sfxType === 'heavy') {
-      const sub = c.createOscillator();
-      sub.type = 'sine';
-      sub.frequency.setValueAtTime(115, now);
-      sub.frequency.exponentialRampToValueAtTime(36, now + 0.16);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.24, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      sub.connect(g);
-      g.connect(masterGain);
-      sub.start(now);
-      sub.stop(now + 0.19);
+      playBodyThud(104, 34, 0.16, 0.36, 0);
     }
   }
 
   function playWeaponHit(weapon, materialSoundType, isCrit, intensity) {
     if (materialSoundType === 'juicy') playJuicySplit();
-    else if (materialSoundType === 'tofu') playTofuSlice();
+    else if (materialSoundType === 'tofu' || materialSoundType === 'soft_squish') playTofuSlice();
     else if (materialSoundType === 'cheese') playCheeseSlice();
+    else if (materialSoundType === 'crunchy_dry') playCrunchyDry();
+    else if (materialSoundType === 'dirt_grass') playDirtGrassChop();
     else if (materialSoundType === 'brick') playBrickCrack();
     else if (materialSoundType === 'obsidian') playObsidianShatter();
+    else if (materialSoundType === 'ore_chime') playOreChime();
+    else if (materialSoundType === 'plastic_clack') playPlasticClack(2);
+    else if (materialSoundType === 'keycap_burst') playPlasticClack(4);
+    else if (materialSoundType === 'mahjong_clack') playMahjongClack();
     else if (materialSoundType === 'gold_bell') playGoldBellStrike();
+    else if (materialSoundType === 'coin_block') playCoinBlock();
+    else if (materialSoundType === 'tnt_pop') playTntPop();
     else if (materialSoundType === 'ice') playIceShatter();
     else if (materialSoundType === 'bamboo') playBambooCrack();
-    else if (materialSoundType === 'metal_retro') playHardClang(true);
-    else if (materialSoundType === 'stone' || materialSoundType === 'metal') playHardClang(true);
-    else if (materialSoundType === 'wood_light') playWoodCore(intensity, isCrit, 1.22);
+    else if (materialSoundType === 'metal_hollow' || materialSoundType === 'metal_retro' || materialSoundType === 'stone' || materialSoundType === 'metal') playHardClang(true);
+    else if (materialSoundType === 'wood_light') playWoodCore(intensity, isCrit, 1.20);
     else if (materialSoundType === 'wood_heavy') playWoodCore(intensity, isCrit, 0.78);
     else if (materialSoundType === 'wood_resin') playWoodCore(intensity, isCrit, 1.08);
     else playWoodCore(intensity, isCrit, 1.0);
@@ -860,133 +840,84 @@
     }
   }
 
-  function playGachaOpen(rarity) {
-    const c = ensureContext();
-    if (!c || muted) return;
-    const now = c.currentTime;
-
-    const chords = {
-      common: [392.0, 493.88],
-      rare: [440.0, 554.37, 659.25],
-      epic: [440.0, 554.37, 659.25, 880.0],
-      legendary: [523.25, 659.25, 783.99, 1046.5],
-      mythic: [523.25, 659.25, 783.99, 987.77, 1318.51]
-    };
-    const notes = chords[rarity] || chords.common;
-    for (let i = 0; i < notes.length; i++) {
-      const t = now + i * 0.055;
-      const osc = c.createOscillator();
-      osc.type = rarity === 'mythic' || rarity === 'legendary' ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(notes[i], t);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.11, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(t);
-      osc.stop(t + 0.32);
-    }
-  }
-
-  function playDiscard() {
-    const c = ensureContext();
-    if (!c || muted) return;
-    const now = c.currentTime;
-    const osc = c.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(320, now);
-    osc.frequency.exponentialRampToValueAtTime(160, now + 0.11);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.09, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-    osc.connect(g);
-    g.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.13);
-  }
+  // ---------- Natural World & UI Foley ----------
 
   function playSplitSecondary() {
-    const c = ensureContext();
-    if (!c || muted) return;
-    const now = c.currentTime;
-
-    const src = c.createBufferSource();
-    src.buffer = noiseBuffer;
-    const bp = c.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(rand(2200, 3400), now);
-    bp.Q.value = 2.0;
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.28, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(masterGain);
-    src.start(now, rand(0, 1.5), 0.055);
+    playFiberBurst(rand(1900, 2900), 1.5, 0.055, 0.24, 0);
   }
 
   function playWoodBounce(speed) {
     const c = ensureContext();
     if (!c || muted) return;
-    const now = c.currentTime;
-    const vol = Math.min(0.24, Math.max(0.03, (speed || 1) * 0.08));
-
-    const osc = c.createOscillator();
-    osc.type = 'triangle';
-    const baseF = rand(280, 520);
-    osc.frequency.setValueAtTime(baseF, now);
-    osc.frequency.exponentialRampToValueAtTime(baseF * 0.72, now + 0.055);
-
-    const g = c.createGain();
-    g.gain.setValueAtTime(vol, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-    osc.connect(g);
-    g.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.07);
+    const amp = Math.min(0.85, Math.max(0.18, (speed || 1) * 0.28));
+    playModalStrike(
+      [
+        { f: rand(260, 390), q: 9, g: 0.9 },
+        { f: rand(640, 920), q: 8, g: 0.55 }
+      ],
+      c.currentTime,
+      amp,
+      rand(-0.4, 0.4)
+    );
   }
 
   function playStackClack(index) {
     const c = ensureContext();
     if (!c || muted) return;
-    const now = c.currentTime;
-
-    const osc = c.createOscillator();
-    osc.type = 'sine';
-    const f = rand(410, 620) + (index % 5) * 22;
-    osc.frequency.setValueAtTime(f, now);
-    osc.frequency.exponentialRampToValueAtTime(f * 0.68, now + 0.06);
-
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.14, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.068);
-    osc.connect(g);
-    g.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.075);
+    const base = rand(380, 520) + (index % 5) * 26;
+    playModalStrike(
+      [
+        { f: base, q: 11, g: 0.85 },
+        { f: base * 2.15, q: 9, g: 0.45 }
+      ],
+      c.currentTime,
+      0.65,
+      rand(-0.35, 0.35)
+    );
   }
 
   function playLogDrop() {
     const c = ensureContext();
     if (!c || muted) return;
     const now = c.currentTime;
+    playBodyThud(96, 36, 0.14, 0.38, 0);
+    playModalStrike([{ f: 210, q: 6, g: 0.85 }, { f: 460, q: 7, g: 0.42 }], now, 0.85);
+    playBodyThud(112, 46, 0.09, 0.14, 0.11);
+  }
 
-    const hit = function (t, amp, f0) {
-      const osc = c.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f0, t);
-      osc.frequency.exponentialRampToValueAtTime(38, t + 0.14);
-      const g = c.createGain();
-      g.gain.setValueAtTime(amp, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(t);
-      osc.stop(t + 0.16);
+  function playReelTick(progress) {
+    // Crisp wooden roulette peg click (zero electronic beep!)
+    const c = ensureContext();
+    if (!c || muted) return;
+    const f = 1150 + (1 - Math.min(1, progress || 0)) * 550;
+    playModalStrike([{ f: f, q: 14, g: 0.72 }], c.currentTime, 0.78);
+  }
+
+  function playGachaOpen(rarity) {
+    const c = ensureContext();
+    if (!c || muted) return;
+    const chords = {
+      common: [392.0, 493.88],
+      rare: [440.0, 554.37, 659.25],
+      epic: [440.0, 554.37, 659.25, 880.0],
+      legendary: [523.25, 659.25, 783.99, 1046.5],
+      mythic: [523.25, 659.25, 783.99, 987.77, 1318.5]
     };
+    const notes = chords[rarity] || chords.common;
+    for (let i = 0; i < notes.length; i++) {
+      playWarmAcousticNote(notes[i], 0.42, 0.16, i * 0.068);
+    }
+  }
 
-    hit(now, 0.36, 98);
-    hit(now + 0.11, 0.12, 118);
+  function playDiscard() {
+    playFiberBurst(520, 1.2, 0.14, 0.18, 0, 'pink');
+  }
+
+  function playUpgradeChime() {
+    const notes = [440.0, 554.37, 659.25, 880.0];
+    for (let i = 0; i < notes.length; i++) {
+      playWarmAcousticNote(notes[i], 0.30, 0.14, i * 0.055);
+    }
   }
 
   function playInspectFlourish(weapon) {
@@ -995,101 +926,35 @@
     const now = c.currentTime;
     const sfx = weapon && weapon.sfxType ? weapon.sfxType : 'wood';
 
-    // Crisp wrist-twirl air whoosh
-    const src = c.createBufferSource();
-    src.buffer = noiseBuffer;
-    const bp = c.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(420, now);
-    bp.frequency.exponentialRampToValueAtTime(1450, now + 0.12);
-    bp.frequency.exponentialRampToValueAtTime(520, now + 0.28);
-    bp.Q.value = 1.6;
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.14, now + 0.08);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(masterGain);
-    src.start(now, rand(0, 1.5), 0.32);
+    // Natural wrist-twirl air whoosh
+    playFiberBurst(760, 1.3, 0.24, 0.18, 0, 'pink');
 
-    // Distinct signature acoustic flourish per weapon family
-    if (sfx === 'lightsaber' || sfx === 'cyber') {
-      const osc = c.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(135, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.18);
-      osc.frequency.exponentialRampToValueAtTime(148, now + 0.36);
-      const lp = c.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 950;
-      const og = c.createGain();
-      og.gain.setValueAtTime(0.001, now);
-      og.gain.linearRampToValueAtTime(0.08, now + 0.06);
-      og.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-      osc.connect(lp);
-      lp.connect(og);
-      og.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.40);
-    } else if (sfx === 'chainsaw') {
-      const osc = c.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(68, now);
-      osc.frequency.linearRampToValueAtTime(126, now + 0.14);
-      osc.frequency.linearRampToValueAtTime(72, now + 0.30);
-      const og = c.createGain();
-      og.gain.setValueAtTime(0.001, now);
-      og.gain.linearRampToValueAtTime(0.075, now + 0.05);
-      og.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-      osc.connect(og);
-      og.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.34);
+    if (sfx === 'pan_clang') {
+      playModalStrike([{ f: 340, q: 16, g: 0.75 }, { f: 710, q: 14, g: 0.45 }], now + 0.06, 0.7);
+    } else if (sfx === 'keycap_burst') {
+      playPlasticClack(2);
+    } else if (sfx === 'guitar_chord') {
+      playWarmAcousticNote(246.94, 0.28, 0.10, 0.05);
+      playWarmAcousticNote(329.63, 0.28, 0.09, 0.09);
+    } else if (sfx === 'lightsaber' || sfx === 'cyber') {
+      playFiberBurst(420, 2.5, 0.30, 0.22, 0.03, 'pink');
     } else {
-      // Crisp forged steel ring / blade draw shimmer
-      const baseF = sfx === 'frost' ? 2180 : sfx === 'holy' ? 1760 : sfx === 'katana' ? 2480 : 1540;
-      [baseF, baseF * 1.49].forEach(function (f, idx) {
-        const osc = c.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now + 0.04);
-        osc.frequency.exponentialRampToValueAtTime(f * 0.96, now + 0.36);
-        const og = c.createGain();
-        og.gain.setValueAtTime(0.001, now + 0.04);
-        og.gain.linearRampToValueAtTime(idx === 0 ? 0.055 : 0.028, now + 0.08);
-        og.gain.exponentialRampToValueAtTime(0.0005, now + 0.38);
-        osc.connect(og);
-        og.connect(masterGain);
-        osc.start(now + 0.04);
-        osc.stop(now + 0.40);
-      });
-    }
-  }
-
-  function playUpgradeChime() {
-    const c = ensureContext();
-    if (!c || muted) return;
-    const now = c.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    for (let i = 0; i < notes.length; i++) {
-      const t = now + i * 0.055;
-      const osc = c.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(notes[i], t);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.12, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(t);
-      osc.stop(t + 0.26);
+      // Soft forged blade metallic shimmer
+      playModalStrike(
+        [
+          { f: 1920, q: 24, g: 0.65 },
+          { f: 3180, q: 22, g: 0.42 }
+        ],
+        now + 0.05,
+        0.72
+      );
     }
   }
 
   function setMuted(nextMuted) {
     muted = !!nextMuted;
     if (masterGain && ctx) {
-      masterGain.gain.setTargetAtTime(muted ? 0 : 0.82, ctx.currentTime, 0.04);
+      masterGain.gain.setTargetAtTime(muted ? 0 : 0.86, ctx.currentTime, 0.04);
     }
     return muted;
   }

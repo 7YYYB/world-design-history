@@ -102,7 +102,7 @@ window.PORTFOLIO = {
       id: 'woodcraft',
       title: 'Woodcraft',
       meta: '3D Woodcutting Sim / Three.js / 2026',
-      subtitle: 'Sunlit courtyard log-splitting sim with 18 collectible axes',
+      subtitle: 'Sunlit courtyard splitting sim with 34 weapons & 28 objects',
       image: 'assets/frame-07-firewood.jpg?v=20261206b',
       color: '#b88c4a',
       category: 'pro',

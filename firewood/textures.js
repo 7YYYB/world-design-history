@@ -532,6 +532,192 @@
       soundType: 'gold_bell',
       chipTint: [255, 216, 82],
       emissiveHex: 0x1a1200
+    },
+    mc_grass: {
+      name: 'MC · 像素草方块',
+      shape: 'cube_block',
+      shapeLabel: '游戏方块',
+      smoothOuter: true,
+      sideRepeat: 4.0,
+      tightTopUV: true,
+      height: 0.40,
+      radius: 0.21,
+      mult: 2.3,
+      category: 'special',
+      hardness: 1,
+      requiredTier: 1,
+      soundType: 'dirt_grass',
+      chipTint: [118, 168, 72],
+      emissiveHex: 0x000000
+    },
+    mc_crafting: {
+      name: 'MC · 像素工作台',
+      shape: 'cube_block',
+      shapeLabel: '游戏方块',
+      smoothOuter: true,
+      sideRepeat: 4.0,
+      tightTopUV: true,
+      height: 0.40,
+      radius: 0.21,
+      mult: 2.8,
+      category: 'special',
+      hardness: 1,
+      requiredTier: 1,
+      soundType: 'wood_heavy',
+      chipTint: [184, 134, 82],
+      emissiveHex: 0x000000
+    },
+    mc_tnt: {
+      name: 'MC · TNT 炸药块',
+      shape: 'cube_block',
+      shapeLabel: '爆破方块',
+      smoothOuter: true,
+      sideRepeat: 4.0,
+      tightTopUV: true,
+      height: 0.40,
+      radius: 0.21,
+      mult: 4.6,
+      category: 'special',
+      hardness: 1,
+      requiredTier: 1,
+      soundType: 'tnt_pop',
+      chipTint: [224, 58, 42],
+      emissiveHex: 0x180402
+    },
+    mc_diamond_ore: {
+      name: 'MC · 钻石矿石块',
+      shape: 'cube_block',
+      shapeLabel: '矿石方块',
+      smoothOuter: true,
+      sideRepeat: 4.0,
+      tightTopUV: true,
+      height: 0.40,
+      radius: 0.21,
+      mult: 5.4,
+      category: 'special',
+      hardness: 2,
+      requiredTier: 2,
+      soundType: 'ore_chime',
+      chipTint: [92, 232, 232],
+      emissiveHex: 0x082228
+    },
+    mario_qblock: {
+      name: '马里奥问号砖块',
+      shape: 'cube_block',
+      shapeLabel: '问号砖',
+      smoothOuter: true,
+      sideRepeat: 4.0,
+      tightTopUV: true,
+      height: 0.40,
+      radius: 0.21,
+      mult: 4.8,
+      category: 'special',
+      hardness: 1,
+      requiredTier: 1,
+      soundType: 'coin_block',
+      chipTint: [255, 208, 72],
+      emissiveHex: 0x181000
+    },
+    rubik_cube: {
+      name: '三阶竞速魔方',
+      shape: 'cube_block',
+      shapeLabel: '立方体',
+      smoothOuter: true,
+      flatInner: true,
+      sideRepeat: 4.0,
+      tightTopUV: true,
+      height: 0.39,
+      radius: 0.20,
+      mult: 3.4,
+      category: 'special',
+      hardness: 1,
+      requiredTier: 1,
+      soundType: 'plastic_clack',
+      chipTint: [235, 235, 235],
+      emissiveHex: 0x000000
+    },
+    companion_cube: {
+      name: '传送门 · 同伴方块',
+      shape: 'cube_block',
+      shapeLabel: '科幻方块',
+      smoothOuter: true,
+      flatInner: true,
+      sideRepeat: 4.0,
+      tightTopUV: true,
+      height: 0.40,
+      radius: 0.21,
+      mult: 5.8,
+      category: 'special',
+      hardness: 2,
+      requiredTier: 2,
+      soundType: 'metal_hollow',
+      chipTint: [238, 142, 188],
+      emissiveHex: 0x140610
+    },
+    keyboard_block: {
+      name: '打工人机械键盘',
+      shape: 'brick_rect',
+      shapeLabel: '热梗键鼠',
+      smoothOuter: true,
+      flatInner: true,
+      tightTopUV: true,
+      height: 0.22,
+      radius: 0.23,
+      mult: 3.6,
+      category: 'special',
+      hardness: 1,
+      requiredTier: 1,
+      soundType: 'keycap_burst',
+      chipTint: [236, 238, 242],
+      emissiveHex: 0x040b14
+    },
+    ramen_brick: {
+      name: '小浣熊干脆面饼',
+      shape: 'brick_rect',
+      shapeLabel: '脆面饼',
+      smoothOuter: true,
+      height: 0.24,
+      radius: 0.22,
+      mult: 2.2,
+      category: 'special',
+      hardness: 1,
+      requiredTier: 1,
+      soundType: 'crunchy_dry',
+      chipTint: [242, 198, 98],
+      emissiveHex: 0x080500
+    },
+    cake_slice: {
+      name: '草莓奶油三角蛋糕',
+      shape: 'triangle_wedge',
+      shapeLabel: '三角甜点',
+      smoothOuter: true,
+      flatInner: true,
+      height: 0.30,
+      radius: 0.23,
+      mult: 2.5,
+      category: 'special',
+      hardness: 1,
+      requiredTier: 1,
+      soundType: 'soft_squish',
+      chipTint: [252, 240, 232],
+      emissiveHex: 0x080304
+    },
+    mahjong_fa: {
+      name: '巨型「發」财麻将牌',
+      shape: 'brick_rect',
+      shapeLabel: '麻将牌',
+      smoothOuter: true,
+      flatInner: true,
+      tightTopUV: true,
+      height: 0.26,
+      radius: 0.22,
+      mult: 4.5,
+      category: 'special',
+      hardness: 2,
+      requiredTier: 2,
+      soundType: 'mahjong_clack',
+      chipTint: [244, 242, 232],
+      emissiveHex: 0x000a04
     }
   };
 
@@ -1099,6 +1285,440 @@
     return [sideMat, topMat, sideMat];
   }
 
+  function makePixelTexture(gridSize, drawPixelFn, opts) {
+    const c = document.createElement('canvas');
+    c.width = gridSize;
+    c.height = gridSize;
+    const ctx = c.getContext('2d');
+    for (let y = 0; y < gridSize; y++) {
+      for (let x = 0; x < gridSize; x++) {
+        ctx.fillStyle = drawPixelFn(x, y, gridSize);
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.wrapS = (opts && opts.wrapS) || THREE.RepeatWrapping;
+    tex.wrapT = (opts && opts.wrapT) || THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function generateMCGrassSet() {
+    const rngTop = mulberry32(1601);
+    const topTex = makePixelTexture(16, function () {
+      const g = Math.floor(134 + rngTop() * 44);
+      const r = Math.floor(72 + rngTop() * 34);
+      const b = Math.floor(42 + rngTop() * 20);
+      return 'rgb(' + r + ',' + g + ',' + b + ')';
+    }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
+
+    const rngDirt = mulberry32(1609);
+    const dirtTex = makePixelTexture(16, function () {
+      const v = rngDirt();
+      if (v > 0.88) return '#8d8c89';
+      const r = Math.floor(118 + v * 36);
+      const g = Math.floor(82 + v * 28);
+      const b = Math.floor(54 + v * 18);
+      return 'rgb(' + r + ',' + g + ',' + b + ')';
+    });
+
+    const rngSide = mulberry32(1621);
+    const overhang = [3, 4, 3, 5, 4, 3, 4, 6, 4, 3, 5, 3, 4, 5, 3, 4];
+    const sideTex = makePixelTexture(16, function (x, y) {
+      const v = rngSide();
+      if (y < overhang[x]) {
+        const g = Math.floor(130 + v * 46);
+        return 'rgb(' + Math.floor(70 + v * 30) + ',' + g + ',' + Math.floor(40 + v * 22) + ')';
+      }
+      if (v > 0.90) return '#878582';
+      return 'rgb(' + Math.floor(116 + v * 38) + ',' + Math.floor(80 + v * 28) + ',' + Math.floor(52 + v * 18) + ')';
+    });
+
+    return [
+      new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.90, vertexColors: true }),
+      new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.88, vertexColors: true }),
+      new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 0.94, vertexColors: true })
+    ];
+  }
+
+  function generateMCCraftingSet() {
+    const cTop = makeCanvas(256);
+    const ct = cTop.ctx;
+    ct.fillStyle = '#a87442';
+    ct.fillRect(0, 0, 256, 256);
+    ct.strokeStyle = '#4e2f16';
+    ct.lineWidth = 10;
+    ct.strokeRect(8, 8, 240, 240);
+    // Iconic 3x3 crafting grid
+    ct.fillStyle = '#c49054';
+    ct.fillRect(28, 28, 200, 200);
+    ct.strokeStyle = '#5c381a';
+    ct.lineWidth = 8;
+    for (let i = 0; i <= 3; i++) {
+      const pos = 28 + (i * 200) / 3;
+      ct.beginPath();
+      ct.moveTo(pos, 28);
+      ct.lineTo(pos, 228);
+      ct.stroke();
+      ct.beginPath();
+      ct.moveTo(28, pos);
+      ct.lineTo(228, pos);
+      ct.stroke();
+    }
+
+    const cSide = makeCanvas(256);
+    const cs = cSide.ctx;
+    cs.fillStyle = '#9a6838';
+    cs.fillRect(0, 0, 256, 256);
+    cs.fillStyle = '#7c5028';
+    for (let y = 0; y < 256; y += 32) cs.fillRect(0, y, 256, 5);
+    cs.strokeStyle = '#4a2c14';
+    cs.lineWidth = 12;
+    cs.strokeRect(6, 6, 244, 244);
+    // Hanging saw & hammer silhouette on side
+    cs.fillStyle = '#cfd6de';
+    cs.fillRect(58, 74, 34, 96);
+    cs.fillStyle = '#3a2414';
+    cs.fillRect(64, 48, 24, 32);
+    cs.fillStyle = '#cfd6de';
+    cs.fillRect(148, 66, 56, 28);
+    cs.fillStyle = '#543218';
+    cs.fillRect(168, 92, 16, 92);
+
+    const topTex = toTexture(cTop.canvas, { srgb: true, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
+    const sideTex = toTexture(cSide.canvas, { srgb: true });
+    return [
+      new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.84, vertexColors: true }),
+      new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.82, vertexColors: true }),
+      new THREE.MeshStandardMaterial({ color: 0xbd8a52, roughness: 0.85, vertexColors: true })
+    ];
+  }
+
+  function generateMCTNTSet() {
+    const cSide = makeCanvas(256);
+    const cs = cSide.ctx;
+    // Red vertical dynamite sticks
+    for (let i = 0; i < 8; i++) {
+      cs.fillStyle = i % 2 === 0 ? '#cc2f24' : '#b2241c';
+      cs.fillRect(i * 32, 0, 32, 256);
+      cs.fillStyle = 'rgba(0,0,0,0.18)';
+      cs.fillRect(i * 32, 0, 3, 256);
+    }
+    // Classic white pixel band with bold black TNT text
+    cs.fillStyle = '#f2ede4';
+    cs.fillRect(0, 84, 256, 88);
+    cs.fillStyle = '#181818';
+    cs.font = '900 72px monospace';
+    cs.textAlign = 'center';
+    cs.textBaseline = 'middle';
+    cs.fillText('TNT', 128, 130);
+
+    const cTop = makeCanvas(256);
+    const ct = cTop.ctx;
+    ct.fillStyle = '#481b16';
+    ct.fillRect(0, 0, 256, 256);
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        ct.fillStyle = '#c83428';
+        ct.fillRect(14 + c * 58, 14 + r * 58, 50, 50);
+        ct.fillStyle = '#242220';
+        ct.fillRect(34 + c * 58, 34 + r * 58, 10, 10);
+      }
+    }
+
+    return [
+      new THREE.MeshStandardMaterial({ map: toTexture(cSide.canvas, { srgb: true }), roughness: 0.78, vertexColors: true }),
+      new THREE.MeshStandardMaterial({ map: toTexture(cTop.canvas, { srgb: true, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping }), roughness: 0.82, vertexColors: true }),
+      new THREE.MeshStandardMaterial({ color: 0x3b2a26, roughness: 0.92, vertexColors: true })
+    ];
+  }
+
+  function generateMCDiamondOreSet() {
+    const rng = mulberry32(4111);
+    const spots = [
+      [3, 4], [4, 4], [4, 5],
+      [10, 2], [11, 2], [11, 3],
+      [12, 10], [13, 10], [12, 11],
+      [5, 11], [6, 12], [5, 12],
+      [8, 7], [9, 7]
+    ];
+    const tex = makePixelTexture(16, function (x, y) {
+      for (let i = 0; i < spots.length; i++) {
+        if (spots[i][0] === x && spots[i][1] === y) {
+          return (x + y) % 2 === 0 ? '#5ef2ea' : '#2bc8d4';
+        }
+      }
+      const g = Math.floor(104 + rng() * 44);
+      return 'rgb(' + g + ',' + g + ',' + (g + 4) + ')';
+    });
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.65,
+      metalness: 0.14,
+      emissive: new THREE.Color(0x0b2a30),
+      emissiveIntensity: 0.32,
+      vertexColors: true
+    });
+    return [mat, mat, mat];
+  }
+
+  function generateMarioQBlockSet() {
+    const c = makeCanvas(256);
+    const ctx = c.ctx;
+    ctx.fillStyle = '#eba421';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#9c5a0c';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, 242, 242);
+    ctx.strokeStyle = '#ffd966';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(18, 18, 220, 220);
+    // Four iconic rivets
+    ctx.fillStyle = '#754108';
+    [[34, 34], [222, 34], [34, 222], [222, 222]].forEach(function (pt) {
+      ctx.fillRect(pt[0] - 8, pt[1] - 8, 16, 16);
+    });
+    // Drop-shadow bold white "?"
+    ctx.font = '900 162px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#754108';
+    ctx.fillText('?', 135, 140);
+    ctx.fillStyle = '#fffaf0';
+    ctx.fillText('?', 126, 132);
+
+    const sideTex = toTexture(c.canvas, { srgb: true });
+    const cTop = makeCanvas(256);
+    const ct = cTop.ctx;
+    ct.fillStyle = '#f0ab26';
+    ct.fillRect(0, 0, 256, 256);
+    ct.strokeStyle = '#9c5a0c';
+    ct.lineWidth = 14;
+    ct.strokeRect(7, 7, 242, 242);
+    ct.fillStyle = '#754108';
+    [[36, 36], [220, 36], [36, 220], [220, 220]].forEach(function (pt) {
+      ct.fillRect(pt[0] - 8, pt[1] - 8, 16, 16);
+    });
+    return [
+      new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.45, metalness: 0.18, vertexColors: true }),
+      new THREE.MeshStandardMaterial({ map: toTexture(cTop.canvas, { srgb: true, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping }), roughness: 0.45, metalness: 0.18, vertexColors: true }),
+      new THREE.MeshStandardMaterial({ color: 0xf4c442, roughness: 0.25, metalness: 0.72, vertexColors: true })
+    ];
+  }
+
+  function generateRubikSet() {
+    const palette = ['#d62828', '#1d64d4', '#f4c622', '#269e46', '#f2f2ef', '#eb6e1f'];
+    const rng = mulberry32(3339);
+    function makeFace(seedOffset) {
+      const c = makeCanvas(256);
+      const ctx = c.ctx;
+      ctx.fillStyle = '#151618';
+      ctx.fillRect(0, 0, 256, 256);
+      const pad = 10;
+      const cell = (256 - pad * 4) / 3;
+      for (let r = 0; r < 3; r++) {
+        for (let col = 0; col < 3; col++) {
+          ctx.fillStyle = palette[Math.floor((rng() * 6 + seedOffset) % 6)];
+          ctx.beginPath();
+          ctx.roundRect(pad + col * (cell + pad), pad + r * (cell + pad), cell, cell, 12);
+          ctx.fill();
+        }
+      }
+      return c.canvas;
+    }
+    return [
+      new THREE.MeshStandardMaterial({ map: toTexture(makeFace(0), { srgb: true }), roughness: 0.24, metalness: 0.08, vertexColors: true, envMapIntensity: 1.1 }),
+      new THREE.MeshStandardMaterial({ map: toTexture(makeFace(2), { srgb: true, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping }), roughness: 0.24, metalness: 0.08, vertexColors: true, envMapIntensity: 1.1 }),
+      new THREE.MeshStandardMaterial({ color: 0x1d1e22, roughness: 0.48, metalness: 0.12, vertexColors: true })
+    ];
+  }
+
+  function generateCompanionCubeSet() {
+    const c = makeCanvas(256);
+    const ctx = c.ctx;
+    ctx.fillStyle = '#5c626b';
+    ctx.fillRect(0, 0, 256, 256);
+    // Light grey Aperture corner armor plates
+    ctx.fillStyle = '#cfd5dc';
+    [[0, 0], [184, 0], [0, 184], [184, 184]].forEach(function (pt) {
+      ctx.fillRect(pt[0], pt[1], 72, 72);
+    });
+    // Pink trim lines
+    ctx.strokeStyle = '#ef7cb4';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(128, 0);
+    ctx.lineTo(128, 256);
+    ctx.moveTo(0, 128);
+    ctx.lineTo(256, 128);
+    ctx.stroke();
+    // Center medallion & pink heart
+    ctx.fillStyle = '#d8dde3';
+    ctx.beginPath();
+    ctx.arc(128, 128, 56, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#474c54';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillStyle = '#f07bb4';
+    ctx.beginPath();
+    ctx.moveTo(128, 158);
+    ctx.bezierCurveTo(88, 130, 86, 98, 110, 96);
+    ctx.bezierCurveTo(122, 95, 128, 108, 128, 112);
+    ctx.bezierCurveTo(128, 108, 134, 95, 146, 96);
+    ctx.bezierCurveTo(170, 98, 168, 130, 128, 158);
+    ctx.fill();
+
+    const tex = toTexture(c.canvas, { srgb: true });
+    const topTex = toTexture(c.canvas, { srgb: true, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
+    return [
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.36, metalness: 0.45, vertexColors: true, envMapIntensity: 1.1 }),
+      new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.36, metalness: 0.45, vertexColors: true, envMapIntensity: 1.1 }),
+      new THREE.MeshStandardMaterial({ color: 0x383d46, roughness: 0.40, metalness: 0.65, vertexColors: true })
+    ];
+  }
+
+  function generateKeyboardBlockSet() {
+    const c = makeCanvas(512);
+    const ctx = c.ctx;
+    ctx.fillStyle = '#1e2128';
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = '#3ad4ff';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(18, 86, 476, 340);
+    // Colorful keycap rows
+    for (let r = 0; r < 5; r++) {
+      for (let col = 0; col < 12; col++) {
+        if (r === 4 && col >= 3 && col <= 8) continue; // spacebar gap
+        let fill = '#e5e3dc';
+        if (r === 0 && col === 0) fill = '#d93832'; // Red ESC
+        else if (r === 2 && col === 11) fill = '#2e74d6'; // Blue Enter
+        else if (col === 0 || col === 11) fill = '#8a929e';
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.roundRect(30 + col * 38, 104 + r * 62, 32, 48, 5);
+        ctx.fill();
+      }
+    }
+    // Spacebar
+    ctx.fillStyle = '#337ce0';
+    ctx.beginPath();
+    ctx.roundRect(144, 352, 224, 48, 6);
+    ctx.fill();
+
+    return [
+      new THREE.MeshStandardMaterial({ color: 0x20242c, roughness: 0.44, metalness: 0.35, vertexColors: true }),
+      new THREE.MeshStandardMaterial({ map: toTexture(c.canvas, { srgb: true, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping }), roughness: 0.38, metalness: 0.15, vertexColors: true }),
+      new THREE.MeshStandardMaterial({ color: 0x1a5634, roughness: 0.38, metalness: 0.55, vertexColors: true })
+    ];
+  }
+
+  function generateRamenBrickSet(size) {
+    // Golden crimped wavy instant-noodle brick texture + strong wavy normal map
+    const c = makeCanvas(size);
+    const d = c.img.data;
+    const hBuf = new Float32Array(size * size);
+    for (let y = 0; y < size; y++) {
+      const v = y / size;
+      for (let x = 0; x < size; x++) {
+        const u = x / size;
+        const pIdx = y * size + x;
+        const idx = pIdx * 4;
+        const wave1 = Math.sin((u * 18 + Math.sin(v * 34) * 0.45) * Math.PI * 2);
+        const wave2 = Math.sin((v * 16 + Math.cos(u * 28) * 0.45) * Math.PI * 2);
+        const noodle = clamp(0.5 + (wave1 * 0.55 + wave2 * 0.45) * 0.42, 0, 1);
+        const fry = fbmTileable(u, v, 24, 24, 3, 8111);
+        d[idx] = clamp(lerp(186, 246, noodle * 0.78 + fry * 0.22), 0, 255);
+        d[idx + 1] = clamp(lerp(132, 206, noodle * 0.78 + fry * 0.22), 0, 255);
+        d[idx + 2] = clamp(lerp(52, 108, noodle * 0.78 + fry * 0.22), 0, 255);
+        d[idx + 3] = 255;
+        hBuf[pIdx] = noodle;
+      }
+    }
+    c.ctx.putImageData(c.img, 0, 0);
+    const tex = toTexture(c.canvas, { srgb: true });
+    const nrm = heightToNormalTexture(hBuf, size, 3.6, { wrap: true });
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      normalMap: nrm,
+      normalScale: new THREE.Vector2(1.7, 1.7),
+      roughness: 0.78,
+      vertexColors: true
+    });
+    return [mat, mat, mat];
+  }
+
+  function generateCakeSliceSet(size) {
+    // Fluffy white cream top with plump red strawberries + layered sponge/cream interior!
+    const topC = makeCanvas(size);
+    const tc = topC.ctx;
+    tc.fillStyle = '#fff9f2';
+    tc.fillRect(0, 0, size, size);
+    // Strawberry toppings on cream frosting
+    const berries = [[0.42, 0.46, 0.085], [0.58, 0.54, 0.075], [0.50, 0.36, 0.068]];
+    berries.forEach(function (b) {
+      tc.fillStyle = '#d92638';
+      tc.beginPath();
+      tc.arc(size * b[0], size * b[1], size * b[2], 0, Math.PI * 2);
+      tc.fill();
+      tc.fillStyle = '#428f38';
+      tc.beginPath();
+      tc.arc(size * b[0], size * (b[1] - b[2] * 0.4), size * b[2] * 0.28, 0, Math.PI * 2);
+      tc.fill();
+    });
+
+    // Horizontal sponge + white cream + strawberry jam layers for inner cut face
+    const layerC = makeCanvas(size);
+    const lc = layerC.ctx;
+    lc.fillStyle = '#f5d28c'; // golden sponge
+    lc.fillRect(0, 0, size, size);
+    lc.fillStyle = '#fffaf4'; // top frosting
+    lc.fillRect(0, 0, size, size * 0.14);
+    lc.fillStyle = '#fff9f0'; // mid cream layer 1
+    lc.fillRect(0, size * 0.34, size, size * 0.14);
+    lc.fillStyle = '#df3446'; // strawberry jam ribbon
+    lc.fillRect(0, size * 0.46, size, size * 0.06);
+    lc.fillStyle = '#fff9f0'; // mid cream layer 2
+    lc.fillRect(0, size * 0.72, size, size * 0.12);
+
+    const topMat = new THREE.MeshStandardMaterial({ map: toTexture(topC.canvas, { srgb: true, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping }), roughness: 0.44, vertexColors: true });
+    const innerMat = new THREE.MeshStandardMaterial({ map: toTexture(layerC.canvas, { srgb: true }), roughness: 0.65, vertexColors: true });
+    return [innerMat, topMat, innerMat];
+  }
+
+  function generateMahjongFaSet(size) {
+    // Iconic giant Chinese Mahjong "發" (Green Dragon / Fortune) tile: glossy ivory top + jade green back/sides!
+    const topC = makeCanvas(size);
+    const tc = topC.ctx;
+    tc.fillStyle = '#f5f1e4';
+    tc.fillRect(0, 0, size, size);
+    tc.strokeStyle = 'rgba(28, 128, 68, 0.30)';
+    tc.lineWidth = 10;
+    tc.strokeRect(size * 0.14, size * 0.12, size * 0.72, size * 0.76);
+    tc.fillStyle = '#147a42';
+    tc.font = 'bold ' + Math.round(size * 0.52) + 'px "KaiTi", "STKaiti", "Songti SC", serif';
+    tc.textAlign = 'center';
+    tc.textBaseline = 'middle';
+    tc.fillText('發', size * 0.5, size * 0.52);
+
+    // Side: ivory upper half + emerald jade green lower half
+    const sideC = makeCanvas(size);
+    const sc = sideC.ctx;
+    sc.fillStyle = '#f2ede0';
+    sc.fillRect(0, 0, size, size * 0.68);
+    sc.fillStyle = '#1b8a52';
+    sc.fillRect(0, size * 0.68, size, size * 0.32);
+
+    return [
+      new THREE.MeshStandardMaterial({ map: toTexture(sideC.canvas, { srgb: true }), roughness: 0.22, metalness: 0.05, vertexColors: true, envMapIntensity: 1.15 }),
+      new THREE.MeshStandardMaterial({ map: toTexture(topC.canvas, { srgb: true, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping }), roughness: 0.20, metalness: 0.05, vertexColors: true, envMapIntensity: 1.2 }),
+      new THREE.MeshStandardMaterial({ color: 0xf4f0e4, roughness: 0.28, metalness: 0.04, vertexColors: true })
+    ];
+  }
+
   function loadImage(src) {
     return new Promise(function (resolve) {
       const img = new Image();
@@ -1435,6 +2055,28 @@
         mats = generateNokiaSet(512);
       } else if (key === 'goldbar') {
         mats = generateGoldBarSet(metalNormal);
+      } else if (key === 'mc_grass') {
+        mats = generateMCGrassSet();
+      } else if (key === 'mc_crafting') {
+        mats = generateMCCraftingSet();
+      } else if (key === 'mc_tnt') {
+        mats = generateMCTNTSet();
+      } else if (key === 'mc_diamond_ore') {
+        mats = generateMCDiamondOreSet();
+      } else if (key === 'mario_qblock') {
+        mats = generateMarioQBlockSet();
+      } else if (key === 'rubik_cube') {
+        mats = generateRubikSet();
+      } else if (key === 'companion_cube') {
+        mats = generateCompanionCubeSet();
+      } else if (key === 'keyboard_block') {
+        mats = generateKeyboardBlockSet();
+      } else if (key === 'ramen_brick') {
+        mats = generateRamenBrickSet(512);
+      } else if (key === 'cake_slice') {
+        mats = generateCakeSliceSet(512);
+      } else if (key === 'mahjong_fa') {
+        mats = generateMahjongFaSet(512);
       } else {
         mats = oakMaterials;
       }

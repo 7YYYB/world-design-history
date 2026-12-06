@@ -406,6 +406,328 @@
       chipMult: 2.0,
       shortEffect: '极速高频 · 激光双连锁 · 超高连击',
       desc: '黑曜碳纤搭配高频脉冲等离子刃，攻速极快、双道激光连锁劈裂，将连击倍率推向极限！'
+    },
+    {
+      id: 'ruler',
+      name: '老师的不锈钢格尺',
+      origin: '热梗 · 校园',
+      rarity: 'common',
+      mult: 1.20,
+      speedMult: 1.36,
+      critMult: 1.65,
+      pierce: false,
+      crossSplit: false,
+      chainCount: 0,
+      hardPower: 1,
+      comboStep: 0.22,
+      comboWindow: 3.9,
+      vfxType: 'slash_silver',
+      sfxType: 'slap',
+      chipMult: 1.0,
+      shortEffect: '疾风戒尺 · 攻速 +36%',
+      desc: '教导主任珍藏 30cm 实心不锈钢直尺，破空一声脆响，唤起全班安静的肌肉记忆。'
+    },
+    {
+      id: 'slipper',
+      name: '老妈的红色人字拖',
+      origin: '热梗 · 童年',
+      rarity: 'common',
+      mult: 1.45,
+      speedMult: 1.32,
+      critMult: 1.98,
+      pierce: false,
+      crossSplit: false,
+      chainCount: 0,
+      hardPower: 2,
+      comboStep: 0.23,
+      comboWindow: 4.0,
+      vfxType: 'shock_gold',
+      sfxType: 'slap',
+      chipMult: 1.2,
+      shortEffect: '因果律拍击 · 暴击 1.98x',
+      desc: '自带百分百命中追踪的家庭终极威慑武器，啪的一声震碎木柴与一切顽固脾气。'
+    },
+    {
+      id: 'salt_fish',
+      name: '咸鱼大宝剑',
+      origin: '热梗 · 躺平',
+      rarity: 'common',
+      mult: 1.55,
+      speedMult: 1.18,
+      critMult: 1.72,
+      pierce: false,
+      crossSplit: false,
+      chainCount: 0,
+      hardPower: 2,
+      comboStep: 0.22,
+      comboWindow: 3.9,
+      vfxType: 'water_splash',
+      sfxType: 'wet_slap',
+      chipMult: 1.4,
+      shortEffect: '甩水暴拍 · 咸鱼翻身',
+      desc: '做人如果没有梦想，那跟咸鱼有什么区别？但风干三年的海咸鱼真能一巴掌劈开圆木！'
+    },
+    {
+      id: 'baguette',
+      name: '三天硬化法棍面包',
+      origin: '热梗 · 美食',
+      rarity: 'rare',
+      mult: 1.95,
+      speedMult: 1.10,
+      critMult: 1.75,
+      pierce: false,
+      crossSplit: false,
+      chainCount: 0,
+      hardPower: 4,
+      comboStep: 0.23,
+      comboWindow: 4.0,
+      vfxType: 'crumbs',
+      sfxType: 'heavy',
+      chipMult: 1.8,
+      shortEffect: '莫氏硬度拉满 · 震碎砖石',
+      desc: '在空气中静置 72 小时的正宗法式长棍，硬度媲美花岗岩，落下时漫天酥脆面包屑。'
+    },
+    {
+      id: 'diamond_hoe',
+      name: 'MC · 钻石锄',
+      origin: '热梗 · 我的世界',
+      rarity: 'rare',
+      mult: 2.05,
+      speedMult: 1.40,
+      critMult: 1.70,
+      pierce: false,
+      crossSplit: false,
+      chainCount: 0,
+      hardPower: 2,
+      comboStep: 0.24,
+      comboWindow: 4.1,
+      vfxType: 'voxel_cyan',
+      sfxType: 'voxel',
+      chipMult: 1.4,
+      shortEffect: '不要用钻石做锄头 · 极速 +40%',
+      desc: '解锁“终极奉献”的禁忌像素神具——虽然谁也不会拿它劈柴，但挥起来居然奇快无比！'
+    },
+    {
+      id: 'pan',
+      name: '绝地平底锅',
+      origin: '游戏 · 吃鸡',
+      rarity: 'rare',
+      mult: 2.25,
+      speedMult: 1.12,
+      critMult: 1.88,
+      pierce: false,
+      crossSplit: false,
+      chainCount: 0,
+      hardPower: 4,
+      comboStep: 0.23,
+      comboWindow: 4.0,
+      vfxType: 'shock_gold',
+      sfxType: 'pan_clang',
+      chipMult: 1.5,
+      shortEffect: '铸铁铛鸣 · 防弹破甲重拍',
+      desc: '连子弹都能弹开的四级防具！一锅盖拍下伴随厚实清越的铸铁“铛”响，专治硬骨头。'
+    },
+    {
+      id: 'crowbar',
+      name: '物理学圣剑（撬棍）',
+      origin: '游戏 · 半条命',
+      rarity: 'rare',
+      mult: 2.45,
+      speedMult: 1.24,
+      critMult: 1.85,
+      pierce: false,
+      crossSplit: false,
+      chainCount: 0,
+      hardPower: 4,
+      comboStep: 0.24,
+      comboWindow: 4.1,
+      vfxType: 'ember',
+      sfxType: 'heavy',
+      chipMult: 1.6,
+      shortEffect: '科学破拆 · 高频脆响敲裂',
+      desc: '戈登·弗里曼博士随身携带的鲜红实心钢撬棍，用纯正牛顿力学高效拆解一切木箱与方块。'
+    },
+    {
+      id: 'keyboard',
+      name: '青轴狂暴机械键盘',
+      origin: '热梗 · 打工人',
+      rarity: 'epic',
+      mult: 3.15,
+      speedMult: 1.26,
+      critMult: 1.90,
+      pierce: false,
+      crossSplit: false,
+      chainCount: 1,
+      hardPower: 3,
+      comboStep: 0.25,
+      comboWindow: 4.2,
+      vfxType: 'voxel_white',
+      sfxType: 'keycap_burst',
+      chipMult: 2.2,
+      shortEffect: '满天键帽飞溅 · 愤怒连击',
+      desc: '深夜改完第 18 版需求后的觉醒武器！重砸木桩爆出满天键帽与清脆青轴咔哒连响。'
+    },
+    {
+      id: 'master_sword',
+      name: '大师之剑',
+      origin: '游戏 · 塞尔达',
+      rarity: 'epic',
+      mult: 3.35,
+      speedMult: 1.20,
+      critMult: 1.92,
+      pierce: true,
+      crossSplit: false,
+      chainCount: 0,
+      hardPower: 4,
+      comboStep: 0.26,
+      comboWindow: 4.3,
+      vfxType: 'holy',
+      sfxType: 'katana',
+      chipMult: 1.7,
+      shortEffect: '驱魔剑气 · 蓝金贯穿全排',
+      desc: '沉睡在迷雾森林深处的海拉鲁驱魔之剑，剑锋清越，挥出淡蓝剑气一剑贯通圆木与矿石。'
+    },
+    {
+      id: 'guitar',
+      name: '摇滚烈焰电吉他',
+      origin: '现实 · 摇滚',
+      rarity: 'epic',
+      mult: 3.40,
+      speedMult: 1.08,
+      critMult: 1.95,
+      pierce: false,
+      crossSplit: true,
+      chainCount: 0,
+      hardPower: 3,
+      comboStep: 0.26,
+      comboWindow: 4.3,
+      vfxType: 'shock_gold',
+      sfxType: 'guitar_chord',
+      chipMult: 2.0,
+      shortEffect: '强力和弦震波 · 一击四瓣',
+      desc: '经典大红双缺角摇滚电吉他，砸下瞬间扫出饱满强力和弦，声浪直接震成四块！'
+    },
+    {
+      id: 'mc_diamond_pickaxe',
+      name: 'MC · 附魔钻石镐',
+      origin: '游戏 · 我的世界',
+      rarity: 'epic',
+      mult: 3.55,
+      speedMult: 1.22,
+      critMult: 1.90,
+      pierce: false,
+      crossSplit: false,
+      chainCount: 0,
+      hardPower: 5,
+      hardBonus: 2.0,
+      comboStep: 0.26,
+      comboWindow: 4.3,
+      vfxType: 'voxel_cyan',
+      sfxType: 'voxel',
+      chipMult: 2.0,
+      shortEffect: '效率 V 时运 III · 硬物 2.0x 暴伤',
+      desc: '泛着附魔紫光的像素钻石镐，劈开钻石矿、红砖、黑曜石与同伴方块时触发双倍爆采红利！'
+    },
+    {
+      id: 'guandao',
+      name: '青龙偃月刀',
+      origin: '历史 · 三国',
+      rarity: 'legendary',
+      mult: 4.55,
+      speedMult: 1.02,
+      critMult: 2.05,
+      pierce: true,
+      crossSplit: true,
+      chainCount: 0,
+      hardPower: 4,
+      comboStep: 0.27,
+      comboWindow: 4.5,
+      vfxType: 'slash_gold',
+      sfxType: 'gong',
+      chipMult: 2.1,
+      shortEffect: '八十二斤重刃 · 贯穿 + 十字裂木',
+      desc: '冷艳锯青龙吞口重刃，刀光如秋水长天，沉雄斩落之际贯穿整排并十字分木。'
+    },
+    {
+      id: 'frostmourne',
+      name: '霜之哀伤',
+      origin: '游戏 · 魔兽',
+      rarity: 'legendary',
+      mult: 4.90,
+      speedMult: 1.12,
+      critMult: 2.10,
+      pierce: true,
+      crossSplit: false,
+      chainCount: 1,
+      hardPower: 5,
+      comboStep: 0.28,
+      comboWindow: 4.6,
+      vfxType: 'frost',
+      sfxType: 'frost',
+      chipMult: 2.0,
+      shortEffect: '凛冬符文 · 贯穿 + 寒冰连锁',
+      desc: '冰封王座符文巨剑，羊头护手霜气弥漫，一剑贯穿并迸发冰晶连锁冻结劈裂邻块。'
+    },
+    {
+      id: 'jin_gu_bang',
+      name: '如意金箍棒',
+      origin: '神话 · 黑神话',
+      rarity: 'legendary',
+      mult: 5.20,
+      speedMult: 1.16,
+      critMult: 2.15,
+      pierce: true,
+      crossSplit: true,
+      chainCount: 0,
+      hardPower: 5,
+      comboStep: 0.29,
+      comboWindow: 4.7,
+      vfxType: 'shock_gold',
+      sfxType: 'gong',
+      chipMult: 2.4,
+      shortEffect: '一万三千五百斤 · 贯穿四瓣震地',
+      desc: '两头鎏金箍、中段赤金祥云纹，重重一棍砸落风雷震荡，厚木奇物无一幸免！'
+    },
+    {
+      id: 'yamato',
+      name: '阎魔刀（次元斩）',
+      origin: '游戏 · 鬼泣',
+      rarity: 'mythic',
+      mult: 6.40,
+      speedMult: 1.38,
+      critMult: 2.30,
+      pierce: true,
+      crossSplit: false,
+      chainCount: 2,
+      hardPower: 5,
+      comboStep: 0.33,
+      comboWindow: 5.1,
+      vfxType: 'slash_cyan',
+      sfxType: 'katana',
+      chipMult: 2.1,
+      shortEffect: '极速次元斩 · 全穿 + 双重空裂',
+      desc: '撕裂空间的传世名刀，快至残影的居合拔刀斩在空中划出青蓝次元裂隙连劈三处！'
+    },
+    {
+      id: 'nokia_hammer',
+      name: '诺基亚 3310 战锤',
+      origin: '热梗 · 宇宙最硬',
+      rarity: 'mythic',
+      mult: 6.80,
+      speedMult: 1.06,
+      critMult: 2.35,
+      pierce: true,
+      crossSplit: true,
+      chainCount: 1,
+      hardPower: 5,
+      hardBonus: 1.85,
+      comboStep: 0.31,
+      comboWindow: 5.0,
+      vfxType: 'shock_gold',
+      sfxType: 'pan_clang',
+      chipMult: 2.5,
+      shortEffect: '宇宙最硬 · 贯穿四瓣 + 1.85x 碎硬',
+      desc: '把一台完好无损的诺基亚 3310 焊在钢管顶端的终极因果武器——连黑曜石都得跪下唱征服！'
     }
   ];
 
@@ -418,12 +740,12 @@
     return WEAPON_MAP[id] || WEAPONS[0];
   }
 
-  // Single 30,000-point Pure-Luck Blind Box: ALL 18 weapons inside with strictly equal 1/18 random probability!
+  // Single 30,000-point Pure-Luck Blind Box: ALL weapons inside with strictly equal 1/N random probability!
   const SINGLE_BLIND_BOX = {
     id: 'fate_crate',
     name: '命运盲盒',
     cost: 30000,
-    desc: '收录全部 18 件武器，好坏同池，严格 1/18 均等概率，纯看手气。'
+    desc: '收录全部 ' + WEAPONS.length + ' 件武器，好坏同池，严格均等概率，纯看手气。'
   };
 
   function rollEqualBlindBox(excludeWeaponId) {
@@ -921,6 +1243,297 @@
       const frostRim = new THREE.Mesh(createTaperedWedgeBlade(0.022, 0.182, 0.188, 0.005, 0.0018, 1.0), frostMat);
       frostRim.position.set(0, 0.745, -0.160);
       root.add(rune, frostRim);
+    } else if (weaponId === 'ruler') {
+      // Sleek stainless steel 30cm teacher's ruler with etched tick marks
+      const rulerBody = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.72, 0.056), steelMat);
+      rulerBody.position.set(0, 0.42, 0);
+      rulerBody.castShadow = true;
+      root.add(rulerBody);
+      for (let t = 0; t < 14; t++) {
+        const tick = new THREE.Mesh(
+          new THREE.BoxGeometry(0.0065, 0.003, t % 2 === 0 ? 0.020 : 0.012),
+          blackMat
+        );
+        tick.position.set(0, 0.10 + t * 0.048, -0.018);
+        root.add(tick);
+      }
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.008, 12), blackMat);
+      hole.rotation.z = Math.PI / 2;
+      hole.position.set(0, 0.72, 0);
+      root.add(hole);
+    } else if (weaponId === 'slipper') {
+      // Iconic red rubber flip-flop slipper!
+      const soleMat = new THREE.MeshStandardMaterial({ color: 0xd63636, roughness: 0.72, metalness: 0.02 });
+      const strapMat = new THREE.MeshStandardMaterial({ color: 0xf4ebe1, roughness: 0.65 });
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.42, 0.16), soleMat);
+      sole.position.set(0, 0.42, 0);
+      sole.castShadow = true;
+      root.add(sole);
+      const toeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.032, 16), soleMat);
+      toeCap.rotation.z = Math.PI / 2;
+      toeCap.position.set(0, 0.63, 0);
+      root.add(toeCap);
+      const heelCap = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.032, 16), soleMat);
+      heelCap.rotation.z = Math.PI / 2;
+      heelCap.position.set(0, 0.21, 0);
+      root.add(heelCap);
+      // Y-shaped flip-flop straps
+      const strapL = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.16, 8), strapMat);
+      strapL.position.set(0.030, 0.50, -0.036);
+      strapL.rotation.x = -0.35;
+      strapL.rotation.z = -0.22;
+      const strapR = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.16, 8), strapMat);
+      strapR.position.set(0.030, 0.50, 0.036);
+      strapR.rotation.x = 0.35;
+      strapR.rotation.z = -0.22;
+      root.add(strapL, strapR);
+    } else if (weaponId === 'salt_fish') {
+      // Silvery-blue stiff dried salted fish sword with big googly eye & tail fin!
+      const fishBackMat = new THREE.MeshStandardMaterial({ color: 0x5c758c, roughness: 0.42, metalness: 0.35 });
+      const fishBellyMat = new THREE.MeshStandardMaterial({ color: 0xd4dde4, roughness: 0.38, metalness: 0.25 });
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), fishBackMat);
+      body.scale.set(0.55, 4.4, 1.35);
+      body.position.set(0, 0.48, 0);
+      body.castShadow = true;
+      root.add(body);
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 10), fishBellyMat);
+      belly.scale.set(0.50, 3.8, 1.05);
+      belly.position.set(0, 0.48, -0.025);
+      root.add(belly);
+      // Tail grip fin
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.14, 4), fishBackMat);
+      tail.scale.set(0.25, 1, 1.2);
+      tail.position.set(0, 0.13, 0);
+      root.add(tail);
+      // Eyes on both sides
+      const eyeW = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+      const eyeB = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.2 });
+      [-0.036, 0.036].forEach(function (ex) {
+        const w = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), eyeW);
+        w.position.set(ex, 0.72, 0.022);
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), eyeB);
+        p.position.set(ex * 1.18, 0.72, 0.024);
+        root.add(w, p);
+      });
+    } else if (weaponId === 'baguette') {
+      // Golden crusty 3-day-hardened French baguette with diagonal slash scores
+      const crustMat = new THREE.MeshStandardMaterial({ color: 0xc98a3c, roughness: 0.86, metalness: 0.0 });
+      const scoreMat = new THREE.MeshStandardMaterial({ color: 0xebd09a, roughness: 0.90 });
+      const loaf = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.050, 0.78, 16), crustMat);
+      loaf.scale.set(0.86, 1, 1.12);
+      loaf.position.y = 0.44;
+      loaf.castShadow = true;
+      root.add(loaf);
+      const topCap = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 8), crustMat);
+      topCap.scale.set(0.86, 0.8, 1.12);
+      topCap.position.y = 0.83;
+      const botCap = new THREE.Mesh(new THREE.SphereGeometry(0.050, 12, 8), crustMat);
+      botCap.scale.set(0.86, 0.8, 1.12);
+      botCap.position.y = 0.05;
+      root.add(topCap, botCap);
+      for (let s = 0; s < 5; s++) {
+        const slash = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.016, 0.08), scoreMat);
+        slash.position.set(0, 0.20 + s * 0.13, -0.026);
+        slash.rotation.x = 0.42;
+        root.add(slash);
+      }
+    } else if (weaponId === 'pan') {
+      // Heavy black cast-iron PUBG frying pan!
+      addShaft(blackMat, 0.016, 0.34, 0.18);
+      const panRim = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.165, 0.046, 24), darkMetalMat);
+      panRim.rotation.z = Math.PI / 2;
+      panRim.position.set(0, 0.54, 0);
+      panRim.castShadow = true;
+      root.add(panRim);
+      const panInner = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.155, 0.034, 22), blackMat);
+      panInner.rotation.z = Math.PI / 2;
+      panInner.position.set(0.010, 0.54, 0);
+      root.add(panInner);
+    } else if (weaponId === 'crowbar') {
+      // Gordon Freeman's iconic red steel pry-crowbar
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.66, 10), redMat);
+      bar.position.y = 0.38;
+      bar.castShadow = true;
+      root.add(bar);
+      const hookA = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.11, 0.032), steelMat);
+      hookA.position.set(0, 0.74, -0.022);
+      hookA.rotation.x = 0.55;
+      const hookB = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.09, 0.028), steelMat);
+      hookB.position.set(0, 0.78, -0.076);
+      hookB.rotation.x = 1.48;
+      const claw = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.07, 0.032), steelMat);
+      claw.position.set(0, 0.04, 0.014);
+      claw.rotation.x = -0.35;
+      root.add(hookA, hookB, claw);
+    } else if (weaponId === 'mc_diamond_pickaxe' || weaponId === 'diamond_hoe') {
+      const isPick = weaponId === 'mc_diamond_pickaxe';
+      const handleMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.75 });
+      const diamMat = new THREE.MeshStandardMaterial({
+        color: 0x4aece4,
+        emissive: isPick ? 0x6824cc : 0x106a6c,
+        emissiveIntensity: isPick ? 0.52 : 0.32,
+        roughness: 0.20,
+        metalness: 0.35,
+        envMapIntensity: 1.35
+      });
+      const stick = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.78, 0.032), handleMat);
+      stick.position.y = 0.39;
+      stick.castShadow = true;
+      root.add(stick);
+      const cubes = isPick
+        ? [
+            [0, 0.78, 0.0],
+            [0, 0.78, -0.044],
+            [0, 0.78, -0.088],
+            [0, 0.74, -0.130],
+            [0, 0.696, -0.172],
+            [0, 0.78, 0.044],
+            [0, 0.78, 0.088],
+            [0, 0.74, 0.130],
+            [0, 0.696, 0.172]
+          ]
+        : [
+            [0, 0.78, 0.0],
+            [0, 0.78, -0.044],
+            [0, 0.78, -0.088],
+            [0, 0.736, -0.130],
+            [0, 0.736, -0.088]
+          ];
+      const cubeG = new THREE.BoxGeometry(0.042, 0.042, 0.042);
+      for (let i = 0; i < cubes.length; i++) {
+        const cb = new THREE.Mesh(cubeG, diamMat);
+        cb.position.set(cubes[i][0], cubes[i][1], cubes[i][2]);
+        cb.castShadow = true;
+        root.add(cb);
+      }
+    } else if (weaponId === 'keyboard') {
+      // RGB Mechanical Keyboard with colored Esc/Enter/Space keycaps!
+      const kbBody = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.64, 0.22), darkMetalMat);
+      kbBody.position.set(0, 0.44, 0);
+      kbBody.castShadow = true;
+      root.add(kbBody);
+      const rgbMat = new THREE.MeshStandardMaterial({ color: 0x54e8ff, emissive: 0x38b6ff, emissiveIntensity: 1.4 });
+      const rgbStrip = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.645, 0.012), rgbMat);
+      rgbStrip.position.set(0, 0.44, -0.106);
+      root.add(rgbStrip);
+      const whiteKeyMat = new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.42 });
+      const keyGeo = new THREE.BoxGeometry(0.016, 0.036, 0.032);
+      for (let r = 0; r < 12; r++) {
+        for (let c = 0; c < 4; c++) {
+          const mat = r === 11 && c === 3 ? redMat : r === 0 && c === 0 ? royalBlueMat : whiteKeyMat;
+          const k = new THREE.Mesh(keyGeo, mat);
+          k.position.set(0.022, 0.17 + r * 0.047, -0.068 + c * 0.044);
+          root.add(k);
+        }
+      }
+    } else if (weaponId === 'guitar') {
+      // Flaming red electric rock guitar
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.56, 0.048), walnutMat);
+      neck.position.set(0, 0.28, 0);
+      neck.castShadow = true;
+      root.add(neck);
+      const headStock = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.14, 0.066), blackMat);
+      headStock.position.set(0, 0.04, 0.01);
+      root.add(headStock);
+      const bodyUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.042, 18), redMat);
+      bodyUpper.rotation.z = Math.PI / 2;
+      bodyUpper.position.set(0, 0.66, 0);
+      bodyUpper.castShadow = true;
+      const bodyLower = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.042, 18), redMat);
+      bodyLower.rotation.z = Math.PI / 2;
+      bodyLower.position.set(0, 0.56, 0.01);
+      const pickguard = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.16, 0.12), new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.35 }));
+      pickguard.position.set(0, 0.60, -0.02);
+      root.add(bodyUpper, bodyLower, pickguard);
+    } else if (weaponId === 'master_sword') {
+      // Hyrule Master Sword (blue-purple winged crossguard + glowing silver-blue blade)
+      const hyruleMat = new THREE.MeshStandardMaterial({ color: 0x3b48a8, roughness: 0.28, metalness: 0.72, envMapIntensity: 1.3 });
+      addShaft(hyruleMat, 0.018, 0.25, 0.24);
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.042, 0.13), hyruleMat);
+      wingL.position.set(0, 0.39, -0.055);
+      wingL.rotation.x = -0.32;
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.042, 0.13), hyruleMat);
+      wingR.position.set(0, 0.39, 0.055);
+      wingR.rotation.x = 0.32;
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), goldMat);
+      gem.position.set(0, 0.38, 0);
+      const blade = new THREE.Mesh(
+        createTaperedWedgeBlade(0.072, 0.56, 0.54, 0.014, 0.002, 1.0),
+        new THREE.MeshStandardMaterial({ color: 0xdceeff, emissive: 0x3a9cff, emissiveIntensity: 0.32, roughness: 0.15, metalness: 0.90, envMapIntensity: 1.5 })
+      );
+      blade.position.set(0, 0.68, 0.008);
+      blade.castShadow = true;
+      root.add(wingL, wingR, gem, blade);
+    } else if (weaponId === 'guandao') {
+      // Guan Yu's Green Dragon Crescent Blade
+      const jadePoleMat = new THREE.MeshStandardMaterial({ color: 0x1e4d3a, roughness: 0.42, metalness: 0.25 });
+      addShaft(jadePoleMat, 0.019, 0.62, 0.30);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.08, 12), goldMat);
+      collar.position.y = 0.60;
+      const blade = new THREE.Mesh(createTaperedWedgeBlade(0.155, 0.32, 0.44, 0.018, 0.002, 1.05), steelMat);
+      blade.position.set(0, 0.78, 0.012);
+      blade.castShadow = true;
+      const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.12, 8), redMat);
+      tassel.position.set(0, 0.52, 0.038);
+      root.add(collar, blade, tassel);
+    } else if (weaponId === 'frostmourne') {
+      // Lich King's Frostmourne runeblade
+      addShaft(darkMetalMat, 0.019, 0.28, 0.25);
+      const skull = new THREE.Mesh(new THREE.OctahedronGeometry(0.038, 0), steelMat);
+      skull.position.set(0, 0.40, 0);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.040, 0.032, 0.22), darkMetalMat);
+      guard.position.set(0, 0.39, 0);
+      const frostBladeMat = new THREE.MeshStandardMaterial({
+        color: 0xc2e6ff,
+        emissive: 0x249eff,
+        emissiveIntensity: 0.55,
+        roughness: 0.16,
+        metalness: 0.88,
+        envMapIntensity: 1.5
+      });
+      const blade = new THREE.Mesh(createTaperedWedgeBlade(0.098, 0.58, 0.54, 0.016, 0.002, 1.0), frostBladeMat);
+      blade.position.set(0, 0.70, 0.008);
+      blade.castShadow = true;
+      root.add(skull, guard, blade);
+    } else if (weaponId === 'jin_gu_bang') {
+      // Sun Wukong's Ruyi Jingu Bang (Crimson shaft + glowing ornate golden ends)
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.96, 16), redMat);
+      staff.position.y = 0.46;
+      staff.castShadow = true;
+      root.add(staff);
+      [0.06, 0.86].forEach(function (gy) {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.14, 16), goldMat);
+        cap.position.y = gy;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.006, 8, 16), goldMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = gy + (gy > 0.5 ? -0.07 : 0.07);
+        root.add(cap, ring);
+      });
+    } else if (weaponId === 'yamato') {
+      // Vergil's Yamato (blue-white diamond wrap hilt + razor-sharp silver-cyan blade)
+      addShaft(royalBlueMat, 0.016, 0.27, 0.25);
+      const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.010, 16), goldMat);
+      tsuba.position.y = 0.39;
+      const blade = new THREE.Mesh(
+        createTaperedWedgeBlade(0.054, 0.62, 0.60, 0.008, 0.0015, 1.0),
+        new THREE.MeshStandardMaterial({ color: 0xe8f6ff, emissive: 0x3ec8ff, emissiveIntensity: 0.42, roughness: 0.10, metalness: 0.95, envMapIntensity: 1.6 })
+      );
+      blade.position.set(0, 0.70, 0.004);
+      blade.castShadow = true;
+      root.add(tsuba, blade);
+    } else if (weaponId === 'nokia_hammer') {
+      // Ultimate meme war hammer: a real Nokia 3310 bolted atop a steel pipe!
+      addShaft(darkMetalMat, 0.020, 0.76, 0.38);
+      const nokiaMat = new THREE.MeshStandardMaterial({ color: 0x26354d, roughness: 0.38, metalness: 0.35 });
+      const lcdMat = new THREE.MeshStandardMaterial({ color: 0x8ea67a, emissive: 0x2a3b1e, emissiveIntensity: 0.35, roughness: 0.3 });
+      const phone = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.11, 0.21), nokiaMat);
+      phone.position.set(0, 0.77, -0.02);
+      phone.castShadow = true;
+      const screen = new THREE.Mesh(new THREE.BoxGeometry(0.090, 0.062, 0.075), lcdMat);
+      screen.position.set(0, 0.78, -0.068);
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.116, 0.036), steelMat);
+      strap.position.set(0, 0.77, 0.0);
+      root.add(phone, screen, strap);
     } else {
       // Stormbreaker (Groot wood handle + Uru axe/hammer + cyan lightning rim)
       const grootShaft = addShaft(darkWoodMat, 0.022, 0.84, 0.42);

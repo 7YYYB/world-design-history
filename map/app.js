@@ -221,6 +221,10 @@
   var issTimer = null;
   var toastTimer = null;
   var searchCtrl = null;
+  var searchDebounceTimer = null;
+  var searchComposing = false;
+  var searchRequestSeq = 0;
+  var activeSearchQuery = "";
   var geocodeCtrl = null;
   var panIdleTimer = null;
   var dotRefreshTimer = null;
@@ -1733,12 +1737,47 @@
     }
   }
 
+  function isValidGeoCoord(geo) {
+    return Boolean(
+      geo &&
+      typeof geo.lat === "number" &&
+      typeof geo.lng === "number" &&
+      Number.isFinite(geo.lat) &&
+      Number.isFinite(geo.lng) &&
+      (Math.abs(geo.lat) > 0.01 || Math.abs(geo.lng) > 0.01)
+    );
+  }
+
+  function resolveVisitorIpGeo() {
+    if (window.TopoPins && typeof window.TopoPins.getVisitorGeo === "function") {
+      var cached = window.TopoPins.getVisitorGeo();
+      if (isValidGeoCoord(cached)) return Promise.resolve(cached);
+    }
+    return fetch("/api/auth/me", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        return data && isValidGeoCoord(data.geo) ? data.geo : null;
+      })
+      .catch(function () { return null; });
+  }
+
+  function fallbackToVisitorIp(reasonPrefix) {
+    resolveVisitorIpGeo().then(function (ipGeo) {
+      if (isValidGeoCoord(ipGeo)) {
+        var label = (ipGeo.region && ipGeo.region !== "未知地区") ? ipGeo.region : "当前网络位置";
+        teleportTo(ipGeo.lng, ipGeo.lat, label, 13.4, { label: label });
+        showToast((reasonPrefix ? reasonPrefix + "，" : "") + "已按网络 IP 复位至 " + label, 2800);
+      } else {
+        showToast((reasonPrefix ? reasonPrefix + "，" : "") + "无法获取网络坐标，请在浏览器中开启定位权限", 2800);
+      }
+    });
+  }
+
   function requestGeolocation(isManualReset) {
     var hasDeepLinkPin = new URLSearchParams(window.location.search).has("pin");
     if (!navigator.geolocation) {
       if (isManualReset) {
-        teleportTo(113.6885, 34.7690, "郑州 金水区", 15.2, { city: "郑州市", state: "河南省", countryCode: "CN" });
-        showToast("浏览器不支持定位，已复位至郑州");
+        fallbackToVisitorIp("浏览器不支持精确定位");
       }
       return;
     }
@@ -1754,16 +1793,16 @@
         // On passive initial load with ?pin= share link or after manual nav, record GPS origin without hijacking camera
         if (!isManualReset && (hasDeepLinkPin || manualCameraTaken)) return;
         teleportTo(lng, lat, "我的位置", 15.4, null, { skipFlight: !isManualReset });
-        if (isManualReset) showToast("已复位至当前实时位置", 1800);
+        if (isManualReset) showToast("已复位至当前精准位置", 1800);
       },
       function () {
         if (isManualReset && state.userLocation) {
-          teleportTo(state.userLocation.lng, state.userLocation.lat, state.anchorName, 15.4);
+          teleportTo(state.userLocation.lng, state.userLocation.lat, "我的位置", 15.4);
+          showToast("已复位至当前精准位置", 1800);
           return;
         }
         if (isManualReset) {
-          teleportTo(113.6885, 34.7690, "郑州 金水区", 15.2, { city: "郑州市", state: "河南省", countryCode: "CN" });
-          showToast("未授予位置权限，已复位默认位置");
+          fallbackToVisitorIp("未授予精确定位权限");
         }
       },
       { enableHighAccuracy: true, timeout: 7000, maximumAge: 60000 }
@@ -1775,7 +1814,7 @@
      ------------------------------------------------------------------------ */
   function runRandomTeleport() {
     if (!window.TopoCulture) return;
-    var c = map ? map.getCenter() : { lat: 34.77, lng: 113.68 };
+    var c = map ? map.getCenter() : { lat: 22.2819, lng: 114.1588 };
     var dest = window.TopoCulture.pickRandomDestination(c.lat, c.lng);
     if (!dest) return;
     if (els.citySearchInput) els.citySearchInput.value = "/tp @r";
@@ -1905,35 +1944,222 @@
     runAutopilotStep();
   }
 
-  function renderCmdResults(items) {
+  function isSecretCommand(query) {
+    var qSecret = String(query || "").toLowerCase().replace(/\s+/g, " ").trim();
+    for (var pi = 0; pi < SECRET_DESTINATIONS.length; pi++) {
+      if (SECRET_DESTINATIONS[pi].exactNames.indexOf(qSecret) !== -1) return true;
+    }
+    return false;
+  }
+
+  function extractSearchQuery(rawText) {
+    var trimmed = String(rawText || "").trim();
+    if (!trimmed) return null;
+    var low = trimmed.toLowerCase();
+    if (/^\/op(?:\s+.*)?$/i.test(trimmed)) return null;
+    if (
+      low === "/auto" || low === "auto" || low === "巡航" || low === "/cruise" ||
+      low === "/auto off" || low === "/auto stop" || low === "停止巡航" ||
+      low === "/tp @r" || low === "@r" || low === "随机" || low === "random" || low === "/random" ||
+      low === "/tp ~-" || low === "~-" || low === "/tp antipode" || low === "背面" || low === "地球背面"
+    ) {
+      return null;
+    }
+    var query = trimmed.replace(/^\/?(?:tp|teleport)\s+/i, "").trim();
+    if (!query) return null;
+    if (/^(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)$/.test(query)) return null;
+    if (isSecretCommand(query)) return null;
+    return query;
+  }
+
+  function collectLocalMatches(query) {
+    var localMatches = [];
+    if (window.TopoCulture && Array.isArray(window.TopoCulture.ATLAS)) {
+      var qLow = query.toLowerCase();
+      window.TopoCulture.ATLAS.forEach(function (reg) {
+        if (reg.title.toLowerCase().indexOf(qLow) !== -1) {
+          localMatches.push({
+            name: reg.title,
+            sub: reg.subtitle,
+            lng: reg.lng,
+            lat: reg.lat,
+            zoom: 14.5,
+            queryRef: query,
+            admin: { state: reg.title, countryCode: reg.countryCode, label: reg.title }
+          });
+        }
+        (reg.places || []).forEach(function (pl) {
+          if (pl.name.toLowerCase().indexOf(qLow) !== -1 || (pl.city && pl.city.toLowerCase().indexOf(qLow) !== -1)) {
+            localMatches.push({
+              name: pl.name,
+              sub: pl.city || reg.title,
+              lng: pl.lng,
+              lat: pl.lat,
+              zoom: 15.5,
+              queryRef: query,
+              admin: { city: pl.city || "", state: reg.title, countryCode: reg.countryCode, label: pl.name }
+            });
+          }
+        });
+      });
+    }
+    return localMatches;
+  }
+
+  function dedupeSearchItems(items) {
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it || typeof it.lng !== "number" || typeof it.lat !== "number") continue;
+      var key = String(it.name || "").toLowerCase() + "|" + it.lng.toFixed(2) + "," + it.lat.toFixed(2);
+      if (seen[key]) continue;
+      seen[key] = true;
+      out.push(it);
+      if (out.length >= 6) break;
+    }
+    return out;
+  }
+
+  function updateCmdSelection(nextIdx) {
+    if (!els.citySearchResults || !state.cmdResults.length) {
+      state.cmdSelectedIdx = -1;
+      return;
+    }
+    var count = state.cmdResults.length;
+    var idx = ((nextIdx % count) + count) % count;
+    state.cmdSelectedIdx = idx;
+    var btns = els.citySearchResults.querySelectorAll(".cmd-result-item");
+    btns.forEach(function (el, i) {
+      var sel = i === idx;
+      el.classList.toggle("is-selected", sel);
+      el.setAttribute("aria-selected", String(sel));
+      if (sel && typeof el.scrollIntoView === "function") {
+        el.scrollIntoView({ block: "nearest" });
+      }
+    });
+  }
+
+  function renderCmdResults(items, options) {
     state.cmdResults = items || [];
-    state.cmdSelectedIdx = items.length ? 0 : -1;
+    state.cmdSelectedIdx = state.cmdResults.length ? 0 : -1;
     if (!els.citySearchResults) return;
-    if (!items.length) {
+    if (!state.cmdResults.length) {
       els.citySearchResults.hidden = true;
       els.citySearchResults.innerHTML = "";
       return;
     }
+    var opts = options || {};
+    var hintRight = opts.loadingMore ? "正在检索更多..." : "↑↓ 选择 · Enter 跳转";
+    var hintHtml =
+      '<div class="cmd-results-hint">' +
+        "<span>候选地点</span>" +
+        "<span>" + escapeHtml(hintRight) + "</span>" +
+      "</div>";
+
     els.citySearchResults.hidden = false;
-    els.citySearchResults.innerHTML = items
-      .map(function (it, idx) {
-        return (
-          '<button class="cmd-result-item' + (idx === 0 ? " is-selected" : "") + '" type="button" data-sr-idx="' + idx + '">' +
-            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(it.name) + "</span>" +
-            '<span class="cmd-result-sub">' + escapeHtml(it.sub || "Enter ↵") + "</span>" +
-          "</button>"
-        );
-      })
-      .join("");
+    els.citySearchResults.innerHTML =
+      hintHtml +
+      state.cmdResults
+        .map(function (it, idx) {
+          return (
+            '<button class="cmd-result-item' + (idx === 0 ? " is-selected" : "") + '" type="button" role="option" aria-selected="' + (idx === 0 ? "true" : "false") + '" data-sr-idx="' + idx + '">' +
+              '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(it.name) + "</span>" +
+              '<span class="cmd-result-sub">' + escapeHtml(it.sub || "Enter ↵") + "</span>" +
+            "</button>"
+          );
+        })
+        .join("");
 
     els.citySearchResults.querySelectorAll("[data-sr-idx]").forEach(function (btn) {
+      btn.addEventListener("mouseenter", function () {
+        updateCmdSelection(Number(btn.getAttribute("data-sr-idx")));
+      });
       btn.addEventListener("click", function () {
         var chosen = state.cmdResults[Number(btn.getAttribute("data-sr-idx"))];
         if (!chosen) return;
+        renderCmdResults([]);
         teleportTo(chosen.lng, chosen.lat, chosen.name, chosen.zoom || 15.2, chosen.admin);
         showToast("/tp " + chosen.name, 2200);
       });
     });
+  }
+
+  function fetchSearchCandidates(query) {
+    clearTimeout(searchDebounceTimer);
+    if (searchCtrl) searchCtrl.abort();
+    searchCtrl = new AbortController();
+    activeSearchQuery = query;
+    var seq = ++searchRequestSeq;
+
+    var localMatches = collectLocalMatches(query);
+    if (els.citySearchResults) {
+      els.citySearchResults.hidden = false;
+      if (localMatches.length) {
+        renderCmdResults(localMatches.slice(0, 5), { loadingMore: true });
+      } else {
+        state.cmdResults = [];
+        state.cmdSelectedIdx = -1;
+        els.citySearchResults.innerHTML = '<div class="cmd-results-status">正在检索候选地址...</div>';
+      }
+    }
+
+    fetch(
+      "https://photon.komoot.io/api/?q=" + encodeURIComponent(query) + "&limit=6",
+      { signal: searchCtrl.signal }
+    )
+      .then(function (r) { if (!r.ok) throw new Error("HTTP"); return r.json(); })
+      .then(function (fc) {
+        if (seq !== searchRequestSeq || query !== activeSearchQuery) return;
+        var feats = (fc && fc.features) || [];
+        var photonList = feats
+          .filter(function (f) { return f.geometry && f.geometry.coordinates && f.properties; })
+          .map(function (f) {
+            var p = f.properties;
+            var coords = f.geometry.coordinates;
+            var name = p.name || p.city || p.state || p.country || query;
+            var sub = buildPreciseLabel([p.country, p.state || p.city]);
+            return {
+              name: name,
+              sub: sub,
+              lng: coords[0],
+              lat: coords[1],
+              zoom: p.type === "country" ? 6.5 : p.type === "state" ? 8.5 : 14.8,
+              queryRef: query,
+              admin: {
+                country: p.country || "",
+                countryCode: (p.countrycode || "").toUpperCase(),
+                state: p.state || "",
+                city: p.city || p.county || "",
+                label: buildPreciseLabel([p.city || p.state || p.country, name])
+              }
+            };
+          });
+
+        var combined = dedupeSearchItems(localMatches.concat(photonList));
+        if (!combined.length) {
+          state.cmdResults = [];
+          state.cmdSelectedIdx = -1;
+          if (els.citySearchResults) {
+            els.citySearchResults.hidden = false;
+            els.citySearchResults.innerHTML = '<div class="cmd-results-status">未匹配到目标，可尝试 /tp @r 随机传送</div>';
+          }
+          return;
+        }
+        renderCmdResults(combined);
+      })
+      .catch(function (err) {
+        if (err && err.name === "AbortError") return;
+        if (seq !== searchRequestSeq || query !== activeSearchQuery) return;
+        if (localMatches.length) {
+          renderCmdResults(localMatches.slice(0, 6));
+        } else if (els.citySearchResults) {
+          state.cmdResults = [];
+          state.cmdSelectedIdx = -1;
+          els.citySearchResults.hidden = false;
+          els.citySearchResults.innerHTML = '<div class="cmd-results-status">检索超时，可按 Enter 重试或输入 /tp @r</div>';
+        }
+      });
   }
 
   function executeCommand(rawText) {
@@ -2006,116 +2232,24 @@
       var b = parseFloat(coordMatch[2]);
       var lat = Math.abs(a) <= 90 ? a : b;
       var lng = Math.abs(a) <= 90 ? b : a;
+      renderCmdResults([]);
       teleportTo(lng, lat, formatCoords(lng, lat), 15.2);
       showToast("/tp " + formatCoords(lng, lat), 2200);
       return;
     }
 
-    // If user already highlighted a dropdown result, teleport directly to it
+    // Require candidate selection when searching an address: if list for this query is ready, confirm jump; otherwise populate candidates first
     if (state.cmdResults.length && state.cmdSelectedIdx >= 0 && state.cmdResults[state.cmdSelectedIdx]) {
       var sel = state.cmdResults[state.cmdSelectedIdx];
       if (sel.queryRef === query) {
+        renderCmdResults([]);
         teleportTo(sel.lng, sel.lat, sel.name, sel.zoom || 15.2, sel.admin);
         showToast("/tp " + sel.name, 2200);
         return;
       }
     }
 
-    // 1. Instant local match in our curated global Atlas first (0ms latency for iconic landmarks!)
-    var localMatches = [];
-    if (window.TopoCulture && Array.isArray(window.TopoCulture.ATLAS)) {
-      var qLow = query.toLowerCase();
-      window.TopoCulture.ATLAS.forEach(function (reg) {
-        if (reg.title.toLowerCase().indexOf(qLow) !== -1) {
-          localMatches.push({
-            name: reg.title,
-            sub: reg.subtitle,
-            lng: reg.lng,
-            lat: reg.lat,
-            zoom: 14.5,
-            queryRef: query,
-            admin: { state: reg.title, countryCode: reg.countryCode, label: reg.title }
-          });
-        }
-        (reg.places || []).forEach(function (pl) {
-          if (pl.name.toLowerCase().indexOf(qLow) !== -1 || (pl.city && pl.city.toLowerCase().indexOf(qLow) !== -1)) {
-            localMatches.push({
-              name: pl.name,
-              sub: pl.city || reg.title,
-              lng: pl.lng,
-              lat: pl.lat,
-              zoom: 15.5,
-              queryRef: query,
-              admin: { city: pl.city || "", state: reg.title, countryCode: reg.countryCode, label: pl.name }
-            });
-          }
-        });
-      });
-    }
-
-    // 2. Fast Photon global geocoder (~800ms, CORS:*)
-    if (searchCtrl) searchCtrl.abort();
-    searchCtrl = new AbortController();
-    els.citySearchResults.hidden = false;
-    if (localMatches.length) {
-      renderCmdResults(localMatches.slice(0, 5));
-    } else {
-      els.citySearchResults.innerHTML = '<div style="padding:6px 8px;font-family:var(--font-mono);font-size:0.68rem;color:var(--ink-muted);">正在解析坐标...</div>';
-    }
-
-    fetch(
-      "https://photon.komoot.io/api/?q=" + encodeURIComponent(query) + "&limit=6",
-      { signal: searchCtrl.signal }
-    )
-      .then(function (r) { if (!r.ok) throw new Error("HTTP"); return r.json(); })
-      .then(function (fc) {
-        var feats = (fc && fc.features) || [];
-        var photonList = feats
-          .filter(function (f) { return f.geometry && f.geometry.coordinates && f.properties; })
-          .map(function (f) {
-            var p = f.properties;
-            var coords = f.geometry.coordinates;
-            var name = p.name || p.city || p.state || p.country || query;
-            var sub = buildPreciseLabel([p.country, p.state || p.city]);
-            return {
-              name: name,
-              sub: sub,
-              lng: coords[0],
-              lat: coords[1],
-              zoom: p.type === "country" ? 6.5 : p.type === "state" ? 8.5 : 14.8,
-              queryRef: query,
-              admin: {
-                country: p.country || "",
-                countryCode: (p.countrycode || "").toUpperCase(),
-                state: p.state || "",
-                city: p.city || p.county || "",
-                label: buildPreciseLabel([p.city || p.state || p.country, name])
-              }
-            };
-          });
-
-        var combined = localMatches.concat(photonList).slice(0, 6);
-        if (!combined.length) {
-          els.citySearchResults.innerHTML = '<div style="padding:6px 8px;font-size:0.71rem;color:var(--ink-muted);">未匹配到目标，可尝试 /tp @r 随机传送</div>';
-          return;
-        }
-        renderCmdResults(combined);
-        // If user pressed Enter directly on an unambiguous search, jump straight to top match!
-        if (combined.length === 1 || localMatches.length >= 1) {
-          var top = combined[0];
-          teleportTo(top.lng, top.lat, top.name, top.zoom || 15.2, top.admin);
-          showToast("/tp " + top.name, 2200);
-        }
-      })
-      .catch(function () {
-        if (localMatches.length) {
-          var top = localMatches[0];
-          teleportTo(top.lng, top.lat, top.name, top.zoom || 15.2, top.admin);
-          showToast("/tp " + top.name, 2200);
-        } else {
-          els.citySearchResults.innerHTML = '<div style="padding:6px 8px;font-size:0.71rem;color:var(--ink-muted);">检索超时，试试 /tp @r 随机传送</div>';
-        }
-      });
+    fetchSearchCandidates(query);
   }
 
   /* ------------------------------------------------------------------------
@@ -2918,6 +3052,11 @@
      UI Event Binding (Zero Synthetic Click Beeps)
      ------------------------------------------------------------------------ */
   function closeAllPopovers() {
+    clearTimeout(searchDebounceTimer);
+    if (searchCtrl) {
+      searchCtrl.abort();
+      searchCtrl = null;
+    }
     if (els.controlPopover) els.controlPopover.hidden = true;
     if (els.locationWeatherBtn) els.locationWeatherBtn.setAttribute("aria-expanded", "false");
   }
@@ -3232,24 +3371,55 @@
       });
     });
 
+    function scheduleSearchPreview() {
+      var q = extractSearchQuery(els.citySearchInput.value);
+      clearTimeout(searchDebounceTimer);
+      if (!q) {
+        if (searchCtrl) searchCtrl.abort();
+        activeSearchQuery = "";
+        renderCmdResults([]);
+        return;
+      }
+      if (q === activeSearchQuery && state.cmdResults.length) return;
+      var instantLocal = collectLocalMatches(q);
+      if (instantLocal.length) {
+        renderCmdResults(instantLocal.slice(0, 5), { loadingMore: true });
+      }
+      searchDebounceTimer = setTimeout(function () {
+        fetchSearchCandidates(q);
+      }, 220);
+    }
+
     els.citySearchForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (searchComposing) return;
       executeCommand(els.citySearchInput.value);
     });
 
+    els.citySearchInput.addEventListener("compositionstart", function () {
+      searchComposing = true;
+    });
+    els.citySearchInput.addEventListener("compositionend", function () {
+      searchComposing = false;
+      scheduleSearchPreview();
+    });
+    els.citySearchInput.addEventListener("input", function () {
+      if (searchComposing) return;
+      scheduleSearchPreview();
+    });
+
     els.citySearchInput.addEventListener("keydown", function (e) {
+      if (e.isComposing || e.keyCode === 229 || searchComposing) return;
       if (e.key === "ArrowDown" && state.cmdResults.length) {
         e.preventDefault();
-        state.cmdSelectedIdx = (state.cmdSelectedIdx + 1) % state.cmdResults.length;
-        els.citySearchResults.querySelectorAll(".cmd-result-item").forEach(function (el, i) {
-          el.classList.toggle("is-selected", i === state.cmdSelectedIdx);
-        });
+        updateCmdSelection(state.cmdSelectedIdx + 1);
       } else if (e.key === "ArrowUp" && state.cmdResults.length) {
         e.preventDefault();
-        state.cmdSelectedIdx = (state.cmdSelectedIdx - 1 + state.cmdResults.length) % state.cmdResults.length;
-        els.citySearchResults.querySelectorAll(".cmd-result-item").forEach(function (el, i) {
-          el.classList.toggle("is-selected", i === state.cmdSelectedIdx);
-        });
+        updateCmdSelection(state.cmdSelectedIdx - 1);
+      } else if (e.key === "Escape" && els.citySearchResults && !els.citySearchResults.hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        renderCmdResults([]);
       }
     });
 

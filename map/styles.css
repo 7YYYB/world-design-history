@@ -1753,7 +1753,7 @@ html.is-diorama .focus-ring-svg {
   cursor: zoom-out;
 }
 
-html[data-theme="light"] .photo-lightbox-backdrop {
+html[data-theme="light"]:not(.is-diorama) .photo-lightbox-backdrop {
   background: rgba(242, 240, 234, 0.62);
 }
 
@@ -1862,7 +1862,7 @@ html[data-theme="light"] .photo-lightbox-backdrop {
   touch-action: none;
 }
 
-html[data-theme="light"] .photo-lightbox-frame {
+html[data-theme="light"]:not(.is-diorama) .photo-lightbox-frame {
   border-color: rgba(16, 18, 22, 0.14);
   background: #eeece6;
   box-shadow: 0 24px 64px rgba(16, 18, 22, 0.16);
@@ -1981,7 +1981,7 @@ html[data-theme="light"] .photo-lightbox-frame {
   cursor: default;
 }
 
-html[data-theme="light"] .card-back-shell {
+html[data-theme="light"]:not(.is-diorama) .card-back-shell {
   background: #fcfbf8;
   border-color: rgba(16, 17, 20, 0.16);
   box-shadow: 0 22px 58px rgba(16, 18, 22, 0.14);
@@ -2205,7 +2205,7 @@ html[data-theme="light"] .card-back-shell {
   padding: 3px 2px;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  opacity: 0.84;
+  opacity: 0.90;
   transition: opacity 0.16s ease, transform 0.18s var(--ease), color 0.16s ease;
 }
 
@@ -2233,6 +2233,11 @@ html[data-theme="light"] .card-back-shell {
   opacity: 1;
 }
 
+.sym-btn.is-copied {
+  color: #68c998;
+  opacity: 1;
+}
+
 .back-cmt-form {
   display: flex;
   align-items: center;
@@ -2252,6 +2257,11 @@ html[data-theme="light"] .card-back-shell {
   color: var(--ink);
   font-size: 0.75rem;
   outline: none;
+}
+
+.back-cmt-form input::placeholder {
+  color: var(--ink-muted);
+  opacity: 0.85;
 }
 
 .back-cmt-form input:focus {
@@ -2548,7 +2558,7 @@ html[data-theme="light"] .user-pin-frame {
   -webkit-backdrop-filter: blur(14px);
 }
 
-html[data-theme="light"] .pin-modal-backdrop {
+html[data-theme="light"]:not(.is-diorama) .pin-modal-backdrop {
   background: rgba(240, 239, 234, 0.50);
 }
 
@@ -2567,7 +2577,7 @@ html[data-theme="light"] .pin-modal-backdrop {
   overflow: hidden;
 }
 
-html[data-theme="light"] .pin-sheet {
+html[data-theme="light"]:not(.is-diorama) .pin-sheet {
   box-shadow: 0 20px 54px rgba(16, 18, 22, 0.14);
 }
 
@@ -3158,7 +3168,7 @@ html[data-theme="light"] .pin-sheet {
   left: 50%;
   bottom: 108px;
   transform: translateX(-50%);
-  z-index: 40;
+  z-index: 60;
   padding: 6px 13px;
   border-radius: var(--radius-pill);
   background: var(--glass-strong);

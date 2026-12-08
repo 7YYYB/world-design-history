@@ -769,7 +769,7 @@ window.TopoPins = (function () {
             '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
             '<span>' + pin.commentsCount + "</span>" +
           "</button>" +
-          '<button class="sym-btn" type="button" data-share-pin aria-label="Share">' +
+          '<button class="sym-btn" type="button" data-share-pin title="复制分享链接（对方点开将飞行抵达此坐标）" aria-label="Share">' +
             '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21.5 3.5L10.2 14.8M21.5 3.5L14.6 21L10.2 14.8L3.5 10.4L21.5 3.5Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
           "</button>" +
         "</div>" +
@@ -823,14 +823,42 @@ window.TopoPins = (function () {
 
     var shareBtn = els.cardBackContent.querySelector("[data-share-pin]");
     if (shareBtn) {
+      var copyTimer = null;
+      function markCopied() {
+        shareBtn.classList.add("is-copied");
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () {
+          shareBtn.classList.remove("is-copied");
+        }, 1600);
+        toast("已复制坐标分享链接，对方点开将飞行抵达", 2600);
+      }
+      function legacyCopyText(text) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "-9999px";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          var ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          return Boolean(ok);
+        } catch (_) {
+          return false;
+        }
+      }
       shareBtn.addEventListener("click", function () {
         var shareUrl = window.location.origin + "/map/?pin=" + encodeURIComponent(pin.id);
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(shareUrl).then(function () {
-            toast("已复制坐标分享链接，对方点开将飞行抵达", 2600);
-          }).catch(function () {
-            toast(shareUrl, 3600);
+          navigator.clipboard.writeText(shareUrl).then(markCopied).catch(function () {
+            if (legacyCopyText(shareUrl)) markCopied();
+            else toast(shareUrl, 3600);
           });
+        } else if (legacyCopyText(shareUrl)) {
+          markCopied();
         } else {
           toast(shareUrl, 3600);
         }

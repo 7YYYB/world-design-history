@@ -794,6 +794,8 @@ html.is-diorama .focus-ring-svg {
   border: none;
   outline: none;
   color: var(--ink);
+  caret-color: var(--ink);
+  cursor: text;
   font-family: var(--font-mono);
   font-size: 0.74rem;
 }
@@ -2255,8 +2257,11 @@ html[data-theme="light"]:not(.is-diorama) .card-back-shell {
   border-radius: 999px;
   padding: 0 12px;
   color: var(--ink);
+  caret-color: var(--ink);
+  cursor: text;
   font-size: 0.75rem;
   outline: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .back-cmt-form input::placeholder {
@@ -2266,6 +2271,13 @@ html[data-theme="light"]:not(.is-diorama) .card-back-shell {
 
 .back-cmt-form input:focus {
   border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 0 0 2px rgba(241, 243, 245, 0.12);
+}
+
+html[data-theme="light"]:not(.is-diorama) .back-cmt-form input:focus {
+  background: rgba(16, 17, 20, 0.04);
+  box-shadow: 0 0 0 2px rgba(17, 19, 22, 0.08);
 }
 
 .back-cmt-send {
@@ -2708,6 +2720,8 @@ html[data-theme="light"]:not(.is-diorama) .pin-sheet {
   border: none;
   background: transparent;
   color: var(--ink);
+  caret-color: var(--ink);
+  cursor: text;
   font-family: var(--font-sans);
   font-size: 0.84rem;
   line-height: 1.55;
@@ -2981,6 +2995,8 @@ html[data-theme="light"]:not(.is-diorama) .pin-sheet {
   border: none;
   background: transparent;
   color: var(--ink);
+  caret-color: var(--ink);
+  cursor: text;
   font-size: 0.8rem;
   outline: none;
 }

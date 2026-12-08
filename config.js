@@ -110,6 +110,18 @@ window.PORTFOLIO = {
       actionLabel: 'PLAY WOODCRAFT',
       cursorLabel: 'PLAY ↗'
     },
+    {
+      id: 'digital-exhibit',
+      title: '数字化展示',
+      meta: '3D Particle / WebGL / 2026',
+      subtitle: '壁画与石窟 3D 粒子互动，支持手势与上传换图',
+      image: 'assets/frame-08-exhibit.jpg?v=20261208a',
+      color: '#4ea8b8',
+      category: 'pro',
+      appUrl: 'exhibit/index.html',
+      actionLabel: 'OPEN',
+      cursorLabel: 'OPEN ↗'
+    },
     { id: 'postcard', title: 'Postcard Contact', meta: 'Pro / Component', image: 'assets/frame-07.jpg', color: '#b49771', category: 'pro', effect: 'postcard' },
     { id: 'koi', title: 'Koi Pond', meta: 'Pro / Hero / Footer', image: 'assets/frame-08.jpg', color: '#6d8479', category: 'pro', effect: 'koi' },
     { id: 'graffiti', title: 'Graffiti Script Landing', meta: 'Pro / Landing page', image: 'assets/frame-09.jpg', color: '#a7af63', category: 'pro', effect: 'graffiti' },

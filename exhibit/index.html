@@ -1,0 +1,2123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#030406" />
+  <title>数字化展示 / QILULU</title>
+  <link rel="icon" href="../assets/favicon.svg?v=20261204p" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=20261204p" />
+  <link rel="preload" as="image" href="./assets/mural.webp" fetchpriority="high" />
+  <style>
+    :root {
+      --bg: #030406;
+      --glass: rgba(14, 17, 24, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-hover: rgba(255, 255, 255, 0.12);
+      --text: #f3f6fb;
+      --muted: rgba(226, 234, 248, 0.62);
+      --accent: #67d8ef;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 46%, #0b0e14 0%, #030406 72%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #stage.dragging {
+      cursor: grabbing;
+    }
+
+    /* Minimal Top Bar */
+    .top-bar {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top, 0px));
+      left: 20px;
+      right: 20px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .brand-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .home-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      transition: color 0.2s ease;
+    }
+
+    .home-link:hover {
+      color: #ffffff;
+    }
+
+    .top-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .page-title {
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.34);
+      background: rgba(30, 36, 48, 0.85);
+    }
+
+    .icon-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* Subtle Auto-Fading Hint */
+    #hint {
+      position: fixed;
+      left: 50%;
+      bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 15;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: rgba(226, 234, 248, 0.5);
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    #hint.fade {
+      opacity: 0;
+    }
+
+    /* Minimal Floating Capsule Bar */
+    .capsule-dock {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 24;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      max-width: calc(100vw - 20px);
+    }
+
+    .dock-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 16px;
+      margin: 0 4px;
+      background: rgba(255, 255, 255, 0.14);
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .pill-btn:hover {
+      color: #ffffff;
+      background: var(--glass-hover);
+    }
+
+    .pill-btn.active {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .pill-btn.cam-on {
+      color: #dcf8ff;
+      background: rgba(103, 216, 239, 0.2);
+      border-color: rgba(103, 216, 239, 0.6);
+    }
+
+    .pill-btn svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    .cam-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.45;
+      transition: opacity 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pill-btn.cam-on .cam-dot {
+      opacity: 1;
+      background: #68f59b;
+      box-shadow: 0 0 8px #68f59b;
+    }
+
+    /* Minimal PiP Camera Widget (Shown ONLY when active) */
+    #cam-pip {
+      position: fixed;
+      right: 18px;
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      z-index: 25;
+      width: 164px;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #07090e;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    #cam-pip.visible {
+      display: block;
+    }
+
+    #cam-video {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0.001;
+      pointer-events: none;
+    }
+
+    #cam-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .pip-tools {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      display: flex;
+      gap: 4px;
+      z-index: 3;
+    }
+
+    .pip-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(8, 10, 16, 0.72);
+      color: #ffffff;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.16s ease;
+    }
+
+    .pip-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    #btn-cam-switch {
+      display: none;
+    }
+
+    #btn-cam-switch.multi {
+      display: grid;
+    }
+
+    #cam-status {
+      position: absolute;
+      left: 6px;
+      bottom: 6px;
+      right: 6px;
+      font-size: 10px;
+      color: #d8f4ff;
+      background: rgba(4, 6, 12, 0.68);
+      border-radius: 6px;
+      padding: 2px 7px;
+      width: fit-content;
+      max-width: calc(100% - 12px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: calc(18px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 40;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(14, 19, 30, 0.9);
+      border: 1px solid rgba(103, 216, 239, 0.38);
+      color: #eef6ff;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Drag & Drop Overlay */
+    #drop-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 8, 16, 0.7);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #drop-mask.active {
+      display: flex;
+    }
+
+    .drop-box {
+      padding: 24px 38px;
+      border-radius: 16px;
+      border: 1.5px dashed rgba(103, 216, 239, 0.72);
+      background: rgba(10, 15, 26, 0.86);
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      .top-bar {
+        top: calc(12px + env(safe-area-inset-top, 0px));
+        left: 14px;
+        right: 14px;
+      }
+      .page-title {
+        font-size: 13px;
+      }
+      .capsule-dock {
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        padding: 4px 5px;
+        gap: 2px;
+      }
+      .dock-divider {
+        margin: 0 2px;
+      }
+      .pill-btn {
+        height: 28px;
+        padding: 0 9px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      #hint {
+        bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+        font-size: 10px;
+      }
+      #cam-pip {
+        width: 124px;
+        right: 12px;
+        bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage" aria-label="数字化展示 3D 粒子画布"></canvas>
+
+  <header class="top-bar">
+    <div class="brand-group">
+      <a class="home-link" href="../index.html" title="返回 QILULU">← QILULU</a>
+      <span class="top-sep" aria-hidden="true"></span>
+      <h1 class="page-title">数字化展示</h1>
+    </div>
+    <div class="top-actions">
+      <button id="btn-reset" class="icon-btn" type="button" title="重置视角 (双击画布)" aria-label="重置视角">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="hint">拖拽旋转 · 滚轮缩放 · 双击复位 · 支持拖入图片</div>
+
+  <nav class="capsule-dock" aria-label="展示控制">
+    <div class="dock-group">
+      <button class="pill-btn active" id="btn-mural" type="button">壁画</button>
+      <button class="pill-btn" id="btn-grotto" type="button">石窟</button>
+    </div>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <div class="dock-group">
+      <button class="pill-btn active" id="btn-mode-paint" type="button" data-mode="paint">彩绘</button>
+      <button class="pill-btn" id="btn-mode-relief" type="button" data-mode="relief">浮雕</button>
+    </div>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <div class="dock-group">
+      <button class="pill-btn" id="btn-upload" type="button" title="上传本地图片">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="M21 15l-5-5L5 21" />
+        </svg>
+        <span>上传</span>
+      </button>
+      <button class="pill-btn" id="btn-cam" type="button" title="一键开启或关闭摄像头手势互动">
+        <span class="cam-dot" aria-hidden="true"></span>
+        <span id="cam-label">手势</span>
+      </button>
+    </div>
+  </nav>
+
+  <div id="cam-pip" aria-label="摄像头手势预览">
+    <video id="cam-video" playsinline webkit-playsinline autoplay muted></video>
+    <canvas id="cam-canvas" width="320" height="240"></canvas>
+    <div class="pip-tools">
+      <button id="btn-cam-switch" class="pip-btn" type="button" title="切换镜头" aria-label="切换镜头">↻</button>
+      <button id="btn-cam-close" class="pip-btn" type="button" title="关闭摄像头" aria-label="关闭摄像头">×</button>
+    </div>
+    <div id="cam-status">连接中...</div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="drop-mask">
+    <div class="drop-box">松开加载图片</div>
+  </div>
+
+  <input id="file-input" type="file" accept="image/*" />
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =======================================================================
+       1. Lightweight 4x4 Matrix Math (Zero External Dependencies)
+       ======================================================================= */
+    function mat4Perspective(out, fovy, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovy * 0.5);
+      const nf = 1.0 / (near - far);
+      out.fill(0);
+      out[0] = f / aspect;
+      out[5] = f;
+      out[10] = (far + near) * nf;
+      out[11] = -1;
+      out[14] = 2 * far * near * nf;
+      return out;
+    }
+
+    function mat4LookAt(out, ex, ey, ez, tx, ty, tz) {
+      let zx = ex - tx, zy = ey - ty, zz = ez - tz;
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len; zy /= len; zz /= len;
+
+      let xx = zz, xy = 0, xz = -zx; // up=(0,1,0) cross z
+      len = Math.hypot(xx, xy, xz);
+      if (len < 1e-5) { xx = 1; xy = 0; xz = 0; } else { xx /= len; xy /= len; xz /= len; }
+
+      const yx = zy * xz - zz * xy;
+      const yy = zz * xx - zx * xz;
+      const yz = zx * xy - zy * xx;
+
+      out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+      out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+      out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+      out[12] = -(xx * ex + xy * ey + xz * ez);
+      out[13] = -(yx * ex + yy * ey + yz * ez);
+      out[14] = -(zx * ex + zy * ey + zz * ez);
+      out[15] = 1;
+      return out;
+    }
+
+    function mat4RotYX(out, rotY, rotX) {
+      const cy = Math.cos(rotY), sy = Math.sin(rotY);
+      const cx = Math.cos(rotX), sx = Math.sin(rotX);
+      // R = Ry * Rx (column-major)
+      out[0] = cy;       out[1] = 0;   out[2] = -sy;      out[3] = 0;
+      out[4] = sy * sx;  out[5] = cx;  out[6] = cy * sx;  out[7] = 0;
+      out[8] = sy * cx;  out[9] = -sx; out[10] = cy * cx; out[11] = 0;
+      out[12] = 0;       out[13] = 0;  out[14] = 0;       out[15] = 1;
+      return out;
+    }
+
+    function mat4Mul(out, a, b) {
+      for (let col = 0; col < 4; col++) {
+        const c4 = col * 4;
+        const b0 = b[c4], b1 = b[c4 + 1], b2 = b[c4 + 2], b3 = b[c4 + 3];
+        out[c4]     = a[0] * b0 + a[4] * b1 + a[8]  * b2 + a[12] * b3;
+        out[c4 + 1] = a[1] * b0 + a[5] * b1 + a[9]  * b2 + a[13] * b3;
+        out[c4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+        out[c4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+      }
+      return out;
+    }
+
+    function mat4Invert(out, a) {
+      const a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+      const a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+      const a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+      const a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+
+      const b00 = a00 * a11 - a01 * a10;
+      const b01 = a00 * a12 - a02 * a10;
+      const b02 = a00 * a13 - a03 * a10;
+      const b03 = a01 * a12 - a02 * a11;
+      const b04 = a01 * a13 - a03 * a11;
+      const b05 = a02 * a13 - a03 * a12;
+      const b06 = a20 * a31 - a21 * a30;
+      const b07 = a20 * a32 - a22 * a30;
+      const b08 = a20 * a33 - a23 * a30;
+      const b09 = a21 * a32 - a22 * a31;
+      const b10 = a21 * a33 - a23 * a31;
+      const b11 = a22 * a33 - a23 * a32;
+
+      let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+      if (!det) return false;
+      det = 1.0 / det;
+
+      out[0]  = (a11 * b11 - a12 * b10 + a13 * b09) * det;
+      out[1]  = (a02 * b10 - a01 * b11 - a03 * b09) * det;
+      out[2]  = (a31 * b05 - a32 * b04 + a33 * b03) * det;
+      out[3]  = (a22 * b04 - a21 * b05 - a23 * b03) * det;
+      out[4]  = (a12 * b08 - a10 * b11 - a13 * b07) * det;
+      out[5]  = (a00 * b11 - a02 * b08 + a03 * b07) * det;
+      out[6]  = (a32 * b02 - a30 * b05 - a33 * b01) * det;
+      out[7]  = (a20 * b05 - a22 * b02 + a23 * b01) * det;
+      out[8]  = (a10 * b10 - a11 * b08 + a13 * b06) * det;
+      out[9]  = (a01 * b08 - a00 * b10 - a03 * b06) * det;
+      out[10] = (a30 * b04 - a31 * b02 + a33 * b00) * det;
+      out[11] = (a21 * b02 - a20 * b04 - a23 * b00) * det;
+      out[12] = (a11 * b07 - a10 * b09 - a12 * b06) * det;
+      out[13] = (a00 * b09 - a01 * b07 + a02 * b06) * det;
+      out[14] = (a31 * b01 - a30 * b03 - a32 * b00) * det;
+      out[15] = (a20 * b03 - a21 * b01 + a22 * b00) * det;
+      return true;
+    }
+
+    function unprojectPoint(invMvp, nx, ny, nz, out) {
+      const x = invMvp[0] * nx + invMvp[4] * ny + invMvp[8] * nz + invMvp[12];
+      const y = invMvp[1] * nx + invMvp[5] * ny + invMvp[9] * nz + invMvp[13];
+      const z = invMvp[2] * nx + invMvp[6] * ny + invMvp[10] * nz + invMvp[14];
+      const w = invMvp[3] * nx + invMvp[7] * ny + invMvp[11] * nz + invMvp[15];
+      const iw = Math.abs(w) > 1e-6 ? 1.0 / w : 1.0;
+      out[0] = x * iw;
+      out[1] = y * iw;
+      out[2] = z * iw;
+    }
+
+    /* =======================================================================
+       2. Mode Presets & DOM References
+       ======================================================================= */
+    const MODES = {
+      paint: {
+        styleId: 1.0,
+        pointSize: 1.64,
+        reliefDepth: 0.36,
+        reliefLight: 0.14,
+        layerDepth: 0.85,
+        noiseStrength: 0.045,
+        mainRatio: 0.90,
+        streamRatio: 0.04
+      },
+      relief: {
+        styleId: 2.0,
+        pointSize: 1.66,
+        reliefDepth: 0.98,
+        reliefLight: 0.54,
+        layerDepth: 0.85,
+        noiseStrength: 0.038,
+        mainRatio: 0.90,
+        streamRatio: 0.04
+      }
+    };
+
+    const PRESETS = {
+      mural: { url: './assets/mural.webp', mode: 'paint', label: '壁画' },
+      grotto: { url: './assets/grotto.webp', mode: 'relief', label: '石窟' }
+    };
+
+    const canvas = document.getElementById('stage');
+    const btnMural = document.getElementById('btn-mural');
+    const btnGrotto = document.getElementById('btn-grotto');
+    const btnModePaint = document.getElementById('btn-mode-paint');
+    const btnModeRelief = document.getElementById('btn-mode-relief');
+    const btnUpload = document.getElementById('btn-upload');
+    const btnCam = document.getElementById('btn-cam');
+    const camLabel = document.getElementById('cam-label');
+    const btnReset = document.getElementById('btn-reset');
+    const hintEl = document.getElementById('hint');
+    const toastEl = document.getElementById('toast');
+    const dropMask = document.getElementById('drop-mask');
+    const fileInput = document.getElementById('file-input');
+
+    const camPip = document.getElementById('cam-pip');
+    const camVideo = document.getElementById('cam-video');
+    const camCanvas = document.getElementById('cam-canvas');
+    const camCtx = camCanvas.getContext('2d');
+    const camStatus = document.getElementById('cam-status');
+    const btnCamSwitch = document.getElementById('btn-cam-switch');
+    const btnCamClose = document.getElementById('btn-cam-close');
+
+    const isMobile = window.innerWidth <= 768 || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const PARTICLE_COUNT = isMobile ? 56000 : 126000;
+    const MAX_TEX = isMobile ? 640 : 768;
+    const MAX_DPR = isMobile ? 1.5 : 1.75;
+    const STRIDE_FLOATS = 16;
+
+    let toastTimer = 0;
+    function showToast(msg, ms = 2200) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+    }
+
+    setTimeout(() => hintEl.classList.add('fade'), 4500);
+
+    /* =======================================================================
+       3. Native WebGL Setup & Shaders (Direct Single-Pass Rendering)
+       ======================================================================= */
+    const gl = canvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: false
+    });
+
+    if (!gl) {
+      showToast('当前浏览器不支持 WebGL 渲染', 6000);
+      return;
+    }
+
+    const ptRange = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) || [1, 64];
+    const MAX_POINT_SIZE = Math.min(44.0, Math.max(16.0, ptRange[1]));
+
+    const VERT_SRC = `
+      precision highp float;
+
+      attribute vec3 aPos;
+      attribute vec3 aColor;
+      attribute vec4 aMeta;
+      attribute vec4 aRelief;
+      attribute vec2 aExtra;
+
+      uniform mat4 uModelView;
+      uniform mat4 uProjection;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform float uViewportHeight;
+      uniform float uMaxPointSize;
+      uniform float uArtStyle;
+      uniform float uPointSize;
+      uniform float uReliefDepth;
+      uniform float uReliefLight;
+      uniform float uLayerDepth;
+      uniform float uNoiseStrength;
+      uniform vec3 uPointerPos;
+      uniform float uPointerStrength;
+      uniform float uPointerIsHand;
+      uniform float uGestureSpread;
+      uniform float uGestureDepthScale;
+      uniform float uGestureNoiseScale;
+
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vGlow;
+      varying float vLayerType;
+
+      vec3 fastFlow(vec3 p) {
+        vec3 q = vec3(
+          sin(p.y * 1.7 + p.z * 1.1) + cos(p.z * 2.3 - p.x * 1.3),
+          sin(p.z * 1.9 + p.x * 1.4) + cos(p.x * 2.1 - p.y * 1.5),
+          sin(p.x * 1.6 + p.y * 1.8) + cos(p.y * 2.4 - p.z * 1.2)
+        );
+        vec3 r = vec3(
+          cos(q.y * 1.45 + p.x * 0.9),
+          cos(q.z * 1.45 + p.y * 0.9),
+          cos(q.x * 1.45 + p.z * 0.9)
+        );
+        return q * 0.34 + r * 0.42;
+      }
+
+      float fastWarpScalar(vec3 p) {
+        float a = sin(p.x * 1.9 + p.z * 1.3) * cos(p.y * 1.7 - p.z * 1.1);
+        float b = sin(p.y * 2.6 - p.x * 1.4 + p.z * 0.9);
+        return a * 0.6 + b * 0.4;
+      }
+
+      void main() {
+        float maskMetric = aMeta.x;
+        float luma = aMeta.y;
+        float layerType = aMeta.z;
+        float seed = aMeta.w;
+        float streamPhase = aExtra.x;
+        float sizeScale = aExtra.y;
+
+        float reliefH = aRelief.x;
+        float normX = aRelief.y;
+        float normY = aRelief.z;
+        float edgeMag = aRelief.w;
+
+        bool isGrotto = uArtStyle >= 1.5;
+        float edgeMask = 1.0 - smoothstep(0.974, 1.006, maskMetric);
+
+        vec3 pos = aPos;
+        float activeNoise = uNoiseStrength * uGestureNoiseScale;
+        float effectiveDepth = uLayerDepth * uGestureDepthScale;
+        pos.xy *= 1.0 + uGestureSpread * 0.18;
+
+        float noiseTime = uTime * 0.26;
+        float layerAlpha = 1.0;
+        float layerSizeMul = 1.0;
+
+        // Decode sRGB pigment to linear light for accurate museum colors & PBR relief lighting
+        vec3 finalColor = pow(max(aColor, vec3(0.0)), vec3(2.2));
+        float burstAmp = max(uGestureSpread, 0.0);
+
+        if (layerType < 0.25) {
+          float reliefZ = reliefH * uReliefDepth * (1.0 + burstAmp * 0.55);
+          pos.z += reliefZ;
+
+          float edgeStabilize = mix(1.0, 0.28, edgeMag);
+          float driftAmp = activeNoise * 0.068 * edgeStabilize * 0.48 + burstAmp * 0.62;
+          if (driftAmp > 0.0018) {
+            vec3 drift = fastFlow(vec3(pos.xy * 0.72, seed * 3.1 + noiseTime));
+            pos.xy += drift.xy * driftAmp;
+            pos.z += drift.z * driftAmp * 0.85;
+          }
+
+          if (burstAmp > 0.002) {
+            vec2 radialDir = normalize(pos.xy + vec2(1e-4));
+            pos.xy += radialDir * (burstAmp * (0.18 + seed * 0.46) * (0.35 + maskMetric * 0.65));
+            pos.z += (seed - 0.45) * burstAmp * 1.15;
+          }
+
+          if (uReliefLight > 0.002) {
+            float nz = sqrt(max(0.10, 1.0 - clamp(normX * normX + normY * normY, 0.0, 0.90)));
+            vec3 N = normalize(vec3(normX, normY, nz));
+            vec3 baseL = normalize(isGrotto ? vec3(-0.42, 0.56, 0.71) : vec3(-0.22, 0.38, 0.90));
+            vec2 dPtr = uPointerPos.xy - pos.xy;
+            float ptrFall = exp(-dot(dPtr, dPtr) * 0.18) * uPointerStrength;
+            vec3 ptrL = normalize(vec3(dPtr, 2.4));
+            vec3 L = normalize(mix(baseL, ptrL, clamp(ptrFall * 0.78, 0.0, 0.82)));
+            vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+            float ndotl = clamp(dot(N, L), 0.0, 1.0);
+            float spec = pow(max(dot(N, H), 0.0), isGrotto ? 18.0 : 22.0);
+            float cavityAO = smoothstep(-0.56, 0.18, reliefH);
+            float shade = isGrotto
+              ? mix(0.42, 1.32, ndotl * 0.68 + cavityAO * 0.32)
+              : mix(0.84, 1.14, ndotl * 0.72 + cavityAO * 0.28);
+            vec3 specTint = isGrotto ? vec3(0.95, 0.84, 0.66) : vec3(0.98, 0.88, 0.70);
+            finalColor = finalColor * mix(1.0, shade, uReliefLight) + specTint * spec * uReliefLight * ((isGrotto ? 0.075 : 0.04) + ptrFall * 0.18);
+          }
+
+          layerAlpha = mix(0.98, 0.84, clamp(burstAmp * 0.65, 0.0, 0.65));
+          layerSizeMul = 1.0 + edgeMag * (isGrotto ? 0.04 : 0.05);
+        } else if (layerType < 0.75) {
+          float flow = fract(streamPhase + uTime * (0.042 + burstAmp * 0.04));
+          float midBell = sin(flow * 3.14159265);
+          pos.xy *= mix(1.0, 0.95, flow);
+          pos.z = reliefH * uReliefDepth * (1.0 - flow) - flow * effectiveDepth;
+          vec3 streamFlow = fastFlow(vec3(pos.xy * 0.55, pos.z * 0.65 + uTime * 0.30));
+          float turb = 0.14 + activeNoise * 0.45 + burstAmp * 0.75;
+          pos.xy += streamFlow.xy * turb * (0.18 + midBell * 0.72);
+          pos.z += streamFlow.z * turb * 0.18;
+
+          float fadeIn = smoothstep(0.0, 0.14, flow);
+          float fadeOut = 1.0 - smoothstep(0.82, 1.0, flow);
+          float fistCollapse = smoothstep(0.15, 0.55, uGestureDepthScale);
+          float openBoost = 0.58 + clamp(burstAmp * 1.15, 0.0, 1.0);
+          layerAlpha = fadeIn * fadeOut * fistCollapse * openBoost * (0.22 + luma * 0.30);
+          layerSizeMul = 1.18 + midBell * 0.45;
+        } else {
+          pos.xy *= 0.965;
+          float lowerReliefZ = reliefH * uReliefDepth * 0.45;
+          pos.z = -effectiveDepth + lowerReliefZ + (seed - 0.5) * 0.08;
+          float echoAmp = 0.025 + activeNoise * 0.10 + burstAmp * 0.48;
+          vec3 echoDrift = fastFlow(vec3(pos.xy * 0.48 + vec2(2.7, -1.9), uTime * 0.22 + seed));
+          pos.xy += echoDrift.xy * echoAmp;
+          pos.z += echoDrift.z * (echoAmp * 0.55);
+
+          finalColor *= 0.66;
+          float openEchoBoost = 0.26 + clamp(burstAmp * 1.25, 0.0, 1.0);
+          layerAlpha = (0.10 + luma * 0.18) * 0.9 * openEchoBoost;
+          layerSizeMul = 1.25;
+        }
+
+        // Interactive cursor / hand cloud ripple force field
+        float pointerGlow = 0.0;
+        if (uPointerStrength > 0.005) {
+          vec2 toParticle = pos.xy - uPointerPos.xy;
+          float dist = length(toParticle);
+          float fieldRadius = mix(0.42, 0.50, uPointerIsHand);
+          if (dist < fieldRadius * 3.5) {
+            float depthWeight = mix(1.0, 0.62, layerType);
+            vec2 pushDir = dist > 0.001 ? (toParticle / dist) : vec2(cos(seed * 6.2831), sin(seed * 6.2831));
+            vec2 tangentDir = vec2(-pushDir.y, pushDir.x);
+
+            float shapeWarp = fastWarpScalar(vec3(pos.xy * 1.35, uTime * 0.42));
+            float randR = fieldRadius * (1.28 + shapeWarp * 0.55 + (seed - 0.5) * 0.68);
+            float softInf = exp(-(dist * dist) / max(0.04, randR * randR * 0.72)) * uPointerStrength * depthWeight;
+            float particleGate = 0.30 + 0.70 * fract(seed * 17.31);
+            vec3 mistFlow = fastFlow(vec3(pos.xy * 1.15 + vec2(seed * 1.7), uTime * 0.55));
+            float amp = softInf * 0.80 * 0.56 * particleGate;
+            pos.xy += (pushDir * 0.36 + tangentDir * 0.26 + mistFlow.xy * 0.82) * amp;
+            pos.z += (0.26 + mistFlow.z * 0.68) * softInf * 0.44;
+            pointerGlow = softInf * 0.50;
+          }
+        }
+
+        vColor = finalColor * (1.0 + pointerGlow * 0.42);
+        vAlpha = edgeMask * layerAlpha;
+        vGlow = clamp(luma * 0.35 + pointerGlow * 0.65, 0.0, 1.5);
+        vLayerType = layerType;
+
+        vec4 mvPosition = uModelView * vec4(pos, 1.0);
+        gl_Position = uProjection * mvPosition;
+
+        float safeZ = max(1.2, -mvPosition.z);
+        float pxPerUnit = (1.2071068 * uViewportHeight) / safeZ;
+        float worldDiam = sizeScale * uPointSize * layerSizeMul * (1.0 + pointerGlow * 0.15);
+        gl_PointSize = clamp(worldDiam * pxPerUnit * uPixelRatio, 1.35, uMaxPointSize);
+      }
+    `;
+
+    const FRAG_SRC = `
+      precision mediump float;
+
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vGlow;
+      varying float vLayerType;
+
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float dist = length(uv);
+        if (dist > 0.5) discard;
+
+        vec3 linCol;
+        float finalAlpha;
+        if (vLayerType < 0.25) {
+          float bead = smoothstep(0.50, 0.26, dist);
+          float microSpec = smoothstep(0.24, 0.0, dist);
+          linCol = vColor * (0.98 + microSpec * (0.03 + vGlow * 0.11));
+          finalAlpha = bead * vAlpha;
+        } else {
+          float halo = exp(-dist * dist * 12.0) * smoothstep(0.50, 0.12, dist);
+          linCol = vColor * (0.94 + vGlow * 0.20);
+          finalAlpha = halo * vAlpha;
+        }
+
+        if (finalAlpha < 0.014) discard;
+
+        // Soft highlight rolloff above 0.90 linear, then exact linear -> sRGB display encoding
+        vec3 mapped = linCol / (1.0 + max(linCol - vec3(0.90), vec3(0.0)) * 0.45);
+        vec3 srgb = pow(clamp(mapped, 0.0, 1.0), vec3(0.45454545));
+        gl_FragColor = vec4(srgb, finalAlpha);
+      }
+    `;
+
+    function compileShader(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        throw new Error(gl.getShaderInfoLog(sh) || 'Shader compile error');
+      }
+      return sh;
+    }
+
+    const program = gl.createProgram();
+    gl.attachShader(program, compileShader(gl.VERTEX_SHADER, VERT_SRC));
+    gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, FRAG_SRC));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(program) || 'Program link error');
+    }
+    gl.useProgram(program);
+
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0.012, 0.016, 0.024, 1.0);
+
+    const loc = {
+      aPos: gl.getAttribLocation(program, 'aPos'),
+      aColor: gl.getAttribLocation(program, 'aColor'),
+      aMeta: gl.getAttribLocation(program, 'aMeta'),
+      aRelief: gl.getAttribLocation(program, 'aRelief'),
+      aExtra: gl.getAttribLocation(program, 'aExtra'),
+      uModelView: gl.getUniformLocation(program, 'uModelView'),
+      uProjection: gl.getUniformLocation(program, 'uProjection'),
+      uTime: gl.getUniformLocation(program, 'uTime'),
+      uPixelRatio: gl.getUniformLocation(program, 'uPixelRatio'),
+      uViewportHeight: gl.getUniformLocation(program, 'uViewportHeight'),
+      uMaxPointSize: gl.getUniformLocation(program, 'uMaxPointSize'),
+      uArtStyle: gl.getUniformLocation(program, 'uArtStyle'),
+      uPointSize: gl.getUniformLocation(program, 'uPointSize'),
+      uReliefDepth: gl.getUniformLocation(program, 'uReliefDepth'),
+      uReliefLight: gl.getUniformLocation(program, 'uReliefLight'),
+      uLayerDepth: gl.getUniformLocation(program, 'uLayerDepth'),
+      uNoiseStrength: gl.getUniformLocation(program, 'uNoiseStrength'),
+      uPointerPos: gl.getUniformLocation(program, 'uPointerPos'),
+      uPointerStrength: gl.getUniformLocation(program, 'uPointerStrength'),
+      uPointerIsHand: gl.getUniformLocation(program, 'uPointerIsHand'),
+      uGestureSpread: gl.getUniformLocation(program, 'uGestureSpread'),
+      uGestureDepthScale: gl.getUniformLocation(program, 'uGestureDepthScale'),
+      uGestureNoiseScale: gl.getUniformLocation(program, 'uGestureNoiseScale')
+    };
+
+    gl.enableVertexAttribArray(loc.aPos);
+    gl.enableVertexAttribArray(loc.aColor);
+    gl.enableVertexAttribArray(loc.aMeta);
+    gl.enableVertexAttribArray(loc.aRelief);
+    gl.enableVertexAttribArray(loc.aExtra);
+    gl.uniform1f(loc.uMaxPointSize, MAX_POINT_SIZE);
+
+    function bindInterleavedVBO(buffer) {
+      const stride = STRIDE_FLOATS * 4;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, stride, 0);
+      gl.vertexAttribPointer(loc.aColor, 3, gl.FLOAT, false, stride, 12);
+      gl.vertexAttribPointer(loc.aMeta, 4, gl.FLOAT, false, stride, 24);
+      gl.vertexAttribPointer(loc.aRelief, 4, gl.FLOAT, false, stride, 40);
+      gl.vertexAttribPointer(loc.aExtra, 2, gl.FLOAT, false, stride, 56);
+    }
+
+    /* =======================================================================
+       4. Fast Zero-Allocation Image Processing & Particle Builder
+       ======================================================================= */
+    function smoothstep(e0, e1, v) {
+      const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function boxBlur2D(src, width, height, radius, passes) {
+      const cur = new Float32Array(src);
+      const tmp = new Float32Array(width * height);
+      const r = Math.max(1, Math.floor(radius));
+      const inv = 1.0 / (2 * r + 1);
+
+      for (let p = 0; p < passes; p++) {
+        for (let y = 0; y < height; y++) {
+          const row = y * width;
+          let sum = cur[row] * (r + 1);
+          for (let k = 1; k <= r; k++) sum += cur[row + (k < width ? k : width - 1)];
+          for (let x = 0; x < width; x++) {
+            tmp[row + x] = sum * inv;
+            const ax = x + r + 1 < width ? x + r + 1 : width - 1;
+            const rx = x - r > 0 ? x - r : 0;
+            sum += cur[row + ax] - cur[row + rx];
+          }
+        }
+        for (let x = 0; x < width; x++) {
+          let sum = tmp[x] * (r + 1);
+          for (let k = 1; k <= r; k++) sum += tmp[(k < height ? k : height - 1) * width + x];
+          for (let y = 0; y < height; y++) {
+            cur[y * width + x] = sum * inv;
+            const ay = y + r + 1 < height ? y + r + 1 : height - 1;
+            const ry = y - r > 0 ? y - r : 0;
+            sum += tmp[ay * width + x] - tmp[ry * width + x];
+          }
+        }
+      }
+      return cur;
+    }
+
+    // Half-res macro blur: 4x faster, mathematically identical smooth sculptural envelope
+    function fastMacroBlur(src, width, height, fullRadius) {
+      const hw = Math.max(2, width >> 1);
+      const hh = Math.max(2, height >> 1);
+      const half = new Float32Array(hw * hh);
+      for (let y = 0; y < hh; y++) {
+        const sy = Math.min(height - 2, y << 1);
+        const r0 = sy * width;
+        const r1 = r0 + width;
+        for (let x = 0; x < hw; x++) {
+          const sx = Math.min(width - 2, x << 1);
+          half[y * hw + x] = (src[r0 + sx] + src[r0 + sx + 1] + src[r1 + sx] + src[r1 + sx + 1]) * 0.25;
+        }
+      }
+      const blurred = boxBlur2D(half, hw, hh, Math.max(2, Math.round(fullRadius * 0.5)), 2);
+      const out = new Float32Array(width * height);
+      const sxScale = (hw - 1) / Math.max(1, width - 1);
+      const syScale = (hh - 1) / Math.max(1, height - 1);
+      for (let y = 0; y < height; y++) {
+        const fy = y * syScale;
+        const y0 = fy | 0;
+        const y1 = y0 + 1 < hh ? y0 + 1 : hh - 1;
+        const wy = fy - y0;
+        const iwy = 1 - wy;
+        const row0 = y0 * hw;
+        const row1 = y1 * hw;
+        const outRow = y * width;
+        for (let x = 0; x < width; x++) {
+          const fx = x * sxScale;
+          const x0 = fx | 0;
+          const x1 = x0 + 1 < hw ? x0 + 1 : hw - 1;
+          const wx = fx - x0;
+          const top = blurred[row0 + x0] * (1 - wx) + blurred[row0 + x1] * wx;
+          const bot = blurred[row1 + x0] * (1 - wx) + blurred[row1 + x1] * wx;
+          out[outRow + x] = top * iwy + bot * wy;
+        }
+      }
+      return out;
+    }
+
+    function detectMode(img, fileName = '') {
+      if (/石窟|浮雕|佛|造像|巩义|龙门|云冈|麦积山|大足|雕塑|摩崖|grotto|relief|carving|statue|stone/i.test(fileName)) {
+        return 'relief';
+      }
+      if (/壁画|永乐|敦煌|法海|古画|长卷|唐卡|国画|工笔|mural|fresco|scroll|painting/i.test(fileName)) {
+        return 'paint';
+      }
+      const s = 64;
+      const c = document.createElement('canvas');
+      c.width = s;
+      c.height = s;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0, s, s);
+      const d = g.getImageData(0, 0, s, s).data;
+      let satSum = 0, cnt = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 40) continue;
+        const r = d[i], gr = d[i + 1], b = d[i + 2];
+        const mx = r > gr ? (r > b ? r : b) : (gr > b ? gr : b);
+        const mn = r < gr ? (r < b ? r : b) : (gr < b ? gr : b);
+        if (mx > 10) satSum += (mx - mn) / mx;
+        cnt++;
+      }
+      return (cnt > 0 && satSum / cnt < 0.22) ? 'relief' : 'paint';
+    }
+
+    const scratchCanvas = document.createElement('canvas');
+    const scratchCtx = scratchCanvas.getContext('2d', { willReadFrequently: true });
+
+    function buildInterleavedGeometry(img, modeKey) {
+      const cfg = MODES[modeKey];
+      const isGrotto = modeKey === 'relief';
+      const srcW = img.naturalWidth || img.width;
+      const srcH = img.naturalHeight || img.height;
+      const aspect = srcW / Math.max(1, srcH);
+
+      let texW, texH;
+      if (aspect >= 1.0) {
+        texW = Math.min(MAX_TEX, Math.max(420, srcW));
+        texH = Math.max(220, Math.round(texW / aspect));
+      } else {
+        texH = Math.min(MAX_TEX, Math.max(420, srcH));
+        texW = Math.max(220, Math.round(texH * aspect));
+      }
+
+      scratchCanvas.width = texW;
+      scratchCanvas.height = texH;
+      scratchCtx.imageSmoothingEnabled = true;
+      scratchCtx.imageSmoothingQuality = 'high';
+      scratchCtx.clearRect(0, 0, texW, texH);
+      scratchCtx.drawImage(img, 0, 0, srcW, srcH, 0, 0, texW, texH);
+
+      const raw = scratchCtx.getImageData(0, 0, texW, texH).data;
+      const pxCount = texW * texH;
+      const lumaArr = new Float32Array(pxCount);
+      const hist = new Uint32Array(256);
+
+      for (let i = 0; i < pxCount; i++) {
+        const o = i << 2;
+        const lum = (0.299 * raw[o] + 0.587 * raw[o + 1] + 0.114 * raw[o + 2]) * (1 / 255);
+        lumaArr[i] = lum;
+        hist[(lum * 255 + 0.5) | 0]++;
+      }
+
+      let acc = 0, p5 = 0.05, p95 = 0.95;
+      const loT = pxCount * 0.04;
+      const hiT = pxCount * 0.96;
+      for (let b = 0; b < 256; b++) {
+        acc += hist[b];
+        if (acc >= loT && p5 === 0.05) p5 = b / 255;
+        if (acc >= hiT) { p95 = b / 255; break; }
+      }
+      const invSpan = 1.0 / Math.max(0.24, p95 - p5);
+
+      const blurFine = boxBlur2D(lumaArr, texW, texH, isGrotto ? 2 : 2, 1);
+      const blurMacro = fastMacroBlur(lumaArr, texW, texH, isGrotto ? 11 : 8);
+
+      const heightField = new Float32Array(pxCount);
+      for (let i = 0; i < pxCount; i++) {
+        let nRaw = (lumaArr[i] - p5) * invSpan;
+        let nFine = (blurFine[i] - p5) * invSpan;
+        let nMacro = (blurMacro[i] - p5) * invSpan;
+        nRaw = nRaw < 0 ? 0 : nRaw > 1 ? 1 : nRaw;
+        nFine = nFine < 0 ? 0 : nFine > 1 ? 1 : nFine;
+        nMacro = nMacro < 0 ? 0 : nMacro > 1 ? 1 : nMacro;
+
+        if (isGrotto) {
+          let h = nMacro * 0.56 + nFine * 0.32 + nRaw * 0.12;
+          h -= (1.0 - smoothstep(0.05, 0.24, nRaw)) * 0.11;
+          const v = (h - 0.46) * 1.12;
+          heightField[i] = v < -0.56 ? -0.56 : v > 0.56 ? 0.56 : v;
+        } else {
+          const v = nMacro * 0.62 + nFine * 0.28 + nRaw * 0.10 - 0.48;
+          heightField[i] = v < -0.5 ? -0.5 : v > 0.5 ? 0.5 : v;
+        }
+      }
+
+      // Pack 8 channels per pixel: [r, g, b, a, reliefH, normX, normY, edgeMag]
+      const grid = new Float32Array(pxCount * 8);
+      const normalStrength = isGrotto ? 4.6 : 2.0;
+      const sharpAmt = isGrotto ? 0.80 : 0.76;
+      const edgeScale = isGrotto ? 1.55 : 1.75;
+
+      for (let py = 0; py < texH; py++) {
+        const ym = py > 0 ? py - 1 : 0;
+        const yp = py + 1 < texH ? py + 1 : texH - 1;
+        const rM = ym * texW, rC = py * texW, rP = yp * texW;
+
+        for (let px = 0; px < texW; px++) {
+          const xm = px > 0 ? px - 1 : 0;
+          const xp = px + 1 < texW ? px + 1 : texW - 1;
+          const i = rC + px;
+          const o4 = i << 2;
+          const o8 = i << 3;
+          const alpha = raw[o4 + 3] * (1 / 255);
+
+          let red = raw[o4] * (1 / 255);
+          let green = raw[o4 + 1] * (1 / 255);
+          let blue = raw[o4 + 2] * (1 / 255);
+
+          const gxL = -lumaArr[rM + xm] + lumaArr[rM + xp] - 2 * lumaArr[rC + xm] + 2 * lumaArr[rC + xp] - lumaArr[rP + xm] + lumaArr[rP + xp];
+          const gyL = -lumaArr[rM + xm] - 2 * lumaArr[rM + px] - lumaArr[rM + xp] + lumaArr[rP + xm] + 2 * lumaArr[rP + px] + lumaArr[rP + xp];
+          let edgeMag = Math.hypot(gxL, gyL) * edgeScale;
+          if (edgeMag > 1.0) edgeMag = 1.0;
+
+          const gxH = (-heightField[rM + xm] + heightField[rM + xp] - 2 * heightField[rC + xm] + 2 * heightField[rC + xp] - heightField[rP + xm] + heightField[rP + xp]) * 0.25;
+          const gyH = (-heightField[rM + xm] - 2 * heightField[rM + px] - heightField[rM + xp] + heightField[rP + xm] + 2 * heightField[rP + px] + heightField[rP + xp]) * 0.25;
+          let nxN = -gxH * normalStrength;
+          let nyN = gyH * normalStrength;
+          nxN = nxN < -0.92 ? -0.92 : nxN > 0.92 ? 0.92 : nxN;
+          nyN = nyN < -0.92 ? -0.92 : nyN > 0.92 ? 0.92 : nyN;
+
+          let deltaSharp = (lumaArr[i] - blurFine[i]) * sharpAmt;
+          deltaSharp = deltaSharp < -0.22 ? -0.22 : deltaSharp > 0.22 ? 0.22 : deltaSharp;
+          red = Math.max(0, Math.min(1, red + deltaSharp));
+          green = Math.max(0, Math.min(1, green + deltaSharp));
+          blue = Math.max(0, Math.min(1, blue + deltaSharp));
+
+          if (isGrotto) {
+            red = Math.max(0, Math.min(1, (red - 0.48) * 1.12 + 0.50));
+            green = Math.max(0, Math.min(1, (green - 0.48) * 1.12 + 0.50));
+            blue = Math.max(0, Math.min(1, (blue - 0.48) * 1.12 + 0.50));
+            const cl = 0.299 * red + 0.587 * green + 0.114 * blue;
+            red = Math.max(0, Math.min(0.98, cl + (red - cl) * 1.30));
+            green = Math.max(0, Math.min(0.98, cl + (green - cl) * 1.30));
+            blue = Math.max(0, Math.min(0.98, cl + (blue - cl) * 1.30));
+          } else {
+            red = Math.max(0, Math.min(1, (red - 0.49) * 1.07 + 0.50));
+            green = Math.max(0, Math.min(1, (green - 0.49) * 1.07 + 0.50));
+            blue = Math.max(0, Math.min(1, (blue - 0.49) * 1.07 + 0.50));
+            const cl = 0.299 * red + 0.587 * green + 0.114 * blue;
+            const mx = red > green ? (red > blue ? red : blue) : (green > blue ? green : blue);
+            const mn = red < green ? (red < blue ? red : blue) : (green < blue ? green : blue);
+            const sat = mx > 0.02 ? (mx - mn) / mx : 0;
+            const sb = 1.10 + (1.0 - sat) * 0.10;
+            red = Math.max(0, Math.min(0.98, cl + (red - cl) * sb));
+            green = Math.max(0, Math.min(0.98, cl + (green - cl) * sb));
+            blue = Math.max(0, Math.min(0.98, cl + (blue - cl) * sb));
+          }
+
+          grid[o8] = red;
+          grid[o8 + 1] = green;
+          grid[o8 + 2] = blue;
+          grid[o8 + 3] = alpha > 0.04 ? alpha : 0;
+          grid[o8 + 4] = heightField[i];
+          grid[o8 + 5] = nxN;
+          grid[o8 + 6] = nyN;
+          grid[o8 + 7] = edgeMag;
+        }
+      }
+
+      let halfW, halfH;
+      if (aspect >= 1.0) {
+        halfH = Math.min(2.85, 3.95 / aspect);
+        halfW = halfH * aspect;
+      } else {
+        halfH = 3.05;
+        halfW = halfH * aspect;
+      }
+
+      const upperTarget = Math.floor(PARTICLE_COUNT * cfg.mainRatio);
+      const streamTarget = Math.floor(PARTICLE_COUNT * cfg.streamRatio);
+      const echoTarget = Math.max(0, PARTICLE_COUNT - upperTarget - streamTarget);
+
+      const mainCols = Math.max(48, Math.round(Math.sqrt(upperTarget * aspect)));
+      const mainRows = Math.max(48, Math.round(upperTarget / mainCols));
+      const echoCols = Math.max(20, Math.round(Math.sqrt(echoTarget * aspect)));
+      const echoRows = Math.max(20, Math.round(echoTarget / echoCols));
+
+      const baseCellSpacing = Math.sqrt(((halfW * 2) / mainCols) * ((halfH * 2) / mainRows));
+      const maxVerts = echoCols * echoRows + streamTarget + mainCols * mainRows + 16;
+      const outData = new Float32Array(maxVerts * STRIDE_FLOATS);
+      let cursor = 0;
+
+      // Reusable sample registers (zero heap allocations!)
+      let sR = 0, sG = 0, sB = 0, sH = 0, sNX = 0, sNY = 0, sEdge = 0;
+      const texW1 = texW - 1;
+      const texH1 = texH - 1;
+
+      function sampleInto(nx, ny) {
+        const fx = (nx * 0.5 + 0.5) * texW1;
+        const fy = (0.5 - ny * 0.5) * texH1;
+        if (fx < 0 || fx > texW1 || fy < 0 || fy > texH1) return false;
+        const x0 = fx | 0;
+        const y0 = fy | 0;
+        const x1 = x0 < texW1 ? x0 + 1 : texW1;
+        const y1 = y0 < texH1 ? y0 + 1 : texH1;
+        const wx = fx - x0;
+        const wy = fy - y0;
+        const w00 = (1 - wx) * (1 - wy);
+        const w10 = wx * (1 - wy);
+        const w01 = (1 - wx) * wy;
+        const w11 = wx * wy;
+
+        const i00 = (y0 * texW + x0) << 3;
+        const i10 = (y0 * texW + x1) << 3;
+        const i01 = (y1 * texW + x0) << 3;
+        const i11 = (y1 * texW + x1) << 3;
+
+        const alpha = grid[i00 + 3] * w00 + grid[i10 + 3] * w10 + grid[i01 + 3] * w01 + grid[i11 + 3] * w11;
+        if (alpha < 0.05) return false;
+
+        sR = grid[i00] * w00 + grid[i10] * w10 + grid[i01] * w01 + grid[i11] * w11;
+        sG = grid[i00 + 1] * w00 + grid[i10 + 1] * w10 + grid[i01 + 1] * w01 + grid[i11 + 1] * w11;
+        sB = grid[i00 + 2] * w00 + grid[i10 + 2] * w10 + grid[i01 + 2] * w01 + grid[i11 + 2] * w11;
+        sH = grid[i00 + 4] * w00 + grid[i10 + 4] * w10 + grid[i01 + 4] * w01 + grid[i11 + 4] * w11;
+        sNX = grid[i00 + 5] * w00 + grid[i10 + 5] * w10 + grid[i01 + 5] * w01 + grid[i11 + 5] * w11;
+        sNY = grid[i00 + 6] * w00 + grid[i10 + 6] * w10 + grid[i01 + 6] * w01 + grid[i11 + 6] * w11;
+        sEdge = grid[i00 + 7] * w00 + grid[i10 + 7] * w10 + grid[i01 + 7] * w01 + grid[i11 + 7] * w11;
+        return true;
+      }
+
+      function writeVertex(arr, offset, nx, ny, layerType, sizeVal) {
+        const ax = nx < 0 ? -nx : nx;
+        const ay = ny < 0 ? -ny : ny;
+        arr[offset]      = nx * halfW;
+        arr[offset + 1]  = ny * halfH;
+        arr[offset + 2]  = (Math.random() - 0.5) * 0.008;
+        arr[offset + 3]  = sR;
+        arr[offset + 4]  = sG;
+        arr[offset + 5]  = sB;
+        arr[offset + 6]  = ax > ay ? ax : ay;
+        arr[offset + 7]  = 0.299 * sR + 0.587 * sG + 0.114 * sB;
+        arr[offset + 8]  = layerType;
+        arr[offset + 9]  = Math.random();
+        arr[offset + 10] = sH;
+        arr[offset + 11] = sNX;
+        arr[offset + 12] = sNY;
+        arr[offset + 13] = sEdge;
+        arr[offset + 14] = Math.random();
+        arr[offset + 15] = sizeVal;
+      }
+
+      // 1. Echo backdrop layer
+      for (let gy = 0; gy < echoRows; gy++) {
+        for (let gx = 0; gx < echoCols; gx++) {
+          const nx = -1.0 + ((gx + 0.15 + Math.random() * 0.70) / echoCols) * 2.0;
+          const ny = -1.0 + ((gy + 0.15 + Math.random() * 0.70) / echoRows) * 2.0;
+          if (!sampleInto(nx, ny)) continue;
+          writeVertex(outData, cursor * STRIDE_FLOATS, nx, ny, 1.0, baseCellSpacing * (1.2 + Math.random() * 0.5));
+          cursor++;
+        }
+      }
+
+      // 2. Drifting stardust stream layer
+      let streamPlaced = 0, guard = 0;
+      while (streamPlaced < streamTarget && guard < streamTarget * 4) {
+        guard++;
+        const nx = Math.random() * 1.98 - 0.99;
+        const ny = Math.random() * 1.98 - 0.99;
+        if (!sampleInto(nx, ny)) continue;
+        writeVertex(outData, cursor * STRIDE_FLOATS, nx, ny, 0.5, baseCellSpacing * (0.95 + Math.random() * 0.55));
+        cursor++;
+        streamPlaced++;
+      }
+
+      // 3. Main artwork layer with flat TypedArray 64-bucket counting sort (zero GC)
+      const mainMax = mainCols * mainRows;
+      const staging = new Float32Array(mainMax * STRIDE_FLOATS);
+      const bucketIds = new Uint8Array(mainMax);
+      const bucketCounts = new Uint32Array(64);
+      let mainCount = 0;
+
+      for (let gy = 0; gy < mainRows; gy++) {
+        for (let gx = 0; gx < mainCols; gx++) {
+          const nx = -1.0 + ((gx + 0.24 + Math.random() * 0.52) / mainCols) * 2.0;
+          const ny = -1.0 + ((gy + 0.24 + Math.random() * 0.52) / mainRows) * 2.0;
+          if (!sampleInto(nx, ny)) continue;
+          const luma = 0.299 * sR + 0.587 * sG + 0.114 * sB;
+          const sortVal = isGrotto
+            ? ((sH + 0.6) / 1.2) * 0.72 + sEdge * 0.28
+            : (1.0 - luma) * 0.45 + sEdge * 0.55;
+          let b = (sortVal * 63) | 0;
+          if (b < 0) b = 0; else if (b > 63) b = 63;
+
+          writeVertex(staging, mainCount * STRIDE_FLOATS, nx, ny, 0.0, baseCellSpacing * (0.94 + Math.random() * 0.14));
+          bucketIds[mainCount] = b;
+          bucketCounts[b]++;
+          mainCount++;
+        }
+      }
+
+      const bucketWrite = new Uint32Array(64);
+      let offsetVerts = cursor;
+      for (let b = 0; b < 64; b++) {
+        bucketWrite[b] = offsetVerts;
+        offsetVerts += bucketCounts[b];
+      }
+
+      for (let i = 0; i < mainCount; i++) {
+        const b = bucketIds[i];
+        const dstBase = bucketWrite[b]++ * STRIDE_FLOATS;
+        const srcBase = i * STRIDE_FLOATS;
+        for (let k = 0; k < STRIDE_FLOATS; k++) {
+          outData[dstBase + k] = staging[srcBase + k];
+        }
+      }
+      cursor = offsetVerts;
+
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, outData.subarray(0, cursor * STRIDE_FLOATS), gl.STATIC_DRAW);
+
+      return { vbo, count: cursor, halfW, halfH, aspect };
+    }
+
+    /* =======================================================================
+       5. Artwork Cache & State
+       ======================================================================= */
+    const state = {
+      presetKey: 'mural',
+      mode: 'paint',
+      sourceKey: 'mural',
+      sourceImg: null,
+      activeGeo: null,
+      vboCache: new Map(),
+      imgCache: new Map()
+    };
+
+    function clearCacheForCustom() {
+      for (const [k, v] of state.vboCache.entries()) {
+        if (k.startsWith('custom:')) {
+          gl.deleteBuffer(v.vbo);
+          state.vboCache.delete(k);
+        }
+      }
+    }
+
+    function syncUI() {
+      btnMural.classList.toggle('active', state.presetKey === 'mural');
+      btnGrotto.classList.toggle('active', state.presetKey === 'grotto');
+      btnModePaint.classList.toggle('active', state.mode === 'paint');
+      btnModeRelief.classList.toggle('active', state.mode === 'relief');
+    }
+
+    function applyGeometry(geo, resetCam = true) {
+      state.activeGeo = geo;
+      bindInterleavedVBO(geo.vbo);
+
+      const cfg = MODES[state.mode];
+      gl.uniform1f(loc.uArtStyle, cfg.styleId);
+      gl.uniform1f(loc.uPointSize, cfg.pointSize);
+      gl.uniform1f(loc.uReliefDepth, cfg.reliefDepth);
+      gl.uniform1f(loc.uReliefLight, cfg.reliefLight);
+      gl.uniform1f(loc.uLayerDepth, cfg.layerDepth);
+      gl.uniform1f(loc.uNoiseStrength, cfg.noiseStrength);
+
+      if (resetCam) resetCamera(false);
+    }
+
+    function renderSource(sourceKey, img, modeKey, resetCam = true) {
+      state.sourceKey = sourceKey;
+      state.sourceImg = img;
+      state.mode = modeKey;
+      syncUI();
+
+      const cacheKey = `${sourceKey}:${modeKey}`;
+      let geo = state.vboCache.get(cacheKey);
+      if (!geo) {
+        geo = buildInterleavedGeometry(img, modeKey);
+        state.vboCache.set(cacheKey, geo);
+      }
+      applyGeometry(geo, resetCam);
+    }
+
+    function loadImage(url) {
+      if (state.imgCache.has(url)) return Promise.resolve(state.imgCache.get(url));
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => {
+          state.imgCache.set(url, img);
+          resolve(img);
+        };
+        img.onerror = () => reject(new Error('图片加载失败'));
+        img.src = url;
+      });
+    }
+
+    async function loadPreset(key, silent = false) {
+      const meta = PRESETS[key];
+      if (!meta) return;
+      state.presetKey = key;
+      syncUI();
+      try {
+        const img = await loadImage(meta.url);
+        renderSource(key, img, meta.mode, true);
+        if (!silent) showToast(`已切换：${meta.label}`);
+      } catch (_e) {
+        showToast('展品加载失败，请重试');
+      }
+    }
+
+    function loadUserFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('请选择 JPG / PNG / WebP 图片');
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        clearCacheForCustom();
+        state.presetKey = 'custom';
+        const autoMode = detectMode(img, file.name);
+        renderSource(`custom:${Date.now()}`, img, autoMode, true);
+        showToast(`已载入图片（${autoMode === 'relief' ? '浮雕' : '彩绘'}模式）`);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast('图片无法解析，请更换一张');
+      };
+      img.src = url;
+    }
+
+    /* =======================================================================
+       6. Smooth Orbit Camera & Pointer Interaction
+       ======================================================================= */
+    const FOV_RAD = (45 * Math.PI) / 180;
+    const TAN_HALF_FOV = Math.tan(FOV_RAD * 0.5);
+
+    const cam = {
+      az: 0, pol: Math.PI * 0.5, rad: 8.5, targetY: 0,
+      tAz: 0, tPol: Math.PI * 0.5, tRad: 8.5, tTargetY: 0,
+      minRad: 2.2, maxRad: 18.0
+    };
+
+    function computeIdealRadius() {
+      const vw = Math.max(1, window.innerWidth);
+      const vh = Math.max(1, window.innerHeight);
+      const aspect = vw / vh;
+      const halfW = state.activeGeo ? state.activeGeo.halfW : 3.2;
+      const halfH = state.activeGeo ? state.activeGeo.halfH : 2.4;
+
+      const usableH = vh <= 640 ? 0.74 : 0.78;
+      const usableW = aspect < 0.75 ? 0.94 : (vw <= 640 ? 0.90 : 0.86);
+      const distV = halfH / (TAN_HALF_FOV * usableH);
+      const distH = halfW / (TAN_HALF_FOV * aspect * usableW);
+      return Math.max(distV, distH, 4.6);
+    }
+
+    function resetCamera(smooth = true) {
+      const r = computeIdealRadius();
+      const isRelief = state.mode === 'relief';
+      cam.minRad = Math.max(1.8, r * 0.26);
+      cam.maxRad = Math.max(24.0, r * 1.85);
+      cam.tAz = isRelief ? 0.042 : 0.0;
+      cam.tPol = Math.PI * 0.5 + (isRelief ? 0.014 : 0.0);
+      cam.tRad = r;
+      cam.tTargetY = -0.06;
+      if (!smooth) {
+        cam.az = cam.tAz;
+        cam.pol = cam.tPol;
+        cam.rad = cam.tRad;
+        cam.targetY = cam.tTargetY;
+      }
+    }
+
+    const projMat = new Float32Array(16);
+    const viewMat = new Float32Array(16);
+    const modelMat = new Float32Array(16);
+    const mvMat = new Float32Array(16);
+    const mvpMat = new Float32Array(16);
+    const invMvpMat = new Float32Array(16);
+    const rayP0 = new Float32Array(3);
+    const rayP1 = new Float32Array(3);
+
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = 1;
+
+    function resize() {
+      viewW = Math.max(1, window.innerWidth);
+      viewH = Math.max(1, window.innerHeight);
+      dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      mat4Perspective(projMat, FOV_RAD, viewW / viewH, 0.1, 100.0);
+      gl.uniformMatrix4fv(loc.uProjection, false, projMat);
+      gl.uniform1f(loc.uPixelRatio, dpr);
+      gl.uniform1f(loc.uViewportHeight, viewH);
+    }
+    resize();
+    window.addEventListener('resize', () => {
+      resize();
+      if (state.activeGeo) resetCamera(false);
+    });
+
+    // Pointer + Multi-touch Orbit & Ripple
+    const ptr = {
+      active: false,
+      ndcX: 99,
+      ndcY: 99,
+      smoothX: 0,
+      smoothY: 0,
+      strength: 0,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      pointers: new Map(),
+      pinchDist: 0
+    };
+
+    function updateNdc(clientX, clientY) {
+      ptr.ndcX = (clientX / viewW) * 2 - 1;
+      ptr.ndcY = -(clientY / viewH) * 2 + 1;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture?.(e.pointerId);
+      ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      updateNdc(e.clientX, e.clientY);
+      if (ptr.pointers.size === 1) {
+        ptr.dragging = true;
+        ptr.lastX = e.clientX;
+        ptr.lastY = e.clientY;
+        canvas.classList.add('dragging');
+      } else if (ptr.pointers.size === 2) {
+        ptr.dragging = false;
+        const pts = Array.from(ptr.pointers.values());
+        ptr.pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+      ptr.active = true;
+      hintEl.classList.add('fade');
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      updateNdc(e.clientX, e.clientY);
+      ptr.active = true;
+
+      if (ptr.pointers.has(e.pointerId)) {
+        ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      if (ptr.pointers.size === 2) {
+        const pts = Array.from(ptr.pointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (ptr.pinchDist > 4) {
+          cam.tRad = Math.max(cam.minRad, Math.min(cam.maxRad, cam.tRad * (ptr.pinchDist / dist)));
+        }
+        ptr.pinchDist = dist;
+      } else if (ptr.dragging) {
+        const dx = e.clientX - ptr.lastX;
+        const dy = e.clientY - ptr.lastY;
+        ptr.lastX = e.clientX;
+        ptr.lastY = e.clientY;
+        cam.tAz -= dx * 0.0055;
+        cam.tPol = Math.max(0.26, Math.min(Math.PI - 0.26, cam.tPol - dy * 0.0055));
+      }
+    });
+
+    function endPointer(e) {
+      ptr.pointers.delete(e.pointerId);
+      if (ptr.pointers.size === 0) {
+        ptr.dragging = false;
+        canvas.classList.remove('dragging');
+        if (e.pointerType === 'touch') ptr.active = false;
+      } else if (ptr.pointers.size === 1) {
+        const remain = Array.from(ptr.pointers.values())[0];
+        ptr.lastX = remain.x;
+        ptr.lastY = remain.y;
+        ptr.dragging = true;
+      }
+    }
+
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+    canvas.addEventListener('pointerleave', () => {
+      if (!ptr.dragging) ptr.active = false;
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = Math.exp(e.deltaY * 0.0011);
+      cam.tRad = Math.max(cam.minRad, Math.min(cam.maxRad, cam.tRad * factor));
+    }, { passive: false });
+
+    canvas.addEventListener('dblclick', () => resetCamera(true));
+
+    /* =======================================================================
+       7. One-Click Camera Hand Gesture (Lazy-Loaded MediaPipe)
+       ======================================================================= */
+    const HAND_LINKS = [
+      [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+      [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
+      [13,17],[17,18],[18,19],[19,20],[0,17]
+    ];
+
+    const hand = {
+      active: false,
+      loading: false,
+      stream: null,
+      hands: null,
+      rafId: 0,
+      sending: false,
+      lastSend: 0,
+      detected: false,
+      devices: [],
+      deviceIdx: 0,
+      tYaw: 0, sYaw: 0,
+      tPitch: 0, sPitch: 0,
+      tPalmX: 0, sPalmX: 0,
+      tPalmY: 0, sPalmY: 0,
+      tSpread: 0, sSpread: 0,
+      tDepth: 1, sDepth: 1,
+      tNoise: 1, sNoise: 1,
+      strength: 0
+    };
+
+    let mpScriptBase = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/';
+    let mpPromise = null;
+
+    function loadMediaPipe() {
+      if (typeof window.Hands === 'function') return Promise.resolve();
+      if (mpPromise) return mpPromise;
+      const bases = [
+        'https://cdn.jsdelivr.net/npm/@mediapipe/hands/',
+        'https://unpkg.com/@mediapipe/hands/'
+      ];
+      mpPromise = new Promise((resolve, reject) => {
+        let idx = 0;
+        function tryNext() {
+          if (idx >= bases.length) {
+            mpPromise = null;
+            reject(new Error('手势模型加载失败'));
+            return;
+          }
+          const base = bases[idx++];
+          const s = document.createElement('script');
+          s.src = base + 'hands.js';
+          s.crossOrigin = 'anonymous';
+          s.onload = () => {
+            mpScriptBase = base;
+            resolve();
+          };
+          s.onerror = () => {
+            s.remove();
+            tryNext();
+          };
+          document.head.appendChild(s);
+        }
+        tryNext();
+      });
+      return mpPromise;
+    }
+
+    function drawCamFrame(landmarks) {
+      const w = camCanvas.width;
+      const h = camCanvas.height;
+      camCtx.save();
+      camCtx.clearRect(0, 0, w, h);
+      camCtx.translate(w, 0);
+      camCtx.scale(-1, 1);
+      if (camVideo.readyState >= 2) {
+        camCtx.drawImage(camVideo, 0, 0, w, h);
+      }
+      if (landmarks) {
+        camCtx.strokeStyle = 'rgba(104, 245, 155, 0.88)';
+        camCtx.lineWidth = 2;
+        for (let i = 0; i < HAND_LINKS.length; i++) {
+          const p1 = landmarks[HAND_LINKS[i][0]];
+          const p2 = landmarks[HAND_LINKS[i][1]];
+          camCtx.beginPath();
+          camCtx.moveTo(p1.x * w, p1.y * h);
+          camCtx.lineTo(p2.x * w, p2.y * h);
+          camCtx.stroke();
+        }
+        for (let i = 0; i < landmarks.length; i++) {
+          const p = landmarks[i];
+          const tip = i === 4 || i === 8 || i === 12 || i === 16 || i === 20;
+          camCtx.fillStyle = tip ? '#67d8ef' : '#80f7b3';
+          camCtx.beginPath();
+          camCtx.arc(p.x * w, p.y * h, tip ? 3.5 : 2.1, 0, Math.PI * 2);
+          camCtx.fill();
+        }
+      }
+      camCtx.restore();
+    }
+
+    function onHandResults(res) {
+      if (!hand.active) return;
+      const lm = res.multiHandLandmarks && res.multiHandLandmarks[0] || null;
+      drawCamFrame(lm);
+
+      if (!lm) {
+        hand.detected = false;
+        hand.tYaw = 0;
+        hand.tPitch = 0;
+        hand.tSpread = 0;
+        hand.tDepth = 1.0;
+        hand.tNoise = 1.0;
+        camStatus.textContent = '伸手互动';
+        return;
+      }
+
+      hand.detected = true;
+      const cx = (lm[0].x + lm[5].x + lm[9].x + lm[17].x) * 0.25;
+      const cy = (lm[0].y + lm[5].y + lm[9].y + lm[17].y) * 0.25;
+      const nx = (1.0 - cx - 0.5) * 2.0;
+      const ny = (0.5 - cy) * 2.0;
+
+      const hw = state.activeGeo ? state.activeGeo.halfW : 3.0;
+      const hh = state.activeGeo ? state.activeGeo.halfH : 2.5;
+      hand.tYaw = nx * 0.44;
+      hand.tPitch = -ny * 0.26;
+      hand.tPalmX = nx * hw * 0.94;
+      hand.tPalmY = ny * hh * 0.94;
+
+      const va = camVideo.videoWidth && camVideo.videoHeight ? camVideo.videoWidth / camVideo.videoHeight : 4 / 3;
+      const d2 = (a, b) => Math.hypot((lm[a].x - lm[b].x) * va, lm[a].y - lm[b].y);
+      const palm = Math.max(0.08, d2(9, 0));
+      const ext = (tip, pip, mcp) => {
+        const dt = d2(tip, 0);
+        return dt > d2(pip, 0) * 1.07 && dt > d2(mcp, 0) * 1.28;
+      };
+      const ratio = (tip, mcp) => d2(tip, 0) / Math.max(0.04, d2(mcp, 0));
+
+      const fCount = (ext(8,6,5) ? 1 : 0) + (ext(12,10,9) ? 1 : 0) + (ext(16,14,13) ? 1 : 0) + (ext(20,18,17) ? 1 : 0);
+      const thumbExt = d2(4, 17) > d2(3, 17) * 1.12 && d2(4, 5) > palm * 0.42;
+      const avgRatio = (ratio(8,5) + ratio(12,9) + ratio(16,13) + ratio(20,17)) * 0.25;
+      const openVal = Math.max(0, Math.min(1, ((avgRatio - 0.96) / 0.78) * 0.78 + Math.max(0, Math.min(1, (d2(4,8) / palm - 0.30) / 0.95)) * 0.22));
+
+      if (fCount === 0 && openVal < 0.38) {
+        hand.tSpread = -0.22;
+        hand.tDepth = 0.16;
+        hand.tNoise = 0.2;
+        camStatus.textContent = '握拳 · 聚拢';
+      } else if (fCount === 4 || (fCount >= 3 && thumbExt && openVal > 0.56) || openVal > 0.68) {
+        const amt = Math.max(0.32, Math.min(1, (openVal - 0.42) / 0.52));
+        hand.tSpread = 0.28 + amt * 0.72;
+        hand.tDepth = 1.35 + amt * 0.85;
+        hand.tNoise = 1.30;
+        camStatus.textContent = '张开 · 扩散';
+      } else {
+        hand.tSpread = (openVal - 0.44) * 0.75;
+        hand.tDepth = 0.80 + openVal * 0.60;
+        hand.tNoise = 1.0;
+        camStatus.textContent = '手势跟随';
+      }
+    }
+
+    async function handLoop(now) {
+      if (!hand.active) return;
+      hand.rafId = requestAnimationFrame(handLoop);
+      if (document.hidden || hand.sending || now - hand.lastSend < (isMobile ? 65 : 42)) return;
+      if (camVideo.readyState < 2 || camVideo.videoWidth === 0) return;
+
+      if (!hand.hands) {
+        drawCamFrame(null);
+        return;
+      }
+      hand.lastSend = now;
+      hand.sending = true;
+      try {
+        await hand.hands.send({ image: camVideo });
+      } catch (_e) {
+      } finally {
+        hand.sending = false;
+      }
+    }
+
+    async function openCameraStream(deviceId) {
+      if (hand.stream) {
+        hand.stream.getTracks().forEach((t) => t.stop());
+        hand.stream = null;
+      }
+      const constraints = deviceId
+        ? { deviceId: { exact: deviceId }, width: { ideal: 320 }, height: { ideal: 240 } }
+        : { facingMode: { ideal: 'user' }, width: { ideal: 320 }, height: { ideal: 240 } };
+
+      try {
+        return await navigator.mediaDevices.getUserMedia({ video: constraints, audio: false });
+      } catch (_e) {
+        return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+    }
+
+    async function startCamera(deviceId = '') {
+      if (hand.loading) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('请通过 HTTPS 网址打开以开启摄像头');
+        return;
+      }
+
+      hand.loading = true;
+      camLabel.textContent = '连接中';
+      camStatus.textContent = '请求摄像头...';
+
+      try {
+        // Start camera stream & load MediaPipe script in parallel for instant UX
+        const mpTask = loadMediaPipe();
+        const stream = await openCameraStream(deviceId);
+
+        hand.stream = stream;
+        camVideo.srcObject = stream;
+        await camVideo.play();
+
+        camPip.classList.add('visible');
+        btnCam.classList.add('cam-on');
+        camLabel.textContent = '关闭';
+        camStatus.textContent = '加载手势...';
+        hand.active = true;
+        hand.rafId = requestAnimationFrame(handLoop);
+
+        // Detect multiple cameras silently; only show switch button if >= 2
+        navigator.mediaDevices.enumerateDevices?.().then((list) => {
+          hand.devices = list.filter((d) => d.kind === 'videoinput');
+          btnCamSwitch.classList.toggle('multi', hand.devices.length > 1);
+        }).catch(() => {});
+
+        await mpTask;
+        if (!hand.active) return;
+
+        if (!hand.hands) {
+          hand.hands = new window.Hands({
+            locateFile: (file) => mpScriptBase + file
+          });
+          hand.hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 0,
+            minDetectionConfidence: 0.6,
+            minTrackingConfidence: 0.55
+          });
+          hand.hands.onResults(onHandResults);
+        }
+        camStatus.textContent = '伸手互动';
+        showToast('摄像头手势已开启：张开扩散 · 握拳聚拢 · 移动跟随');
+      } catch (err) {
+        stopCamera(true);
+        const msg = err && err.name === 'NotAllowedError'
+          ? '未获得摄像头权限，请在浏览器地址栏允许访问'
+          : (err && err.message ? err.message : '未检测到可用摄像头');
+        showToast(msg, 3200);
+      } finally {
+        hand.loading = false;
+      }
+    }
+
+    function stopCamera(silent = false) {
+      hand.active = false;
+      hand.detected = false;
+      if (hand.rafId) {
+        cancelAnimationFrame(hand.rafId);
+        hand.rafId = 0;
+      }
+      if (hand.stream) {
+        hand.stream.getTracks().forEach((t) => t.stop());
+        hand.stream = null;
+      }
+      camVideo.srcObject = null;
+      camCtx.clearRect(0, 0, camCanvas.width, camCanvas.height);
+      camPip.classList.remove('visible');
+      btnCam.classList.remove('cam-on');
+      camLabel.textContent = '手势';
+      hand.tYaw = hand.tPitch = hand.tSpread = 0;
+      hand.tDepth = hand.tNoise = 1.0;
+      if (!silent) showToast('已关闭摄像头');
+    }
+
+    /* =======================================================================
+       8. UI Event Wiring
+       ======================================================================= */
+    btnMural.addEventListener('click', () => loadPreset('mural'));
+    btnGrotto.addEventListener('click', () => loadPreset('grotto'));
+
+    btnModePaint.addEventListener('click', () => {
+      if (state.sourceImg && state.mode !== 'paint') {
+        renderSource(state.sourceKey, state.sourceImg, 'paint', false);
+      }
+    });
+
+    btnModeRelief.addEventListener('click', () => {
+      if (state.sourceImg && state.mode !== 'relief') {
+        renderSource(state.sourceKey, state.sourceImg, 'relief', false);
+      }
+    });
+
+    btnUpload.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) loadUserFile(f);
+      fileInput.value = '';
+    });
+
+    btnCam.addEventListener('click', () => {
+      if (hand.active) stopCamera(); else startCamera();
+    });
+    btnCamClose.addEventListener('click', () => stopCamera());
+    btnCamSwitch.addEventListener('click', () => {
+      if (hand.devices.length < 2) return;
+      hand.deviceIdx = (hand.deviceIdx + 1) % hand.devices.length;
+      startCamera(hand.devices[hand.deviceIdx].deviceId);
+    });
+
+    btnReset.addEventListener('click', () => resetCamera(true));
+
+    // Drag & Drop + Clipboard Paste Image Support
+    let dragDepth = 0;
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragDepth++;
+      dropMask.classList.add('active');
+    });
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) dropMask.classList.remove('active');
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      dropMask.classList.remove('active');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) loadUserFile(f);
+    });
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const f = items[i].getAsFile();
+          if (f) loadUserFile(f);
+          break;
+        }
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'r' || e.key === 'R') resetCamera(true);
+    });
+
+    /* =======================================================================
+       9. Main Render Loop (Pauses cleanly when tab hidden)
+       ======================================================================= */
+    let lastTs = performance.now();
+    let elapsed = 0;
+    let rafId = 0;
+
+    function frame(now) {
+      rafId = requestAnimationFrame(frame);
+      if (document.hidden || !state.activeGeo) {
+        lastTs = now;
+        return;
+      }
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
+      lastTs = now;
+      elapsed += dt;
+
+      const damp = 1.0 - Math.exp(-dt * 10.5);
+      cam.az += (cam.tAz - cam.az) * damp;
+      cam.pol += (cam.tPol - cam.pol) * damp;
+      cam.rad += (cam.tRad - cam.rad) * damp;
+      cam.targetY += (cam.tTargetY - cam.targetY) * damp;
+
+      const handDamp = 1.0 - Math.exp(-dt * 6.5);
+      const palmDamp = 1.0 - Math.exp(-dt * 11.0);
+      hand.sYaw += (hand.tYaw - hand.sYaw) * handDamp;
+      hand.sPitch += (hand.tPitch - hand.sPitch) * handDamp;
+      hand.sPalmX += (hand.tPalmX - hand.sPalmX) * palmDamp;
+      hand.sPalmY += (hand.tPalmY - hand.sPalmY) * palmDamp;
+      hand.sSpread += (hand.tSpread - hand.sSpread) * handDamp;
+      hand.sDepth += (hand.tDepth - hand.sDepth) * handDamp;
+      hand.sNoise += (hand.tNoise - hand.sNoise) * handDamp;
+      const handStrengthTarget = hand.active && hand.detected ? 1.0 : 0.0;
+      hand.strength += (handStrengthTarget - hand.strength) * handDamp;
+
+      const sinP = Math.sin(cam.pol);
+      const eyeX = cam.rad * sinP * Math.sin(cam.az);
+      const eyeY = cam.targetY + cam.rad * Math.cos(cam.pol);
+      const eyeZ = cam.rad * sinP * Math.cos(cam.az);
+
+      mat4LookAt(viewMat, eyeX, eyeY, eyeZ, 0, cam.targetY, 0);
+      mat4RotYX(modelMat, hand.sYaw, hand.sPitch);
+      mat4Mul(mvMat, viewMat, modelMat);
+      mat4Mul(mvpMat, projMat, mvMat);
+
+      // Ray-plane intersection (local Z = 0) for pointer ripple & dynamic gallery lighting
+      if (ptr.active && !hand.active && !ptr.dragging && mat4Invert(invMvpMat, mvpMat)) {
+        unprojectPoint(invMvpMat, ptr.ndcX, ptr.ndcY, -1.0, rayP0);
+        unprojectPoint(invMvpMat, ptr.ndcX, ptr.ndcY, 1.0, rayP1);
+        const dz = rayP1[2] - rayP0[2];
+        if (Math.abs(dz) > 1e-5) {
+          const t = -rayP0[2] / dz;
+          const hx = rayP0[0] + (rayP1[0] - rayP0[0]) * t;
+          const hy = rayP0[1] + (rayP1[1] - rayP0[1]) * t;
+          if (Math.abs(hx) < state.activeGeo.halfW * 1.28 && Math.abs(hy) < state.activeGeo.halfH * 1.28) {
+            const pLerp = 1.0 - Math.exp(-dt * 15.0);
+            ptr.smoothX += (hx - ptr.smoothX) * pLerp;
+            ptr.smoothY += (hy - ptr.smoothY) * pLerp;
+            ptr.strength += (1.0 - ptr.strength) * (1.0 - Math.exp(-dt * 9.0));
+          } else {
+            ptr.strength *= Math.exp(-dt * 7.0);
+          }
+        }
+      } else {
+        ptr.strength *= Math.exp(-dt * 8.0);
+      }
+
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniformMatrix4fv(loc.uModelView, false, mvMat);
+      gl.uniform1f(loc.uTime, elapsed);
+      gl.uniform1f(loc.uGestureSpread, hand.sSpread);
+      gl.uniform1f(loc.uGestureDepthScale, hand.sDepth);
+      gl.uniform1f(loc.uGestureNoiseScale, hand.sNoise);
+
+      if (hand.active && hand.strength > 0.02) {
+        gl.uniform3f(loc.uPointerPos, hand.sPalmX, hand.sPalmY, 0.0);
+        gl.uniform1f(loc.uPointerStrength, hand.strength);
+        gl.uniform1f(loc.uPointerIsHand, 1.0);
+      } else {
+        gl.uniform3f(loc.uPointerPos, ptr.smoothX, ptr.smoothY, 0.0);
+        gl.uniform1f(loc.uPointerStrength, ptr.strength);
+        gl.uniform1f(loc.uPointerIsHand, 0.0);
+      }
+
+      gl.drawArrays(gl.POINTS, 0, state.activeGeo.count);
+    }
+
+    // Boot immediately with Mural, then silently prefetch Grotto during idle time
+    loadPreset('mural', true).then(() => {
+      const prefetch = () => { loadImage(PRESETS.grotto.url).catch(() => {}); };
+      if ('requestIdleCallback' in window) requestIdleCallback(prefetch, { timeout: 2000 });
+      else setTimeout(prefetch, 800);
+    });
+
+    rafId = requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>

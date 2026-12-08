@@ -2006,19 +2006,185 @@
     return localMatches;
   }
 
+  var TRAD_CHAR_RE = /[國蘭倫臺廣東區灣島點館鐵塔門亞馬歐蘇紐華萬際學機場聖羅薩維漢萊邁爾]/g;
+
+  function hasCjkText(str) {
+    return /[\u3400-\u9fff]/.test(String(str || ""));
+  }
+
+  function cleanPlaceText(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    var parts = s
+      .split(/\s*[/;｜|]\s*/)
+      .map(function (p) { return p.trim(); })
+      .filter(Boolean);
+    if (!parts.length) return "";
+    if (parts.length === 1) return parts[0];
+    var cjkParts = parts.filter(hasCjkText);
+    if (cjkParts.length >= 2) {
+      var best = cjkParts[0];
+      var bestScore = (best.match(TRAD_CHAR_RE) || []).length;
+      for (var i = 1; i < cjkParts.length; i++) {
+        var sc = (cjkParts[i].match(TRAD_CHAR_RE) || []).length;
+        if (sc < bestScore) {
+          best = cjkParts[i];
+          bestScore = sc;
+        }
+      }
+      return best;
+    }
+    return parts[0];
+  }
+
   function dedupeSearchItems(items) {
-    var seen = {};
     var out = [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       if (!it || typeof it.lng !== "number" || typeof it.lat !== "number") continue;
-      var key = String(it.name || "").toLowerCase() + "|" + it.lng.toFixed(2) + "," + it.lat.toFixed(2);
-      if (seen[key]) continue;
-      seen[key] = true;
+      var z = typeof it.zoom === "number" ? it.zoom : 15;
+      var threshold = z <= 6.5 ? 0.5 : z <= 13 ? 0.12 : 0.012;
+      var dup = null;
+      for (var j = 0; j < out.length; j++) {
+        var ex = out[j];
+        var dist = Math.hypot(it.lng - ex.lng, it.lat - ex.lat);
+        var sameNameNear =
+          String(it.name || "").toLowerCase() === String(ex.name || "").toLowerCase() && dist <= 0.35;
+        if (dist <= threshold || sameNameNear) {
+          dup = ex;
+          break;
+        }
+      }
+      if (dup) {
+        if (!dup.sub && it.sub) dup.sub = it.sub;
+        continue;
+      }
       out.push(it);
       if (out.length >= 6) break;
     }
     return out;
+  }
+
+  function pickDirectZoom(kind, rawType) {
+    var k = String(kind || "").toLowerCase();
+    var t = String(rawType || "").toLowerCase();
+    if (k === "country" || t === "country" || k.indexOf("pcl") === 0 || t.indexOf("pcl") === 0) return 5.8;
+    if (k === "state" || k === "province" || k === "region" || t === "state" || t === "adm1") return 8.2;
+    if (k === "city" || k === "municipality" || t === "city" || t === "pplc" || t.indexOf("ppla") === 0 || t === "ppl") return 12.4;
+    if (k === "town" || k === "county" || k === "district" || k === "suburb") return 13.8;
+    if (/^(museum|attraction|monument|tower|castle|palace|building|memorial|artwork|university|station|airport|stadium|park|zoo|bridge|hotel|historic|tourism|amenity|leisure)$/.test(k)) return 16.0;
+    return 15.0;
+  }
+
+  function fetchDirectFallbackGeocode(query, signal) {
+    var queryIsCJK = hasCjkText(query);
+    var qLow = query.toLowerCase();
+    function exactBonus(name, w) {
+      var n = String(name || "").trim().toLowerCase();
+      if (!n) return 0;
+      if (n === qLow) return w;
+      if (n.indexOf(qLow) === 0 || qLow.indexOf(n) === 0) return w * 0.45;
+      return 0;
+    }
+
+    var omUrl = "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(query) + "&count=5&language=zh&format=json";
+    var nmUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&q=" + encodeURIComponent(query) + "&accept-language=zh-CN,zh,en&addressdetails=1&namedetails=1&limit=6";
+    var phUrl = "https://photon.komoot.io/api/?q=" + encodeURIComponent(query) + "&limit=6";
+
+    var omReq = fetch(omUrl, { signal: signal })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        return ((d && d.results) || []).map(function (r) {
+          var name = cleanPlaceText(r.name || query) || query;
+          var countryStr = cleanPlaceText(r.country || "");
+          var admin1 = cleanPlaceText(r.admin1 || "");
+          var sub = [countryStr, admin1].filter(function (v, idx, arr) {
+            return v && v.toLowerCase() !== name.toLowerCase() && arr.indexOf(v) === idx;
+          }).join(" ");
+          var fc = String(r.feature_code || "").toUpperCase();
+          var base = fc.indexOf("PCL") === 0 ? 1.15 : (fc === "PPLC" ? 0.95 : fc.indexOf("PPLA") === 0 ? 0.82 : 0.62);
+          return {
+            name: name,
+            sub: sub,
+            lng: Number(r.longitude),
+            lat: Number(r.latitude),
+            zoom: pickDirectZoom(fc, fc),
+            queryRef: query,
+            admin: { country: countryStr, countryCode: String(r.country_code || "").toUpperCase(), state: admin1, label: name },
+            _score: base + exactBonus(name, 0.35)
+          };
+        });
+      })
+      .catch(function () { return []; });
+
+    var nmReq = fetch(nmUrl, { signal: signal })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        return (Array.isArray(rows) ? rows : []).map(function (item) {
+          var nd = item.namedetails || {};
+          var addr = item.address || {};
+          var firstPart = String(item.display_name || "").split(",")[0] || query;
+          var rawName = queryIsCJK
+            ? (nd["name:zh-Hans"] || nd["name:zh-CN"] || nd["name:zh"] || item.name || firstPart)
+            : (nd["name:zh-Hans"] || nd["name:zh"] || item.name || nd["name:en"] || firstPart);
+          var name = cleanPlaceText(rawName) || cleanPlaceText(firstPart) || query;
+          var cStr = cleanPlaceText(addr.country);
+          var aStr = cleanPlaceText(addr.state || addr.province || addr.city || addr.town);
+          var sub = [cStr, aStr].filter(function (v, idx, arr) {
+            return v && v.toLowerCase() !== name.toLowerCase() && arr.indexOf(v) === idx;
+          }).join(" ");
+          if (!sub && nd["name:en"]) {
+            var enN = cleanPlaceText(nd["name:en"]);
+            if (enN && enN.toLowerCase() !== name.toLowerCase()) sub = enN;
+          }
+          var kind = item.addresstype || item.type || item.class || "";
+          return {
+            name: name,
+            sub: sub,
+            lng: parseFloat(item.lon),
+            lat: parseFloat(item.lat),
+            zoom: pickDirectZoom(kind, item.class || item.type),
+            queryRef: query,
+            admin: { country: cStr, countryCode: String(addr.country_code || "").toUpperCase(), state: aStr, city: cleanPlaceText(addr.city || addr.town || ""), label: name },
+            _score: 0.60 + Math.min(0.65, Number(item.importance || 0.25)) + exactBonus(name, 0.35) + (item.addresstype === "country" ? 0.18 : 0)
+          };
+        });
+      })
+      .catch(function () { return []; });
+
+    var phReq = fetch(phUrl, { signal: signal })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (fc) {
+        return ((fc && fc.features) || [])
+          .filter(function (f) { return f.geometry && f.geometry.coordinates && f.properties; })
+          .map(function (f) {
+            var p = f.properties;
+            var coords = f.geometry.coordinates;
+            var name = cleanPlaceText(p.name || p.city || p.state || p.country || query) || query;
+            var sub = [cleanPlaceText(p.country), cleanPlaceText(p.state || p.city)].filter(function (v, idx, arr) {
+              return v && v.toLowerCase() !== name.toLowerCase() && arr.indexOf(v) === idx;
+            }).join(" ");
+            return {
+              name: name,
+              sub: sub,
+              lng: Number(coords[0]),
+              lat: Number(coords[1]),
+              zoom: pickDirectZoom(p.type, p.osm_value || p.osm_key),
+              queryRef: query,
+              admin: { country: cleanPlaceText(p.country), countryCode: String(p.countrycode || "").toUpperCase(), state: cleanPlaceText(p.state), city: cleanPlaceText(p.city || p.county || ""), label: name },
+              _score: queryIsCJK ? (0.32 + exactBonus(name, 0.28)) : (0.72 + exactBonus(name, 0.35))
+            };
+          });
+      })
+      .catch(function () { return []; });
+
+    return Promise.all([nmReq, omReq, phReq]).then(function (groups) {
+      var merged = [].concat(groups[0] || [], groups[1] || [], groups[2] || []);
+      merged.sort(function (a, b) { return (b._score || 0) - (a._score || 0); });
+      return dedupeSearchItems(merged.map(function (it) {
+        return { name: it.name, sub: it.sub, lng: it.lng, lat: it.lat, zoom: it.zoom, queryRef: it.queryRef, admin: it.admin };
+      }));
+    });
   }
 
   function updateCmdSelection(nextIdx) {
@@ -2105,38 +2271,37 @@
     }
 
     fetch(
-      "https://photon.komoot.io/api/?q=" + encodeURIComponent(query) + "&limit=6",
+      "/api/geocode?q=" + encodeURIComponent(query) + "&limit=6",
       { signal: searchCtrl.signal }
     )
-      .then(function (r) { if (!r.ok) throw new Error("HTTP"); return r.json(); })
-      .then(function (fc) {
+      .then(function (r) {
+        if (!r.ok) throw new Error("EDGE_FALLBACK");
+        return r.json();
+      })
+      .then(function (payload) {
+        var edgeList = (payload && Array.isArray(payload.results) ? payload.results : []).map(function (it) {
+          return {
+            name: cleanPlaceText(it.name || query) || query,
+            sub: cleanPlaceText(it.sub || ""),
+            lng: Number(it.lng),
+            lat: Number(it.lat),
+            zoom: typeof it.zoom === "number" ? it.zoom : 15.0,
+            queryRef: query,
+            admin: it.admin || { label: it.name || query }
+          };
+        });
+        if (!edgeList.length) {
+          return fetchDirectFallbackGeocode(query, searchCtrl.signal);
+        }
+        return edgeList;
+      })
+      .catch(function (err) {
+        if (err && err.name === "AbortError") throw err;
+        return fetchDirectFallbackGeocode(query, searchCtrl.signal);
+      })
+      .then(function (remoteList) {
         if (seq !== searchRequestSeq || query !== activeSearchQuery) return;
-        var feats = (fc && fc.features) || [];
-        var photonList = feats
-          .filter(function (f) { return f.geometry && f.geometry.coordinates && f.properties; })
-          .map(function (f) {
-            var p = f.properties;
-            var coords = f.geometry.coordinates;
-            var name = p.name || p.city || p.state || p.country || query;
-            var sub = buildPreciseLabel([p.country, p.state || p.city]);
-            return {
-              name: name,
-              sub: sub,
-              lng: coords[0],
-              lat: coords[1],
-              zoom: p.type === "country" ? 6.5 : p.type === "state" ? 8.5 : 14.8,
-              queryRef: query,
-              admin: {
-                country: p.country || "",
-                countryCode: (p.countrycode || "").toUpperCase(),
-                state: p.state || "",
-                city: p.city || p.county || "",
-                label: buildPreciseLabel([p.city || p.state || p.country, name])
-              }
-            };
-          });
-
-        var combined = dedupeSearchItems(localMatches.concat(photonList));
+        var combined = dedupeSearchItems(localMatches.concat(remoteList || []));
         if (!combined.length) {
           state.cmdResults = [];
           state.cmdSelectedIdx = -1;
@@ -3387,7 +3552,7 @@
       }
       searchDebounceTimer = setTimeout(function () {
         fetchSearchCandidates(q);
-      }, 220);
+      }, 260);
     }
 
     els.citySearchForm.addEventListener("submit", function (e) {

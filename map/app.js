@@ -99,6 +99,19 @@
     theme: "dark",
     solarPhase: "night",
     is3D: false,
+    isRealism: true,
+    dioramaActive: false,
+    dioramaMounted: false,
+    cameraMode: "persp", // "persp" | "ortho"
+    groundMode: "vector", // "vector" | "satellite" (Ground B selected after M2 empirical A/B test)
+    timeOverrideHours: null,
+    tiltShiftEnabled: true,
+    showTrees: true,
+    showClouds: true,
+    showTraffic: true,
+    minimapOpen: typeof window !== "undefined" ? window.innerWidth > 640 : true,
+    timelapsePlaying: false,
+    effectiveWeatherMode: "clear",
     threeMounted: false,
     anchorName: "香港 中环",
     currentAdmin: {
@@ -139,6 +152,9 @@
   };
 
   var map = null;
+  var dioramaLayer = null;
+  var esriErrorCount = 0;
+  var manualCameraTaken = false;
   var weatherCanvasCtrl = null;
   var demSource = null;
   var contoursAvailable = false;
@@ -390,6 +406,70 @@
     };
   }
 
+  function getRealismGroundPalette(solarPhase) {
+    var phase = solarPhase || state.solarPhase || "morning";
+    if (phase === "night") {
+      return {
+        bg: "#101318",
+        landcover: "#14181f",
+        wood: "#122419",
+        grass: "#14271b",
+        landuseCommercial: "#181c24",
+        landuseEducation: "#191c22",
+        landuseHospital: "#1a1d24",
+        landuseResidential: "#13171e",
+        landuseIndustrial: "#161920",
+        park: "#13261b",
+        parkLine: "#1e3d2b",
+        water: "#0c1b29",
+        waterLine: "#1c3f5e",
+        aeroway: "#1a1f28",
+        hillShadow: "#05070a",
+        hillHighlight: "#262c38",
+        roadMinor: "#1a1e26",
+        roadSecondary: "#171c24",
+        roadPrimaryCasing: "#383024",
+        roadPrimary: "#13171f",
+        roadMotorway: "#0e1219",
+        roadMarking: "rgba(245, 205, 138, 0.34)",
+        railBase: "#32394a",
+        railTick: "#11141a",
+        labelText: "#dfe4ed",
+        labelHalo: "#090b0f"
+      };
+    }
+    var isTwilight = phase === "dawn" || phase === "dusk";
+    var isGolden = phase === "golden";
+    return {
+      bg: isTwilight ? "#2b2f38" : isGolden ? "#45423d" : "#444952",
+      landcover: isTwilight ? "#313640" : "#4b515b",
+      wood: isTwilight ? "#1f3c26" : "#2b5e31",
+      grass: isTwilight ? "#28482d" : "#3a703e",
+      landuseCommercial: isTwilight ? "#3a3944" : "#4f535d",
+      landuseEducation: isTwilight ? "#3d3b42" : "#55575f",
+      landuseHospital: isTwilight ? "#3d3940" : "#535259",
+      landuseResidential: isTwilight ? "#343740" : "#494e57",
+      landuseIndustrial: isTwilight ? "#313640" : "#444a53",
+      park: isTwilight ? "#25442a" : "#336b38",
+      parkLine: "#4d8a53",
+      water: isTwilight ? "#172d42" : "#1c4360",
+      waterLine: isTwilight ? "#31587a" : "#3e76a0",
+      aeroway: "#343840",
+      hillShadow: "#14171c",
+      hillHighlight: isGolden ? "#7a6f62" : "#626974",
+      roadMinor: isTwilight ? "#22262e" : "#272c34",
+      roadSecondary: isTwilight ? "#1e2229" : "#21262d",
+      roadPrimaryCasing: isTwilight ? "#3a404b" : "#555d69",
+      roadPrimary: isTwilight ? "#191d23" : "#1c2128",
+      roadMotorway: isTwilight ? "#15181e" : "#171b21",
+      roadMarking: isTwilight ? "rgba(220, 212, 196, 0.48)" : "rgba(238, 234, 220, 0.65)",
+      railBase: "#49505e",
+      railTick: "#21252d",
+      labelText: "#eef1f6",
+      labelHalo: "rgba(14, 17, 22, 0.88)"
+    };
+  }
+
   function buildLanduseColorExpr(p) {
     return [
       "match",
@@ -464,6 +544,12 @@
         encoding: "terrarium",
         tileSize: 256,
         maxzoom: 14
+      },
+      "esri-imagery": {
+        type: "raster",
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+        tileSize: 256,
+        maxzoom: 18
       }
     };
 
@@ -492,6 +578,18 @@
 
     var layers = [
       { id: "background", type: "background", paint: { "background-color": p.bg } },
+      {
+        id: "diorama-satellite-ground",
+        type: "raster",
+        source: "esri-imagery",
+        layout: { visibility: "none" },
+        paint: {
+          "raster-opacity": 0.96,
+          "raster-saturation": -0.18,
+          "raster-brightness-max": 0.92,
+          "raster-contrast": 0.08
+        }
+      },
       { id: "landcover", type: "fill", source: "openmaptiles", "source-layer": "landcover", paint: { "fill-color": p.landcover, "fill-opacity": 0.45 } },
       { id: "landcover-wood", type: "fill", source: "openmaptiles", "source-layer": "landcover", filter: ["==", ["get", "class"], "wood"], paint: { "fill-color": p.wood, "fill-opacity": 0.65 } },
       { id: "landcover-grass", type: "fill", source: "openmaptiles", "source-layer": "landcover", filter: ["in", ["get", "class"], ["literal", ["grass", "wetland", "farmland"]]], paint: { "fill-color": p.grass, "fill-opacity": 0.55 } },
@@ -538,6 +636,16 @@
       { id: "roads-primary-casing", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 13, filter: ["in", ["get", "class"], ["literal", ["primary", "trunk"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": p.roadPrimaryCasing, "line-width": ["interpolate", ["linear"], ["zoom"], 13, 3.2, 16, 6.4] } },
       { id: "roads-primary", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ["primary", "trunk"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": p.roadPrimary, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.0, 16, 3.4] } },
       { id: "roads-motorway", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["==", ["get", "class"], "motorway"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": p.roadMotorway, "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.1, 16, 4.2] } },
+      {
+        id: "roads-diorama-markings",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        minzoom: 14,
+        filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary"]]],
+        layout: { visibility: "none", "line-cap": "butt", "line-join": "round" },
+        paint: { "line-color": "rgba(232, 228, 214, 0.56)", "line-width": 0.9, "line-dasharray": [2.4, 3.0] }
+      },
       {
         id: "roads-night-pulse",
         type: "line",
@@ -679,11 +787,23 @@
     }
   }
 
+  function updateDioramaDeckTimeUI() {
+    if (!state.solarInfo) return;
+    if (els.dioramaClockText) els.dioramaClockText.textContent = state.solarInfo.localTime || "--:--";
+    if (els.dioramaPhaseText) els.dioramaPhaseText.textContent = state.solarInfo.label || "";
+    if (els.dioramaTimeSlider && typeof state.solarInfo.localHours === "number") {
+      els.dioramaTimeSlider.value = state.solarInfo.localHours.toFixed(1);
+    }
+    if (els.dioramaLiveBtn) {
+      els.dioramaLiveBtn.classList.toggle("is-active", state.timeOverrideHours === null);
+    }
+  }
+
   function syncCultureAndSolar(lat, lng, placeInfo) {
     if (!window.TopoCulture) return;
     var prevPhase = state.solarPhase;
     state.activeRegion = window.TopoCulture.resolveRegion(lat, lng, placeInfo);
-    state.solarInfo = window.TopoCulture.computeSolarPhase(lat, lng, new Date());
+    state.solarInfo = window.TopoCulture.computeSolarPhase(lat, lng, new Date(), state.timeOverrideHours);
 
     if (els.solarBadge && state.solarInfo) {
       els.solarBadge.textContent = state.solarInfo.label + " " + state.solarInfo.localTime;
@@ -692,20 +812,24 @@
       state.solarPhase = state.solarInfo.phase || "night";
       document.documentElement.setAttribute("data-solar", state.solarPhase);
     }
+    updateDioramaDeckTimeUI();
     if (weatherCanvasCtrl && state.solarInfo && typeof weatherCanvasCtrl.setSolarPhase === "function") {
       weatherCanvasCtrl.setSolarPhase(state.solarPhase);
     }
 
     if (state.themeMode === "auto" && state.solarInfo) {
       var desired = resolveAutoThemeForSolar(state.solarPhase);
-      applyResolvedTheme(desired, prevPhase !== state.solarPhase);
-    } else if (prevPhase !== state.solarPhase) {
+      applyResolvedTheme(desired, prevPhase !== state.solarPhase || state.dioramaActive);
+    } else if (prevPhase !== state.solarPhase || state.dioramaActive) {
       applyThemeToMap();
       applySolarLighting();
     } else {
       applySolarLighting();
     }
 
+    if (dioramaLayer && typeof dioramaLayer.markLightDirty === "function") {
+      dioramaLayer.markLightDirty();
+    }
     if (state.is3D) syncTerrainForState();
     if (state.nearbyOpen && !state.selectedPlace) {
       renderNearbySheet();
@@ -816,6 +940,7 @@
 
   function applyEffectiveWeather() {
     var mode = getEffectiveWeatherMode();
+    state.effectiveWeatherMode = mode;
     var isLive = state.weatherOverride === "live";
     var tempText = state.liveWeather.temp !== "--" ? state.liveWeather.temp + "°C" : "--°";
     var labelText = isLive ? state.liveWeather.label : window.TopoWeather.LABELS[mode] || mode;
@@ -831,6 +956,9 @@
     document.querySelectorAll(".weather-seg").forEach(function (btn) {
       btn.classList.toggle("is-active", btn.getAttribute("data-weather") === state.weatherOverride);
     });
+    document.querySelectorAll(".diorama-weather-btn").forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-diorama-weather") === state.weatherOverride);
+    });
 
     if (weatherCanvasCtrl) {
       weatherCanvasCtrl.setMode(mode, {
@@ -841,6 +969,10 @@
     if (window.TopoSound && typeof window.TopoSound.setWeather === "function") {
       window.TopoSound.setWeather(mode);
     }
+    if (dioramaLayer && typeof dioramaLayer.markLightDirty === "function") {
+      dioramaLayer.markLightDirty();
+    }
+    if (map) map.triggerRepaint();
   }
 
   function syncWeatherForCoords(lat, lng, force) {
@@ -1264,7 +1396,7 @@
 
     var queryLayers = [
       "poi-query-layer",
-      state.is3D ? "building-3d" : "building-footprint",
+      (state.is3D && !state.dioramaActive) ? "building-3d" : "building-footprint",
       "roads-motorway",
       "roads-primary",
       "roads-secondary",
@@ -1555,6 +1687,10 @@
       if (map.getTerrain()) {
         try { map.setTerrain(null); } catch (_) {}
       }
+      if (state.cameraMode === "ortho") {
+        setMapFov(38);
+      }
+      syncDioramaState();
       var cur = map.getCenter();
       var fromPt = (fOpts.fromCoord && typeof fOpts.fromCoord[0] === "number")
         ? fOpts.fromCoord
@@ -1571,7 +1707,11 @@
         endBearing: endBearing,
         theme: state.theme,
         onArrive: function () {
+          if (state.is3D && state.isRealism && state.cameraMode === "ortho") {
+            setMapFov(17);
+          }
           if (state.is3D) syncTerrainForState();
+          syncDioramaState();
           if (typeof fOpts.onArrive === "function") fOpts.onArrive();
         }
       });
@@ -1585,7 +1725,10 @@
         essential: true
       });
       if (typeof fOpts.onArrive === "function") {
-        setTimeout(fOpts.onArrive, 1380);
+        setTimeout(function () {
+          syncDioramaState();
+          fOpts.onArrive();
+        }, 1380);
       }
     }
   }
@@ -1608,8 +1751,8 @@
         var lat = pos.coords.latitude;
         state.userLocation = { lng: lng, lat: lat };
         syncUserMarker();
-        // On passive initial load with ?pin= share link, record GPS origin without hijacking the shared pin flight
-        if (!isManualReset && hasDeepLinkPin) return;
+        // On passive initial load with ?pin= share link or after manual nav, record GPS origin without hijacking camera
+        if (!isManualReset && (hasDeepLinkPin || manualCameraTaken)) return;
         teleportTo(lng, lat, "我的位置", 15.4, null, { skipFlight: !isManualReset });
         if (isManualReset) showToast("已复位至当前实时位置", 1800);
       },
@@ -1976,10 +2119,61 @@
   }
 
   /* ------------------------------------------------------------------------
-     2.5D Sculptural Toggle, Smart Terrain & Theme Polarity
+     2.5D / Realism Diorama Toggle, Ortho/Persp FOV, Smart Terrain & Polarity
      ------------------------------------------------------------------------ */
+  function getCenterMetersPerPx() {
+    if (!map) return 999;
+    var c = map.getCenter();
+    return (156543.03392 * Math.cos((c.lat * Math.PI) / 180)) / Math.pow(2, map.getZoom());
+  }
+
+  function shouldActivateDiorama() {
+    if (!map || !state.is3D || !state.isRealism) return false;
+    if (window.TopoFlight && window.TopoFlight.isFlying()) return false;
+    var mpp = getCenterMetersPerPx();
+    // Ground-scale threshold with hysteresis so Ortho zoom compensation (-1.16) never exits Realism
+    return state.dioramaActive ? mpp <= 13.8 : mpp <= 11.5;
+  }
+
+  function setMapFov(fovDeg) {
+    if (!map) return;
+    try {
+      if (typeof map.setVerticalFieldOfView === "function") {
+        map.setVerticalFieldOfView(fovDeg);
+      } else if (map.transform) {
+        map.transform.fov = fovDeg;
+        if (typeof map._update === "function") map._update();
+      }
+    } catch (_) {}
+  }
+
+  function applyCameraMode(nextMode, skipEase) {
+    var prevMode = state.cameraMode;
+    state.cameraMode = nextMode === "ortho" ? "ortho" : "persp";
+    document.documentElement.classList.toggle("is-ortho", state.cameraMode === "ortho");
+    if (els.camOrthoBtn) els.camOrthoBtn.classList.toggle("is-active", state.cameraMode === "ortho");
+    if (els.camPerspBtn) els.camPerspBtn.classList.toggle("is-active", state.cameraMode === "persp");
+    if (!map || !state.is3D) return;
+
+    var targetFov = state.cameraMode === "ortho" ? 17 : 38;
+    var targetPitch = state.cameraMode === "ortho" ? 56 : 52;
+    setMapFov(targetFov);
+
+    if (prevMode !== state.cameraMode) {
+      // MapLibre v4 already scales camera distance with 1/tan(fov/2) to preserve center scale; slight pitch compensation only
+      if (skipEase) {
+        map.jumpTo({ pitch: targetPitch });
+      } else {
+        map.easeTo({ pitch: targetPitch, duration: 480 });
+      }
+    }
+    syncDioramaState();
+    map.triggerRepaint();
+  }
+
   function shouldEnableTerrain() {
-    return Boolean(state.is3D && state.activeRegion && state.activeRegion.isMountainous);
+    // Pause DEM elevation mesh in Realism Diorama so buildings, ground, and shadows sit flush (hillshade remains)
+    return Boolean(state.is3D && !state.isRealism && state.activeRegion && state.activeRegion.isMountainous);
   }
 
   function syncTerrainForState() {
@@ -2000,7 +2194,6 @@
         return;
       }
       if (window.TopoFlight && window.TopoFlight.isFlying()) {
-        // Defer WebGL custom layer creation until flight finishes so MapLibre's frame stays clean
         return;
       }
       try {
@@ -2024,44 +2217,405 @@
     }).catch(function () {});
   }
 
+  function ensureThreeDioramaMounted() {
+    if (!map || !window.TopoDiorama3D) return Promise.resolve();
+    if (state.dioramaMounted && dioramaLayer) return Promise.resolve();
+    return window.TopoLazy.loadThree().then(function () {
+      if (!map || state.dioramaMounted || map.getLayer("diorama-3d-city")) {
+        state.dioramaMounted = true;
+        return;
+      }
+      if (window.TopoFlight && window.TopoFlight.isFlying()) return;
+      try {
+        var hadTerrain = Boolean(map.getTerrain());
+        if (hadTerrain) map.setTerrain(null);
+        dioramaLayer = window.TopoDiorama3D.createCustomLayer(function () { return state; });
+        map.addLayer(dioramaLayer, "water-labels");
+        state.dioramaMounted = true;
+        map.triggerRepaint();
+      } catch (_) {}
+    }).catch(function () {});
+  }
+
+  /* ------------------------------------------------------------------------
+     M4 Collapsible 2D Canvas Navigation Minimap (Zero Extra WebGL Context)
+     ------------------------------------------------------------------------ */
+  var minimapState = {
+    baseCanvas: null,
+    originLng: 0,
+    originLat: 0,
+    spanLng: 0.028,
+    spanLat: 0.036,
+    baseTimer: null,
+    overlayRaf: null
+  };
+
+  function redrawMinimapBase() {
+    if (!map || !state.dioramaActive || !state.minimapOpen || !els.dioramaMiniCanvas) return;
+    if (!minimapState.baseCanvas) {
+      minimapState.baseCanvas = document.createElement("canvas");
+      minimapState.baseCanvas.width = 236;
+      minimapState.baseCanvas.height = 316;
+    }
+    var bc = minimapState.baseCanvas;
+    var ctx = bc.getContext("2d");
+    var W = bc.width, H = bc.height;
+    var center = map.getCenter();
+    minimapState.originLng = center.lng;
+    minimapState.originLat = center.lat;
+
+    var cosLat = Math.max(0.2, Math.cos((center.lat * Math.PI) / 180));
+    var spanMetersX = 2800;
+    var spanMetersZ = spanMetersX * (H / W);
+    var spanLng = spanMetersX / (111320 * cosLat);
+    var spanLat = spanMetersZ / 111320;
+    minimapState.spanLng = spanLng;
+    minimapState.spanLat = spanLat;
+
+    function toPx(lng, lat) {
+      return [
+        ((lng - center.lng) / spanLng + 0.5) * W,
+        (0.5 - (lat - center.lat) / spanLat) * H
+      ];
+    }
+
+    ctx.fillStyle = "#10141b";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle cartographic grid lines
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+    ctx.lineWidth = 1;
+    for (var g = 1; g < 4; g++) {
+      var gx = (W * g) / 4;
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      var gy = (H * g) / 4;
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+
+    if (!map.getSource("openmaptiles")) return;
+
+    function drawPolys(feats, fillStyle, classFilter) {
+      ctx.fillStyle = fillStyle;
+      for (var i = 0; i < feats.length; i++) {
+        var f = feats[i];
+        if (!f.geometry || !f.geometry.coordinates) continue;
+        if (classFilter && (!f.properties || !classFilter[String(f.properties.class || "").toLowerCase()])) continue;
+        var polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [];
+        for (var p = 0; p < polys.length; p++) {
+          var rings = polys[p];
+          if (!rings[0] || rings[0].length < 3) continue;
+          ctx.beginPath();
+          for (var ri = 0; ri < rings.length; ri++) {
+            var ring = rings[ri];
+            for (var k = 0; k < ring.length; k++) {
+              var pt = toPx(ring[k][0], ring[k][1]);
+              if (k === 0) ctx.moveTo(pt[0], pt[1]);
+              else ctx.lineTo(pt[0], pt[1]);
+            }
+            ctx.closePath();
+          }
+          ctx.fill("evenodd");
+        }
+      }
+    }
+
+    try {
+      drawPolys(map.querySourceFeatures("openmaptiles", { sourceLayer: "water" }) || [], "#16344f", null);
+      drawPolys(map.querySourceFeatures("openmaptiles", { sourceLayer: "landcover" }) || [], "#1c4327", { wood: true, grass: true, scrub: true, forest: true });
+      drawPolys(map.querySourceFeatures("openmaptiles", { sourceLayer: "park" }) || [], "#214f2d", null);
+    } catch (_) {}
+
+    // Roads layered by hierarchy
+    try {
+      var roads = map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" }) || [];
+      var buckets = { minor: [], secondary: [], primary: [], motorway: [] };
+      for (var r = 0; r < roads.length; r++) {
+        var rf = roads[r];
+        if (!rf.geometry || !rf.geometry.coordinates) continue;
+        var cls = rf.properties && rf.properties.class ? String(rf.properties.class).toLowerCase() : "minor";
+        var lines = rf.geometry.type === "LineString" ? [rf.geometry.coordinates] : rf.geometry.type === "MultiLineString" ? rf.geometry.coordinates : [];
+        var targetArr = cls === "motorway" ? buckets.motorway : (cls === "trunk" || cls === "primary") ? buckets.primary : (cls === "secondary" || cls === "tertiary") ? buckets.secondary : (cls === "minor" || cls === "service") ? buckets.minor : null;
+        if (!targetArr) continue;
+        for (var l = 0; l < lines.length; l++) targetArr.push(lines[l]);
+      }
+
+      var styles = [
+        { list: buckets.minor, stroke: "rgba(92, 104, 124, 0.42)", width: 0.7 },
+        { list: buckets.secondary, stroke: "rgba(134, 148, 170, 0.58)", width: 1.2 },
+        { list: buckets.primary, stroke: "rgba(196, 206, 224, 0.74)", width: 1.9 },
+        { list: buckets.motorway, stroke: "rgba(232, 206, 134, 0.85)", width: 2.3 }
+      ];
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (var s = 0; s < styles.length; s++) {
+        var st = styles[s];
+        ctx.strokeStyle = st.stroke;
+        ctx.lineWidth = st.width;
+        ctx.beginPath();
+        for (var idx = 0; idx < st.list.length; idx++) {
+          var line = st.list[idx];
+          if (line.length < 2) continue;
+          for (var k = 0; k < line.length; k++) {
+            var pt = toPx(line[k][0], line[k][1]);
+            if (k === 0) ctx.moveTo(pt[0], pt[1]);
+            else ctx.lineTo(pt[0], pt[1]);
+          }
+        }
+        ctx.stroke();
+      }
+    } catch (_) {}
+  }
+
+  function redrawMinimapOverlay() {
+    if (!map || !state.dioramaActive || !state.minimapOpen || !els.dioramaMiniCanvas) return;
+    if (!minimapState.baseCanvas) redrawMinimapBase();
+    var canvas = els.dioramaMiniCanvas;
+    var ctx = canvas.getContext("2d");
+    var W = canvas.width, H = canvas.height;
+    var cur = map.getCenter();
+
+    // Redraw base if camera panned far from minimap snapshot origin
+    var cosLat = Math.max(0.2, Math.cos((cur.lat * Math.PI) / 180));
+    var dxM = (cur.lng - minimapState.originLng) * 111320 * cosLat;
+    var dzM = (cur.lat - minimapState.originLat) * 111320;
+    if (Math.hypot(dxM, dzM) > 420) {
+      redrawMinimapBase();
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    if (minimapState.baseCanvas) {
+      ctx.drawImage(minimapState.baseCanvas, 0, 0);
+    }
+
+    function toMiniPx(lng, lat) {
+      return [
+        ((lng - minimapState.originLng) / minimapState.spanLng + 0.5) * W,
+        (0.5 - (lat - minimapState.originLat) / minimapState.spanLat) * H
+      ];
+    }
+
+    // Draw camera frustum trapezoid projected onto minimap
+    var mw = map.getCanvas().clientWidth || window.innerWidth || 1440;
+    var mh = map.getCanvas().clientHeight || window.innerHeight || 900;
+    var corners = [[0, mh * 0.18], [mw, mh * 0.18], [mw, mh], [0, mh]];
+    var polyPts = [];
+    var cPx = toMiniPx(cur.lng, cur.lat);
+    for (var i = 0; i < corners.length; i++) {
+      try {
+        var ll = map.unproject(corners[i]);
+        if (ll && isFinite(ll.lng) && isFinite(ll.lat)) {
+          var p = toMiniPx(ll.lng, ll.lat);
+          // Clamp far horizon vertices so steep pitch stays readable inside minimap
+          var vdx = p[0] - cPx[0];
+          var vdy = p[1] - cPx[1];
+          var vlen = Math.hypot(vdx, vdy);
+          var maxR = 115;
+          if (vlen > maxR) {
+            p[0] = cPx[0] + (vdx / vlen) * maxR;
+            p[1] = cPx[1] + (vdy / vlen) * maxR;
+          }
+          polyPts.push(p);
+        }
+      } catch (_) {}
+    }
+
+    if (polyPts.length >= 3) {
+      ctx.fillStyle = "rgba(162, 236, 114, 0.18)";
+      ctx.strokeStyle = "rgba(168, 240, 120, 0.85)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (var k = 0; k < polyPts.length; k++) {
+        if (k === 0) ctx.moveTo(polyPts[k][0], polyPts[k][1]);
+        else ctx.lineTo(polyPts[k][0], polyPts[k][1]);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Crisp center reticle dot on minimap
+    ctx.fillStyle = "#c8f7a4";
+    ctx.beginPath();
+    ctx.arc(cPx[0], cPx[1], 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#0a0d12";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+
+  function scheduleMinimapBaseRedraw() {
+    clearTimeout(minimapState.baseTimer);
+    minimapState.baseTimer = setTimeout(function () {
+      redrawMinimapBase();
+      redrawMinimapOverlay();
+    }, 120);
+  }
+
+  function scheduleMinimapOverlayRedraw() {
+    if (minimapState.overlayRaf) return;
+    minimapState.overlayRaf = requestAnimationFrame(function () {
+      minimapState.overlayRaf = null;
+      redrawMinimapOverlay();
+    });
+  }
+
+  function initDioramaMinimap() {
+    if (!els.dioramaMiniCanvas || els.dioramaMiniCanvas.dataset.bound) return;
+    els.dioramaMiniCanvas.dataset.bound = "1";
+    els.dioramaMiniCanvas.addEventListener("click", function (e) {
+      if (!map || !minimapState.spanLng) return;
+      var rect = els.dioramaMiniCanvas.getBoundingClientRect();
+      var nx = (e.clientX - rect.left) / Math.max(1, rect.width);
+      var ny = (e.clientY - rect.top) / Math.max(1, rect.height);
+      var tgtLng = minimapState.originLng + (nx - 0.5) * minimapState.spanLng;
+      var tgtLat = minimapState.originLat + (0.5 - ny) * minimapState.spanLat;
+      manualCameraTaken = true;
+      map.easeTo({ center: [tgtLng, tgtLat], duration: 480 });
+    });
+  }
+
+  function syncDioramaDeckUI() {
+    if (els.dioramaDeck) els.dioramaDeck.hidden = !state.is3D;
+    if (els.camOrthoBtn) els.camOrthoBtn.classList.toggle("is-active", state.cameraMode === "ortho");
+    if (els.camPerspBtn) els.camPerspBtn.classList.toggle("is-active", state.cameraMode === "persp");
+    if (els.modeRealismBtn) els.modeRealismBtn.classList.toggle("is-active", state.isRealism);
+    if (els.modeSculptBtn) els.modeSculptBtn.classList.toggle("is-active", !state.isRealism);
+    if (els.dioramaChipsRow) els.dioramaChipsRow.hidden = !state.isRealism;
+    if (els.chipTiltShiftBtn) {
+      els.chipTiltShiftBtn.classList.toggle("is-active", state.tiltShiftEnabled);
+      els.chipTiltShiftBtn.setAttribute("aria-pressed", String(state.tiltShiftEnabled));
+    }
+    if (els.chipTreesBtn) {
+      els.chipTreesBtn.classList.toggle("is-active", state.showTrees);
+      els.chipTreesBtn.setAttribute("aria-pressed", String(state.showTrees));
+    }
+    if (els.chipCloudsBtn) {
+      els.chipCloudsBtn.classList.toggle("is-active", state.showClouds);
+      els.chipCloudsBtn.setAttribute("aria-pressed", String(state.showClouds));
+    }
+    if (els.chipTrafficBtn) {
+      els.chipTrafficBtn.classList.toggle("is-active", state.showTraffic);
+      els.chipTrafficBtn.setAttribute("aria-pressed", String(state.showTraffic));
+    }
+    if (els.chipSatBtn) {
+      els.chipSatBtn.classList.toggle("is-active", state.groundMode === "satellite");
+      els.chipSatBtn.setAttribute("aria-pressed", String(state.groundMode === "satellite"));
+    }
+    if (els.chipMinimapBtn) {
+      els.chipMinimapBtn.classList.toggle("is-active", state.minimapOpen);
+      els.chipMinimapBtn.setAttribute("aria-pressed", String(state.minimapOpen));
+    }
+    if (els.dioramaPlayBtn) {
+      els.dioramaPlayBtn.classList.toggle("is-active", state.timelapsePlaying);
+      els.dioramaPlayBtn.textContent = state.timelapsePlaying ? "❚❚" : "▶";
+    }
+    if (els.dioramaMinimap) {
+      els.dioramaMinimap.hidden = !(state.dioramaActive && state.minimapOpen);
+    }
+    document.documentElement.classList.toggle("no-tiltshift", !state.tiltShiftEnabled);
+    document.documentElement.classList.toggle("is-ortho", state.cameraMode === "ortho");
+    if (els.label3DBtn) {
+      els.label3DBtn.textContent = !state.is3D ? "2D 俯视" : state.isRealism ? "实景沙盘" : "2.5D 雕塑";
+    }
+    updateDioramaDeckTimeUI();
+  }
+
   function syncBuildingModeLayers() {
     if (!map) return;
-    if (map.getLayer("building-3d")) map.setLayoutProperty("building-3d", "visibility", state.is3D ? "visible" : "none");
+    var showSculptExtrusion = state.is3D && !state.dioramaActive;
+    if (map.getLayer("building-3d")) {
+      map.setLayoutProperty("building-3d", "visibility", showSculptExtrusion ? "visible" : "none");
+    }
     if (map.getLayer("building-shadow")) {
-      map.setLayoutProperty("building-shadow", "visibility", "visible");
+      map.setLayoutProperty("building-shadow", "visibility", state.dioramaActive ? "none" : "visible");
       map.setPaintProperty("building-shadow", "fill-opacity", state.is3D ? (state.theme === "dark" ? 0.55 : 0.48) : 1);
       map.setPaintProperty("building-shadow", "fill-translate", state.is3D ? [3.4, 3.4] : [2.8, 2.8]);
     }
-    if (map.getLayer("building-outline-line")) map.setLayoutProperty("building-outline-line", "visibility", state.is3D ? "none" : "visible");
-    if (map.getLayer("building-footprint")) map.setPaintProperty("building-footprint", "fill-opacity", state.is3D ? 0.32 : 1);
+    if (map.getLayer("building-outline-line")) {
+      map.setLayoutProperty("building-outline-line", "visibility", state.is3D ? "none" : "visible");
+    }
+    if (map.getLayer("building-footprint")) {
+      if (state.dioramaActive) {
+        map.setPaintProperty("building-footprint", "fill-color", state.solarPhase === "night" ? "#141820" : "#363a42");
+        map.setPaintProperty("building-footprint", "fill-opacity", 0.008);
+      } else {
+        map.setPaintProperty("building-footprint", "fill-opacity", state.is3D ? 0.32 : 1);
+      }
+    }
+  }
+
+  function syncDioramaState() {
+    if (!map) return;
+    var prevActive = state.dioramaActive;
+    var nextActive = shouldActivateDiorama();
+    state.dioramaActive = nextActive;
+    document.documentElement.classList.toggle("is-diorama", nextActive);
+
+    if (nextActive && !state.dioramaMounted) {
+      ensureThreeDioramaMounted().then(function () {
+        if (dioramaLayer) dioramaLayer.markDataDirty();
+        if (map) map.triggerRepaint();
+      });
+    }
+
+    syncBuildingModeLayers();
+    syncTerrainForState();
+    syncDioramaDeckUI();
+
+    if (nextActive && state.minimapOpen) {
+      scheduleMinimapBaseRedraw();
+      scheduleMinimapOverlayRedraw();
+    }
+
+    if (prevActive !== nextActive) {
+      applyThemeToMap();
+      if (dioramaLayer && typeof dioramaLayer.markLightDirty === "function") {
+        dioramaLayer.markLightDirty();
+      }
+      map.triggerRepaint();
+    }
   }
 
   function set3DMode(nextIs3D, skipEase) {
     if (!map) return;
     state.is3D = Boolean(nextIs3D);
+    if (!state.is3D && state.timelapsePlaying) {
+      state.timelapsePlaying = false;
+    }
     document.documentElement.classList.toggle("is-3d", state.is3D);
     if (els.toggle3DBtn) {
       els.toggle3DBtn.classList.toggle("is-active", state.is3D);
       els.toggle3DBtn.setAttribute("aria-pressed", String(state.is3D));
     }
-    if (els.label3DBtn) els.label3DBtn.textContent = state.is3D ? "2.5D 雕塑" : "2D 俯视";
 
-    syncBuildingModeLayers();
-    syncTerrainForState();
+    if (!state.is3D && state.cameraMode === "ortho") {
+      setMapFov(38);
+    } else if (state.is3D && state.isRealism && state.cameraMode === "ortho") {
+      setMapFov(17);
+    }
+
+    syncDioramaState();
     applySolarLighting();
     if (state.is3D) {
       ensureThreeLandmarksMounted().then(function () {
-        if (state.is3D && window.TopoLandmarks3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
+        if (state.is3D && !state.dioramaActive && window.TopoLandmarks3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
           window.TopoLandmarks3D.suppressGenericOsmAtLandmarks(map);
         }
       });
+      if (state.isRealism) {
+        ensureThreeDioramaMounted();
+      }
     }
 
     if (!skipEase) {
+      var targetPitch = !state.is3D ? 0 : (state.isRealism && state.cameraMode === "ortho" ? 56 : 52);
+      var targetZoom = state.is3D
+        ? Math.max(map.getZoom(), (state.isRealism && state.cameraMode === "ortho") ? 14.3 : 15.3)
+        : map.getZoom();
       map.easeTo({
-        pitch: state.is3D ? 52 : 0,
+        pitch: targetPitch,
         bearing: state.is3D ? -20 : 0,
-        zoom: state.is3D ? Math.max(map.getZoom(), 15.3) : map.getZoom(),
+        zoom: targetZoom,
         duration: 780
       });
     }
@@ -2145,7 +2699,129 @@
 
   function applyThemeToMap() {
     if (!map) return;
+    if (state.dioramaActive) {
+      var rp = getRealismGroundPalette(state.solarPhase);
+      var isSat = state.groundMode === "satellite";
+      var isNight = state.solarPhase === "night";
+      var isTwilight = state.solarPhase === "dawn" || state.solarPhase === "dusk";
+
+      if (map.getLayer("diorama-satellite-ground")) {
+        map.setLayoutProperty("diorama-satellite-ground", "visibility", isSat ? "visible" : "none");
+        map.setPaintProperty("diorama-satellite-ground", "raster-brightness-max", isNight ? 0.34 : isTwilight ? 0.68 : 0.94);
+        map.setPaintProperty("diorama-satellite-ground", "raster-saturation", isNight ? -0.45 : -0.14);
+        map.setPaintProperty("diorama-satellite-ground", "raster-contrast", isNight ? 0.22 : 0.08);
+      }
+      if (map.getLayer("background")) map.setPaintProperty("background", "background-color", rp.bg);
+      if (map.getLayer("landcover")) {
+        map.setPaintProperty("landcover", "fill-color", rp.landcover);
+        map.setPaintProperty("landcover", "fill-opacity", isSat ? 0.14 : 0.72);
+      }
+      if (map.getLayer("landcover-wood")) {
+        map.setPaintProperty("landcover-wood", "fill-color", rp.wood);
+        map.setPaintProperty("landcover-wood", "fill-opacity", isSat ? 0.22 : 0.85);
+      }
+      if (map.getLayer("landcover-grass")) {
+        map.setPaintProperty("landcover-grass", "fill-color", rp.grass);
+        map.setPaintProperty("landcover-grass", "fill-opacity", isSat ? 0.18 : 0.78);
+      }
+      if (map.getLayer("landuse-macaron")) {
+        map.setPaintProperty("landuse-macaron", "fill-color", buildLanduseColorExpr(rp));
+        map.setPaintProperty("landuse-macaron", "fill-opacity", isSat ? 0.10 : 0.65);
+      }
+      if (map.getLayer("park")) {
+        map.setPaintProperty("park", "fill-color", rp.park);
+        map.setPaintProperty("park", "fill-opacity", isSat ? 0.24 : 0.86);
+      }
+      if (map.getLayer("park-outline")) map.setPaintProperty("park-outline", "line-color", rp.parkLine);
+      if (map.getLayer("aeroway-lines")) map.setPaintProperty("aeroway-lines", "line-color", rp.aeroway);
+      if (map.getLayer("hillshade-relief")) {
+        map.setPaintProperty("hillshade-relief", "hillshade-shadow-color", rp.hillShadow);
+        map.setPaintProperty("hillshade-relief", "hillshade-highlight-color", rp.hillHighlight);
+        map.setPaintProperty("hillshade-relief", "hillshade-accent-color", rp.hillShadow);
+        map.setPaintProperty("hillshade-relief", "hillshade-exaggeration", isSat ? 0.16 : 0.34);
+      }
+      if (map.getLayer("water")) {
+        map.setPaintProperty("water", "fill-color", rp.water);
+        map.setPaintProperty("water", "fill-opacity", isSat ? 0.55 : 1);
+      }
+      if (map.getLayer("water-outline")) map.setPaintProperty("water-outline", "line-color", rp.waterLine);
+      if (map.getLayer("waterway")) map.setPaintProperty("waterway", "line-color", rp.waterLine);
+      if (map.getLayer("roads-minor")) {
+        map.setPaintProperty("roads-minor", "line-color", rp.roadMinor);
+        map.setPaintProperty("roads-minor", "line-opacity", isSat ? 0.52 : 1);
+      }
+      if (map.getLayer("roads-secondary")) {
+        map.setPaintProperty("roads-secondary", "line-color", rp.roadSecondary);
+        map.setPaintProperty("roads-secondary", "line-opacity", isSat ? 0.58 : 1);
+      }
+      if (map.getLayer("roads-primary-casing")) {
+        map.setPaintProperty("roads-primary-casing", "line-color", rp.roadPrimaryCasing);
+        map.setPaintProperty("roads-primary-casing", "line-opacity", isSat ? 0.55 : 1);
+      }
+      if (map.getLayer("roads-primary")) {
+        map.setPaintProperty("roads-primary", "line-color", rp.roadPrimary);
+        map.setPaintProperty("roads-primary", "line-opacity", isSat ? 0.62 : 1);
+      }
+      if (map.getLayer("roads-motorway")) {
+        map.setPaintProperty("roads-motorway", "line-color", rp.roadMotorway);
+        map.setPaintProperty("roads-motorway", "line-opacity", isSat ? 0.68 : 1);
+      }
+      if (map.getLayer("roads-diorama-markings")) {
+        map.setLayoutProperty("roads-diorama-markings", "visibility", isSat ? "none" : "visible");
+        map.setPaintProperty("roads-diorama-markings", "line-color", rp.roadMarking);
+      }
+      if (map.getLayer("roads-night-pulse")) {
+        map.setLayoutProperty("roads-night-pulse", "visibility", isNight ? "visible" : "none");
+      }
+      if (map.getLayer("transit-rail-base")) map.setPaintProperty("transit-rail-base", "line-color", rp.railBase);
+      if (map.getLayer("transit-rail-ticks")) map.setPaintProperty("transit-rail-ticks", "line-color", rp.railTick);
+      if (map.getLayer("road-labels")) {
+        map.setLayoutProperty("road-labels", "visibility", "none");
+      }
+      if (map.getLayer("water-labels")) {
+        map.setLayoutProperty("water-labels", "visibility", "none");
+      }
+      ["contours-minor", "contours-major", "contours-label"].forEach(function (cid) {
+        if (map.getLayer(cid)) map.setLayoutProperty(cid, "visibility", "none");
+      });
+      if (map.getLayer("place-labels")) {
+        map.setPaintProperty("place-labels", "text-color", rp.labelText);
+        map.setPaintProperty("place-labels", "text-halo-color", rp.labelHalo);
+      }
+      if (map.getLayer("building-footprint")) {
+        map.setPaintProperty("building-footprint", "fill-color", isNight ? "#141820" : "#363a42");
+        map.setPaintProperty("building-footprint", "fill-opacity", 0.008);
+      }
+      if (map.getLayer("building-shadow")) {
+        map.setLayoutProperty("building-shadow", "visibility", "none");
+      }
+      if (map.getLayer("landmark-glow-aura")) {
+        map.setPaintProperty("landmark-glow-aura", "circle-opacity", isNight ? 0.16 : 0.0);
+      }
+      return;
+    }
+
+    if (map.getLayer("road-labels")) map.setLayoutProperty("road-labels", "visibility", "visible");
+    if (map.getLayer("water-labels")) map.setLayoutProperty("water-labels", "visibility", "visible");
+    ["contours-minor", "contours-major", "contours-label"].forEach(function (cid) {
+      if (map.getLayer(cid)) map.setLayoutProperty(cid, "visibility", "visible");
+    });
+
     var p = getPalette(state.theme, state.solarPhase);
+    if (map.getLayer("diorama-satellite-ground")) {
+      map.setLayoutProperty("diorama-satellite-ground", "visibility", "none");
+    }
+    if (map.getLayer("roads-diorama-markings")) {
+      map.setLayoutProperty("roads-diorama-markings", "visibility", "none");
+    }
+    if (map.getLayer("landcover")) map.setPaintProperty("landcover", "fill-opacity", 0.45);
+    if (map.getLayer("landcover-wood")) map.setPaintProperty("landcover-wood", "fill-opacity", 0.65);
+    if (map.getLayer("landcover-grass")) map.setPaintProperty("landcover-grass", "fill-opacity", 0.55);
+    if (map.getLayer("park")) map.setPaintProperty("park", "fill-opacity", 0.72);
+    if (map.getLayer("water")) map.setPaintProperty("water", "fill-opacity", 1);
+    ["roads-minor", "roads-secondary", "roads-primary-casing", "roads-primary", "roads-motorway"].forEach(function (lid) {
+      if (map.getLayer(lid)) map.setPaintProperty(lid, "line-opacity", 1);
+    });
 
     if (map.getLayer("background")) map.setPaintProperty("background", "background-color", p.bg);
     if (map.getLayer("landcover")) map.setPaintProperty("landcover", "fill-color", p.landcover);
@@ -2353,8 +3029,190 @@
       lightboxTitle: $("lightboxTitle"),
       lightboxSub: $("lightboxSub"),
       lightboxSource: $("lightboxSource"),
+      dioramaDeck: $("dioramaDeck"),
+      dioramaClockText: $("dioramaClockText"),
+      dioramaPhaseText: $("dioramaPhaseText"),
+      dioramaPlayBtn: $("dioramaPlayBtn"),
+      dioramaLiveBtn: $("dioramaLiveBtn"),
+      dioramaCollapseBtn: $("dioramaCollapseBtn"),
+      dioramaTimeSlider: $("dioramaTimeSlider"),
+      camOrthoBtn: $("camOrthoBtn"),
+      camPerspBtn: $("camPerspBtn"),
+      modeRealismBtn: $("modeRealismBtn"),
+      modeSculptBtn: $("modeSculptBtn"),
+      dioramaChipsRow: $("dioramaChipsRow"),
+      chipTiltShiftBtn: $("chipTiltShiftBtn"),
+      chipTreesBtn: $("chipTreesBtn"),
+      chipCloudsBtn: $("chipCloudsBtn"),
+      chipTrafficBtn: $("chipTrafficBtn"),
+      chipSatBtn: $("chipSatBtn"),
+      chipMinimapBtn: $("chipMinimapBtn"),
+      dioramaMinimap: $("dioramaMinimap"),
+      dioramaMiniCanvas: $("dioramaMiniCanvas"),
+      minimapCloseBtn: $("minimapCloseBtn"),
       toast: $("statusToast")
     };
+
+    var timelapseRaf = null;
+    var timelapseLastTs = 0;
+
+    function stopTimelapse() {
+      if (!state.timelapsePlaying) return;
+      state.timelapsePlaying = false;
+      if (timelapseRaf) {
+        cancelAnimationFrame(timelapseRaf);
+        timelapseRaf = null;
+      }
+      syncDioramaDeckUI();
+    }
+
+    function startTimelapse() {
+      if (state.timelapsePlaying) return;
+      state.timelapsePlaying = true;
+      if (state.timeOverrideHours === null) {
+        state.timeOverrideHours = state.solarInfo && typeof state.solarInfo.localHours === "number" ? state.solarInfo.localHours : 8.0;
+      }
+      timelapseLastTs = performance.now();
+      syncDioramaDeckUI();
+      function step(now) {
+        if (!state.timelapsePlaying || !state.is3D) {
+          stopTimelapse();
+          return;
+        }
+        var dt = Math.min(0.1, Math.max(0.008, (now - timelapseLastTs) * 0.001));
+        timelapseLastTs = now;
+        state.timeOverrideHours = ((state.timeOverrideHours || 8.0) + dt * 1.15) % 24;
+        if (map) {
+          var c = map.getCenter();
+          syncCultureAndSolar(c.lat, c.lng, state.currentAdmin);
+        }
+        timelapseRaf = requestAnimationFrame(step);
+      }
+      timelapseRaf = requestAnimationFrame(step);
+    }
+
+    if (els.dioramaCollapseBtn && els.dioramaDeck) {
+      els.dioramaCollapseBtn.addEventListener("click", function () {
+        var collapsed = els.dioramaDeck.classList.toggle("is-collapsed");
+        els.dioramaCollapseBtn.setAttribute("aria-expanded", String(!collapsed));
+        els.dioramaCollapseBtn.textContent = collapsed ? "▸" : "▾";
+      });
+    }
+
+    if (els.dioramaPlayBtn) {
+      els.dioramaPlayBtn.addEventListener("click", function () {
+        if (state.timelapsePlaying) stopTimelapse();
+        else startTimelapse();
+      });
+    }
+
+    if (els.dioramaLiveBtn) {
+      els.dioramaLiveBtn.addEventListener("click", function () {
+        stopTimelapse();
+        state.timeOverrideHours = null;
+        if (map) {
+          var c = map.getCenter();
+          syncCultureAndSolar(c.lat, c.lng, state.currentAdmin);
+        }
+      });
+    }
+
+    if (els.dioramaTimeSlider) {
+      els.dioramaTimeSlider.addEventListener("input", function () {
+        stopTimelapse();
+        var val = parseFloat(els.dioramaTimeSlider.value);
+        if (!isFinite(val)) return;
+        state.timeOverrideHours = val;
+        if (map) {
+          var c = map.getCenter();
+          syncCultureAndSolar(c.lat, c.lng, state.currentAdmin);
+        }
+      });
+    }
+
+    document.querySelectorAll(".diorama-weather-btn[data-diorama-weather]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.weatherOverride = btn.getAttribute("data-diorama-weather");
+        applyEffectiveWeather();
+      });
+    });
+
+    if (els.camOrthoBtn) {
+      els.camOrthoBtn.addEventListener("click", function () { applyCameraMode("ortho", false); });
+    }
+    if (els.camPerspBtn) {
+      els.camPerspBtn.addEventListener("click", function () { applyCameraMode("persp", false); });
+    }
+
+    if (els.modeRealismBtn) {
+      els.modeRealismBtn.addEventListener("click", function () {
+        state.isRealism = true;
+        if (state.is3D && state.cameraMode === "ortho") setMapFov(17);
+        syncDioramaState();
+        applySolarLighting();
+      });
+    }
+    if (els.modeSculptBtn) {
+      els.modeSculptBtn.addEventListener("click", function () {
+        stopTimelapse();
+        state.isRealism = false;
+        setMapFov(38);
+        syncDioramaState();
+        applySolarLighting();
+      });
+    }
+
+    if (els.chipTiltShiftBtn) {
+      els.chipTiltShiftBtn.addEventListener("click", function () {
+        state.tiltShiftEnabled = !state.tiltShiftEnabled;
+        syncDioramaDeckUI();
+      });
+    }
+    if (els.chipTreesBtn) {
+      els.chipTreesBtn.addEventListener("click", function () {
+        state.showTrees = !state.showTrees;
+        syncDioramaDeckUI();
+        if (dioramaLayer) dioramaLayer.markDataDirty();
+        if (map) map.triggerRepaint();
+      });
+    }
+    if (els.chipCloudsBtn) {
+      els.chipCloudsBtn.addEventListener("click", function () {
+        state.showClouds = !state.showClouds;
+        syncDioramaDeckUI();
+        if (map) map.triggerRepaint();
+      });
+    }
+    if (els.chipTrafficBtn) {
+      els.chipTrafficBtn.addEventListener("click", function () {
+        state.showTraffic = !state.showTraffic;
+        syncDioramaDeckUI();
+        if (map) map.triggerRepaint();
+      });
+    }
+    if (els.chipSatBtn) {
+      els.chipSatBtn.addEventListener("click", function () {
+        state.groundMode = state.groundMode === "satellite" ? "vector" : "satellite";
+        syncDioramaDeckUI();
+        applyThemeToMap();
+      });
+    }
+    if (els.chipMinimapBtn) {
+      els.chipMinimapBtn.addEventListener("click", function () {
+        state.minimapOpen = !state.minimapOpen;
+        syncDioramaDeckUI();
+        if (state.dioramaActive && state.minimapOpen) {
+          scheduleMinimapBaseRedraw();
+          scheduleMinimapOverlayRedraw();
+        }
+      });
+    }
+    if (els.minimapCloseBtn) {
+      els.minimapCloseBtn.addEventListener("click", function () {
+        state.minimapOpen = false;
+        syncDioramaDeckUI();
+      });
+    }
 
     els.locationWeatherBtn.addEventListener("click", function (e) {
       e.stopPropagation();
@@ -2850,7 +3708,18 @@
     };
 
     map.on("error", function (e) {
-      if (!e || e.sourceId !== "openmaptiles") return;
+      if (!e) return;
+      if (e.sourceId === "esri-imagery") {
+        esriErrorCount++;
+        if (esriErrorCount >= 3 && state.groundMode === "satellite") {
+          state.groundMode = "vector";
+          syncDioramaDeckUI();
+          applyThemeToMap();
+          showToast("卫星底图波动，已无缝切换至写实矢量地面", 2400);
+        }
+        return;
+      }
+      if (e.sourceId !== "openmaptiles") return;
       var err = e.error || {};
       var msg = String(err.message || "").toLowerCase();
       if (err.name === "AbortError" || msg.indexOf("abort") !== -1) return;
@@ -2868,11 +3737,18 @@
 
     map.on("sourcedata", function (e) {
       if (!e || e.sourceId !== "openmaptiles" || !e.isSourceLoaded) return;
+      if (dioramaLayer && typeof dioramaLayer.markDataDirty === "function") {
+        dioramaLayer.markDataDirty();
+      }
+      if (state.dioramaActive && state.minimapOpen) {
+        scheduleMinimapBaseRedraw();
+        scheduleMinimapOverlayRedraw();
+      }
       if (countRenderedVectorFeatures() > 0) {
         clearTimeout(tileEngine.watchdogTimer);
         clearTimeout(tileEngine.postTileSyncTimer);
         tileEngine.postTileSyncTimer = setTimeout(function () {
-          if (window.TopoLandmarks3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
+          if (!state.dioramaActive && window.TopoLandmarks3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
             window.TopoLandmarks3D.suppressGenericOsmAtLandmarks(map);
           }
           refreshSpatialDots();
@@ -3005,6 +3881,7 @@
         }
 
         map.on("dragstart", function () {
+          manualCameraTaken = true;
           if (autopilot.active) stopAutopilot(false);
         });
 
@@ -3024,10 +3901,20 @@
         }, 420);
       });
 
-      map.on("zoomend", syncScaleDrivenLayers);
+      map.on("zoom", function () {
+        if (state.is3D && state.isRealism) syncDioramaState();
+      });
+
+      map.on("zoomend", function () {
+        syncScaleDrivenLayers();
+        if (state.is3D && state.isRealism) syncDioramaState();
+      });
 
       map.on("move", function () {
         updateTelemetry();
+        if (state.dioramaActive && state.minimapOpen) {
+          scheduleMinimapOverlayRedraw();
+        }
         if (els.centerReticle) els.centerReticle.classList.add("is-panning");
         clearTimeout(panIdleTimer);
         panIdleTimer = setTimeout(function () {
@@ -3038,6 +3925,14 @@
       map.on("moveend", function () {
         if (window.TopoFlight && window.TopoFlight.isFlying()) return;
         if (els.centerReticle) els.centerReticle.classList.remove("is-panning");
+        if (state.is3D && state.isRealism) syncDioramaState();
+        if (dioramaLayer && typeof dioramaLayer.markDataDirty === "function") {
+          dioramaLayer.markDataDirty();
+        }
+        if (state.dioramaActive && state.minimapOpen) {
+          scheduleMinimapBaseRedraw();
+          scheduleMinimapOverlayRedraw();
+        }
         inspectCenterCrosshair();
         syncScaleDrivenLayers();
         scheduleVectorWatchdog(4200);
@@ -3068,13 +3963,128 @@
 
         clearTimeout(dotRefreshTimer);
         dotRefreshTimer = setTimeout(function () {
-          if (window.TopoLandmarks3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
+          if (!state.dioramaActive && window.TopoLandmarks3D && typeof window.TopoLandmarks3D.suppressGenericOsmAtLandmarks === "function") {
             window.TopoLandmarks3D.suppressGenericOsmAtLandmarks(map);
           }
           refreshSpatialDots();
           inspectCenterCrosshair();
         }, 180);
       });
+
+      initDioramaMinimap();
+
+      window.__TOPO_DIORAMA_STATS__ = function () {
+        var base = dioramaLayer && typeof dioramaLayer.getStats === "function" ? dioramaLayer.getStats() : { active: false };
+        var fovNow = typeof map.getVerticalFieldOfView === "function"
+          ? map.getVerticalFieldOfView()
+          : (map.transform && map.transform.fov ? map.transform.fov : 36.87);
+        var fpOp = null;
+        var b3dVis = null;
+        try { fpOp = map.getPaintProperty("building-footprint", "fill-opacity"); } catch (_) {}
+        try { b3dVis = map.getLayoutProperty("building-3d", "visibility"); } catch (_) {}
+        return Object.assign({}, base, {
+          is3D: state.is3D,
+          isRealism: state.isRealism,
+          dioramaActive: state.dioramaActive,
+          cameraMode: state.cameraMode,
+          groundMode: state.groundMode,
+          tiltShiftEnabled: state.tiltShiftEnabled,
+          showTrees: state.showTrees,
+          showClouds: state.showClouds,
+          showTraffic: state.showTraffic,
+          minimapOpen: state.minimapOpen,
+          weatherMode: state.effectiveWeatherMode,
+          buildingFootprintOpacity: fpOp,
+          building3dVisibility: b3dVis,
+          esriErrors: esriErrorCount,
+          fov: Number(Number(fovNow).toFixed(2)),
+          zoom: Number(map.getZoom().toFixed(3)),
+          pitch: Number(map.getPitch().toFixed(2)),
+          bearing: Number(map.getBearing().toFixed(2)),
+          terrainActive: Boolean(map.getTerrain())
+        });
+      };
+
+      window.__TOPO_DIORAMA_API__ = {
+        setMode: function (opts) {
+          if (!opts) return;
+          if (typeof opts.isRealism === "boolean") state.isRealism = opts.isRealism;
+          if (typeof opts.groundMode === "string") state.groundMode = opts.groundMode;
+          if (typeof opts.is3D === "boolean") set3DMode(opts.is3D, true);
+          if (typeof opts.cameraMode === "string") applyCameraMode(opts.cameraMode, true);
+          syncDioramaState();
+          applyThemeToMap();
+          applySolarLighting();
+        },
+        setWeather: function (mode) {
+          state.weatherOverride = mode || "live";
+          applyEffectiveWeather();
+        },
+        setToggles: function (opts) {
+          if (!opts) return;
+          if (typeof opts.tiltShift === "boolean") state.tiltShiftEnabled = opts.tiltShift;
+          if (typeof opts.trees === "boolean") state.showTrees = opts.trees;
+          if (typeof opts.clouds === "boolean") state.showClouds = opts.clouds;
+          if (typeof opts.traffic === "boolean") state.showTraffic = opts.traffic;
+          if (typeof opts.minimap === "boolean") state.minimapOpen = opts.minimap;
+          syncDioramaDeckUI();
+          if (dioramaLayer) dioramaLayer.markDataDirty();
+          if (state.dioramaActive && state.minimapOpen) {
+            scheduleMinimapBaseRedraw();
+            scheduleMinimapOverlayRedraw();
+          }
+          map.triggerRepaint();
+        },
+        setTime: function (hoursOrNull) {
+          state.timeOverrideHours = typeof hoursOrNull === "number" ? hoursOrNull : null;
+          var c = map.getCenter();
+          syncCultureAndSolar(c.lat, c.lng, state.currentAdmin);
+        },
+        resetMetrics: function () {
+          if (dioramaLayer && typeof dioramaLayer.resetFrameMetrics === "function") {
+            dioramaLayer.resetFrameMetrics();
+          }
+        },
+        jumpTo: function (lng, lat, zoom, pitch, bearing) {
+          manualCameraTaken = true;
+          map.stop();
+          map.jumpTo({
+            center: [lng, lat],
+            zoom: typeof zoom === "number" ? zoom : map.getZoom(),
+            pitch: typeof pitch === "number" ? pitch : map.getPitch(),
+            bearing: typeof bearing === "number" ? bearing : map.getBearing()
+          });
+          syncCultureAndSolar(lat, lng, { label: state.anchorName });
+          syncDioramaState();
+          if (dioramaLayer && typeof dioramaLayer.markDataDirty === "function") {
+            dioramaLayer.markDataDirty();
+          }
+          if (state.dioramaActive && state.minimapOpen) {
+            scheduleMinimapBaseRedraw();
+            scheduleMinimapOverlayRedraw();
+          }
+          map.triggerRepaint();
+        },
+        measureFps: function (numFrames, resetFirst) {
+          var total = numFrames || 60;
+          if (resetFirst && dioramaLayer && typeof dioramaLayer.resetFrameMetrics === "function") {
+            dioramaLayer.resetFrameMetrics();
+          }
+          return new Promise(function (resolve) {
+            var left = total;
+            function step() {
+              if (left-- > 0) {
+                map.triggerRepaint();
+                requestAnimationFrame(step);
+              } else {
+                resolve(window.__TOPO_DIORAMA_STATS__());
+              }
+            }
+            requestAnimationFrame(step);
+          });
+        },
+        getStats: window.__TOPO_DIORAMA_STATS__
+      };
     });
   }
 

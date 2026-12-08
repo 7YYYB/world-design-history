@@ -609,7 +609,164 @@ window.TopoLandmarks3D = (function () {
 
     if (spec.rot) group.rotation.y = spec.rot;
     group.userData.animatedRings = animatedRings;
+    group.userData.mats = mats;
     return group;
+  }
+
+  var realismTexPair = null;
+  function getRealismLandmarkTextures() {
+    if (realismTexPair) return realismTexPair;
+    var cAlb = document.createElement("canvas");
+    cAlb.width = 256; cAlb.height = 256;
+    var ctx = cAlb.getContext("2d");
+
+    var cEmi = document.createElement("canvas");
+    cEmi.width = 256; cEmi.height = 256;
+    var ectx = cEmi.getContext("2d");
+    ectx.fillStyle = "#000000";
+    ectx.fillRect(0, 0, 256, 256);
+
+    ctx.fillStyle = "#2c4256";
+    ctx.fillRect(0, 0, 256, 256);
+    var seed = 31337;
+    function rnd() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    var cols = 8, rows = 8;
+    var cw = 256 / cols, rh = 256 / rows;
+    for (var r = 0; r < rows; r++) {
+      ctx.fillStyle = "#141d27";
+      ctx.fillRect(0, r * rh, 256, 6);
+      var isMechFloor = (r === 3 || r === 7);
+      for (var c = 0; c < cols; c++) {
+        var gx = c * cw + 2;
+        var gy = r * rh + 6;
+        var gw = cw - 4;
+        var gh = rh - 8;
+        var t = rnd();
+        ctx.fillStyle = t < 0.34 ? "#2a445d" : t < 0.68 ? "#375674" : "#223a52";
+        ctx.fillRect(gx, gy, gw, gh);
+        ctx.fillStyle = "rgba(180, 215, 245, 0.16)";
+        ctx.fillRect(gx, gy, gw, gh * 0.38);
+        ctx.fillStyle = "rgba(8, 14, 22, 0.50)";
+        ctx.fillRect(gx + 1, gy + gh * 0.44, gw - 2, gh * 0.50);
+        if (!isMechFloor && rnd() < 0.30) {
+          var lPick = rnd();
+          ectx.fillStyle = lPick < 0.38 ? "#ffbe5e" : lPick < 0.72 ? "#ffe9c4" : "#a8d8ff";
+          ectx.fillRect(gx + 1, gy + 1, gw - 2, gh - 2);
+        }
+      }
+    }
+    ctx.fillStyle = "#6c7f92";
+    for (var mc = 0; mc <= cols; mc++) {
+      ctx.fillRect(Math.min(254, mc * cw), 0, 2, 256);
+    }
+
+    var mapTex = new THREE.CanvasTexture(cAlb);
+    mapTex.encoding = THREE.sRGBEncoding;
+    mapTex.wrapS = THREE.RepeatWrapping;
+    mapTex.wrapT = THREE.RepeatWrapping;
+    mapTex.repeat.set(3, 10);
+    mapTex.needsUpdate = true;
+
+    var emiTex = new THREE.CanvasTexture(cEmi);
+    emiTex.encoding = THREE.sRGBEncoding;
+    emiTex.wrapS = THREE.RepeatWrapping;
+    emiTex.wrapT = THREE.RepeatWrapping;
+    emiTex.repeat.set(3, 10);
+    emiTex.needsUpdate = true;
+
+    realismTexPair = { map: mapTex, emissiveMap: emiTex };
+    return realismTexPair;
+  }
+
+  function createRealismLandmarkGroup(spec) {
+    var group = buildSculpture(spec, true);
+    var mats = group.userData.mats || {};
+    var tex = getRealismLandmarkTextures();
+    if (mats.body) {
+      mats.body.map = tex.map;
+      mats.body.emissiveMap = tex.emissiveMap;
+      mats.body.color.setHex(0x88a0b6);
+      mats.body.emissive.setHex(0xffffff);
+      mats.body.roughness = 0.26;
+      mats.body.metalness = 0.56;
+      mats.body.emissiveIntensity = 0.0;
+      mats.body.needsUpdate = true;
+    }
+    if (mats.trim) {
+      mats.trim.color.setHex(0x4b5c6e);
+      mats.trim.roughness = 0.34;
+      mats.trim.metalness = 0.78;
+      mats.trim.emissiveIntensity = 0.0;
+    }
+    if (mats.glass) {
+      mats.glass.map = tex.map;
+      mats.glass.color.setHex(0x28435e);
+      mats.glass.roughness = 0.16;
+      mats.glass.metalness = 0.70;
+      mats.glass.opacity = 0.92;
+      mats.glass.emissiveIntensity = 0.0;
+      mats.glass.needsUpdate = true;
+    }
+    group.traverse(function (obj) {
+      if (obj.isMesh) {
+        var isHalo = mats.haloMat && obj.material === mats.haloMat;
+        var isGlow = obj.material && obj.material.isMeshBasicMaterial;
+        obj.castShadow = !isHalo && !isGlow;
+        obj.receiveShadow = !isHalo && !isGlow;
+        if (isHalo) {
+          obj.userData.isRealismHalo = true;
+          obj.visible = false;
+        }
+      }
+      if (obj.isSprite) {
+        obj.userData.isBeacon = true;
+        obj.visible = false;
+      }
+    });
+    return group;
+  }
+
+  function updateRealismLandmarkLighting(group, nightFactor, nowSec) {
+    if (!group) return;
+    var nf = Math.max(0, Math.min(1, nightFactor || 0));
+    var n = nf <= 0.08 ? 0 : (nf - 0.08) / 0.92;
+    var mats = group.userData.mats || {};
+    if (mats.body) mats.body.emissiveIntensity = n * 0.44;
+    if (mats.trim) mats.trim.emissiveIntensity = n * 0.62;
+    if (mats.glass) mats.glass.emissiveIntensity = n * 0.28;
+    if (mats.haloMat) {
+      mats.haloMat.opacity = nf > 0.25 ? (nf - 0.25) * 0.50 : 0;
+    }
+    if (mats.beaconMat) {
+      mats.beaconMat.opacity = nf > 0.15 ? (nf - 0.15) * 0.85 : 0;
+    }
+
+    var rings = group.userData.animatedRings || [];
+    for (var r = 0; r < rings.length; r++) {
+      var ring = rings[r];
+      ring.visible = nf > 0.22;
+      if (ring.visible && ring.material && typeof ring.material.opacity === "number") {
+        var wave = 0.5 + 0.5 * Math.sin(nowSec * 1.45 - (ring.userData.phase || 0));
+        ring.material.opacity = (0.18 + nf * 0.44) + wave * (0.12 + nf * 0.28);
+      }
+    }
+    group.children.forEach(function (ch) {
+      if (ch.userData && ch.userData.isRealismHalo) {
+        ch.visible = nf > 0.25;
+      }
+      if (ch.userData && ch.userData.isBeacon) {
+        ch.visible = nf > 0.20;
+        if (ch.visible) {
+          var pulse = 0.86 + 0.26 * Math.sin(nowSec * 2.2);
+          var bs = (ch.userData.baseScale || 24) * pulse;
+          ch.scale.set(bs, bs, 1);
+        }
+      }
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -686,7 +843,7 @@ window.TopoLandmarks3D = (function () {
       render: function (gl, matrix) {
         if (!renderer || !camera || !mapRef || typeof THREE === "undefined") return;
         var st = getState();
-        if (!st || !st.is3D) return;
+        if (!st || !st.is3D || st.dioramaActive) return;
         var z = mapRef.getZoom();
         if (z < 11.8) return;
 
@@ -805,6 +962,9 @@ window.TopoLandmarks3D = (function () {
 
   return {
     LANDMARKS: LANDMARKS,
+    buildSculpture: buildSculpture,
+    createRealismLandmarkGroup: createRealismLandmarkGroup,
+    updateRealismLandmarkLighting: updateRealismLandmarkLighting,
     createCustomLayer: createCustomLayer,
     buildGlowGeoJson: buildGlowGeoJson,
     suppressGenericOsmAtLandmarks: suppressGenericOsmAtLandmarks

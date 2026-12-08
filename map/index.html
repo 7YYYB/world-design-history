@@ -17,7 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.1.0/dist/index.min.js"></script>
 
-  <link rel="stylesheet" href="./styles.css?v=20261206a" />
+  <link rel="stylesheet" href="./styles.css?v=20261208f" />
 </head>
 <body>
   <!-- z-index 0: Procedural Subtle Topographic Backdrop Before Tiles Settle -->
@@ -43,6 +43,12 @@
     <div class="focus-blur-soft"></div>
     <div class="focus-blur-deep"></div>
     <div class="horizon-atmosphere"></div>
+    <div class="diorama-tiltshift-stack" aria-hidden="true">
+      <div class="ts-aerial-haze"></div>
+      <div class="ts-top-mid"></div>
+      <div class="ts-top-far"></div>
+      <div class="ts-bottom-edge"></div>
+    </div>
     <div class="focus-vignette"></div>
     <svg class="focus-ring-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" fill="none">
       <!-- Outer precision dashed orbit (slow clockwise spin) -->
@@ -215,6 +221,51 @@
       <span class="op-pill-dot"></span><span>OP 后台 ↗</span>
     </a>
   </div>
+
+  <!-- z-index 23: 3D Realism Diorama Compact Control Deck -->
+  <aside class="diorama-deck" id="dioramaDeck" aria-label="3D 沙盘控制面板" hidden>
+    <div class="diorama-deck-head">
+      <div class="diorama-time-readout">
+        <span class="diorama-clock" id="dioramaClockText">08:00</span>
+        <span class="diorama-phase" id="dioramaPhaseText">晨光</span>
+      </div>
+      <div class="diorama-head-actions">
+        <button class="diorama-mini-btn" id="dioramaPlayBtn" type="button" aria-pressed="false" title="播放或暂停日照延时演示">▶</button>
+        <button class="diorama-mini-btn is-active" id="dioramaLiveBtn" type="button" title="同步目标地实时太阳光照">LIVE</button>
+        <button class="diorama-mini-btn" id="dioramaCollapseBtn" type="button" aria-expanded="true" title="折叠或展开沙盘控制">▾</button>
+      </div>
+    </div>
+    <div class="diorama-deck-body" id="dioramaDeckBody">
+      <div class="diorama-slider-row">
+        <span class="diorama-slider-edge">00</span>
+        <input class="diorama-time-slider" id="dioramaTimeSlider" type="range" min="0" max="23.9" step="0.1" value="8.0" aria-label="日照时间" />
+        <span class="diorama-slider-edge">24</span>
+      </div>
+      <div class="diorama-weather-row" role="group" aria-label="沙盘天气覆写">
+        <button class="diorama-weather-btn is-active" type="button" data-diorama-weather="live">自动</button>
+        <button class="diorama-weather-btn" type="button" data-diorama-weather="clear">晴</button>
+        <button class="diorama-weather-btn" type="button" data-diorama-weather="cloudy">阴</button>
+        <button class="diorama-weather-btn" type="button" data-diorama-weather="rain">雨</button>
+        <button class="diorama-weather-btn" type="button" data-diorama-weather="storm">暴</button>
+      </div>
+      <div class="diorama-seg-row" role="group" aria-label="相机视角">
+        <button class="diorama-seg" id="camOrthoBtn" type="button" data-cam="ortho">Ortho 正交</button>
+        <button class="diorama-seg is-active" id="camPerspBtn" type="button" data-cam="persp">Persp 透视</button>
+      </div>
+      <div class="diorama-seg-row" role="group" aria-label="渲染模式">
+        <button class="diorama-seg is-active" id="modeRealismBtn" type="button" data-render-mode="realism">实景 Realism</button>
+        <button class="diorama-seg" id="modeSculptBtn" type="button" data-render-mode="sculpt">雕塑白模</button>
+      </div>
+      <div class="diorama-chip-grid" id="dioramaChipsRow" role="group" aria-label="沙盘微缩要素">
+        <button class="diorama-chip is-active" id="chipTiltShiftBtn" type="button" aria-pressed="true">景深</button>
+        <button class="diorama-chip is-active" id="chipTreesBtn" type="button" aria-pressed="true">树冠</button>
+        <button class="diorama-chip is-active" id="chipCloudsBtn" type="button" aria-pressed="true">云层</button>
+        <button class="diorama-chip is-active" id="chipTrafficBtn" type="button" aria-pressed="true">车流</button>
+        <button class="diorama-chip" id="chipSatBtn" type="button" aria-pressed="false">卫星</button>
+        <button class="diorama-chip is-active" id="chipMinimapBtn" type="button" aria-pressed="true">小图</button>
+      </div>
+    </div>
+  </aside>
 
   <!-- ======================================================================
        z-index 24: BOTTOM-CENTER LIVE FM RADIO TUNER + ULTRA-SLIM MICRO DOCK
@@ -452,6 +503,16 @@
     </div>
   </div>
 
+  <!-- Bottom-Right Collapsible 2D Canvas Navigation Minimap (Realism Mode Only) -->
+  <aside class="diorama-minimap" id="dioramaMinimap" aria-label="2D 导航小图" hidden>
+    <canvas id="dioramaMiniCanvas" width="236" height="316"></canvas>
+    <div class="minimap-foot">
+      <span class="minimap-label">导航</span>
+      <span class="minimap-north" id="minimapNorth">N ↑</span>
+      <button class="minimap-close" id="minimapCloseBtn" type="button" title="收起导航小图" aria-label="收起导航小图">×</button>
+    </div>
+  </aside>
+
   <!-- Minimal Bottom-Right Attribution -->
   <div class="micro-credit" aria-hidden="true">
     OSM / Open-Meteo / Local FM
@@ -469,13 +530,14 @@
   <div class="status-toast" id="statusToast" role="status" aria-live="polite" hidden></div>
 
   <script src="./sound.js?v=20261205a"></script>
-  <script src="./weather.js?v=20261205a"></script>
-  <script src="./culture.js?v=20261205a"></script>
+  <script src="./weather.js?v=20261208f"></script>
+  <script src="./culture.js?v=20261208f"></script>
   <script src="./biosphere.js?v=20261205a"></script>
   <script src="./radio.js?v=20261205a"></script>
-  <script src="./landmarks3d.js?v=20261205c"></script>
+  <script src="./landmarks3d.js?v=20261208f"></script>
+  <script src="./diorama3d.js?v=20261208f"></script>
   <script src="./flight.js?v=20261205d"></script>
   <script src="./pins.js?v=20261206a"></script>
-  <script src="./app.js?v=20261205d"></script>
+  <script src="./app.js?v=20261208f"></script>
 </body>
 </html>

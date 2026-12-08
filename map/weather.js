@@ -278,14 +278,16 @@ window.TopoWeather = (function () {
       ctx.clearRect(0, 0, width, height);
 
       var isDark = theme === "dark";
+      var isDiorama = document.documentElement.classList.contains("is-diorama");
       var inkRgb = isDark ? "238, 240, 244" : "22, 24, 28";
 
       // Clear mode: subtle sweeping sunlight shaft & drifting golden-white dust motes
       if (mode === "clear") {
         var sweep = Math.sin(now * 0.00022) * 0.08 + 0.52;
+        var sweepAlpha = (isDark ? 0.045 : 0.06) * (isDiorama ? 0.35 : 1.0);
         var grad = ctx.createLinearGradient(width * (sweep - 0.3), 0, width * (sweep + 0.35), height);
         grad.addColorStop(0, "rgba(" + inkRgb + ", 0)");
-        grad.addColorStop(0.45, "rgba(" + inkRgb + ", " + (isDark ? "0.045" : "0.06") + ")");
+        grad.addColorStop(0.45, "rgba(" + inkRgb + ", " + sweepAlpha.toFixed(3) + ")");
         grad.addColorStop(1, "rgba(" + inkRgb + ", 0)");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, width, height);
@@ -297,15 +299,15 @@ window.TopoWeather = (function () {
           if (m.y < -12) { m.y = height + 12; m.x = Math.random() * width; }
           if (m.x < -12) m.x = width + 12;
           if (m.x > width + 12) m.x = -12;
-          ctx.fillStyle = "rgba(" + inkRgb + ", " + (m.alpha * 0.35).toFixed(3) + ")";
+          ctx.fillStyle = "rgba(" + inkRgb + ", " + (m.alpha * (isDiorama ? 0.14 : 0.35)).toFixed(3) + ")";
           ctx.beginPath();
           ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // Cloudy / Storm: soft blurred drifting cloud shadow strata
-      if (clouds.length) {
+      // Cloudy / Storm: soft blurred drifting cloud shadow strata (skipped in Diorama where 3D clouds + ground shadows render)
+      if (clouds.length && !isDiorama) {
         var shadowRgb = isDark ? "190, 198, 212" : "18, 20, 24";
         for (var c = 0; c < clouds.length; c++) {
           var cl = clouds[c];
@@ -449,7 +451,7 @@ window.TopoWeather = (function () {
             wb.life = 0;
           }
           var env = Math.sin(wb.life * Math.PI);
-          var wAlpha = env * (isDark ? 0.12 : 0.095);
+          var wAlpha = env * (isDark ? 0.12 : 0.095) * (isDiorama ? 0.6 : 1.0);
           if (wAlpha < 0.008) continue;
           var x0 = wb.x - wx * wb.len;
           var y0 = wb.y - wy * wb.len;
@@ -490,8 +492,8 @@ window.TopoWeather = (function () {
         ctx.fillRect(0, 0, width, height);
       }
 
-      // Subtle atmospheric AQI haze whisper when local PM2.5 / AQI is elevated
-      if (aqiLevel > 105) {
+      // Subtle atmospheric AQI haze whisper when local PM2.5 / AQI is elevated (skipped in Diorama so clarity holds)
+      if (!isDiorama && aqiLevel > 105) {
         var hazeA = Math.min(isDark ? 0.085 : 0.05, ((aqiLevel - 105) / 240) * (isDark ? 0.085 : 0.05));
         ctx.fillStyle = isDark
           ? "rgba(182, 174, 160, " + hazeA.toFixed(3) + ")"

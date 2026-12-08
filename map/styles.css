@@ -68,6 +68,23 @@ html[data-theme="light"] {
   --mac-water: #6caee8;
 }
 
+/* Unified Dark Frosted-Glass HUD in Realism Diorama Mode (Even at Daytime 08:00) */
+html.is-diorama[data-theme="light"],
+html.is-diorama[data-theme="dark"] {
+  --glass: rgba(13, 15, 20, 0.78);
+  --glass-strong: rgba(14, 17, 23, 0.90);
+  --glass-hover: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --ink: #f1f3f5;
+  --ink-muted: #9aa2b0;
+  --ink-dim: #666e7c;
+  --accent-fill: #f1f3f5;
+  --accent-ink: #0d0f14;
+  --reticle-ink: rgba(244, 245, 247, 0.92);
+  --shadow-glass: 0 18px 46px rgba(0, 0, 0, 0.50);
+}
+
 *,
 *::before,
 *::after {
@@ -193,6 +210,97 @@ html.is-3d .focus-vignette {
   background: radial-gradient(ellipse 68% 64% at 50% 54%, transparent 52%, var(--vignette-mid) 86%, var(--vignette-edge) 100%);
 }
 
+/* Realism Mode: Eliminate Light-Theme White Vignette Cascade + Multi-Layer Tilt-Shift DoF */
+html.is-3d.is-diorama .horizon-atmosphere {
+  opacity: 0;
+}
+
+html.is-3d.is-diorama .focus-blur-deep {
+  display: none;
+}
+
+html.is-3d.is-diorama .focus-vignette {
+  background: radial-gradient(ellipse 78% 74% at 50% 52%, transparent 64%, rgba(6, 8, 12, 0.15) 89%, rgba(4, 6, 10, 0.42) 100%);
+}
+
+.diorama-tiltshift-stack {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+html.is-3d.is-diorama:not(.no-tiltshift) .diorama-tiltshift-stack {
+  display: block;
+}
+
+.ts-aerial-haze,
+.ts-top-mid,
+.ts-top-far,
+.ts-bottom-edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  contain: strict;
+  transform: translateZ(0);
+}
+
+.ts-aerial-haze {
+  background: linear-gradient(
+    to bottom,
+    rgba(138, 162, 194, 0.34) 0%,
+    rgba(156, 178, 206, 0.14) 11%,
+    rgba(0, 0, 0, 0) 22%
+  );
+}
+
+html[data-solar="night"].is-diorama .ts-aerial-haze,
+html[data-solar="dusk"].is-diorama .ts-aerial-haze {
+  background: linear-gradient(
+    to bottom,
+    rgba(9, 14, 24, 0.56) 0%,
+    rgba(14, 20, 32, 0.22) 12%,
+    rgba(0, 0, 0, 0) 23%
+  );
+}
+
+/* Progressive multi-band horizontal tilt-shift: center 25%..88% stays razor sharp & protects supertall spires */
+.ts-top-mid {
+  backdrop-filter: blur(2.4px);
+  -webkit-backdrop-filter: blur(2.4px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.85) 11%, rgba(0, 0, 0, 0.32) 19%, transparent 25%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.85) 11%, rgba(0, 0, 0, 0.32) 19%, transparent 25%);
+}
+
+.ts-top-far {
+  backdrop-filter: blur(4.8px);
+  -webkit-backdrop-filter: blur(4.8px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 8%, transparent 16%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 8%, transparent 16%);
+}
+
+.ts-bottom-edge {
+  backdrop-filter: blur(2.6px);
+  -webkit-backdrop-filter: blur(2.6px);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 6%, transparent 12%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 6%, transparent 12%);
+}
+
+html.is-ortho.is-diorama .ts-top-mid {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.88) 13%, rgba(0, 0, 0, 0.38) 22%, transparent 28%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.88) 13%, rgba(0, 0, 0, 0.38) 22%, transparent 28%);
+}
+
+html.is-ortho.is-diorama .ts-top-far {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.76) 10%, transparent 19%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.76) 10%, transparent 19%);
+}
+
+html.is-ortho.is-diorama .ts-bottom-edge {
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.40) 8%, transparent 14%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.40) 8%, transparent 14%);
+}
+
 html.weather-fog .focus-blur-soft {
   backdrop-filter: blur(9px);
   -webkit-backdrop-filter: blur(9px);
@@ -218,6 +326,10 @@ html.weather-fog .focus-vignette {
 
 html.is-3d .focus-ring-svg {
   opacity: 0.24;
+}
+
+html.is-diorama .focus-ring-svg {
+  opacity: 0.06;
 }
 
 .ring-orbit-outer {
@@ -3216,5 +3328,298 @@ html[data-solar="dawn"][data-theme="dark"] {
     font-size: 0.68rem;
     height: 30px;
     padding: 0 11px;
+  }
+}
+
+/* ==========================================================================
+   3D REALISM DIORAMA COMPACT FROSTED GLASS DECK
+   ========================================================================== */
+.diorama-deck {
+  position: fixed;
+  left: 20px;
+  bottom: 64px;
+  z-index: 23;
+  width: 266px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(13, 15, 20, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
+  color: #f0f2f5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.diorama-deck.is-collapsed {
+  width: auto;
+  min-width: 156px;
+}
+
+.diorama-deck.is-collapsed .diorama-deck-body {
+  display: none;
+}
+
+.diorama-deck-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.diorama-time-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.diorama-clock {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.diorama-phase {
+  font-size: 0.66rem;
+  color: rgba(240, 242, 245, 0.64);
+}
+
+.diorama-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.diorama-mini-btn {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(240, 242, 245, 0.72);
+  font-family: var(--font-mono);
+  font-size: 0.60rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.diorama-mini-btn:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.30);
+}
+
+.diorama-mini-btn.is-active {
+  background: rgba(154, 230, 110, 0.20);
+  border-color: rgba(154, 230, 110, 0.55);
+  color: #c8f7a4;
+}
+
+.diorama-deck-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diorama-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.diorama-slider-edge {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  color: rgba(240, 242, 245, 0.48);
+}
+
+.diorama-time-slider {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1b2a4a 0%, #f29d52 28%, #ffe9b8 50%, #f0894a 75%, #192440 100%);
+  accent-color: #f3c677;
+  cursor: pointer;
+}
+
+.diorama-time-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff7e2;
+  border: 1.5px solid #16181f;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+.diorama-weather-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  padding: 2px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.diorama-weather-btn {
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(240, 242, 245, 0.68);
+  font-family: var(--font-sans);
+  font-size: 0.64rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.diorama-weather-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.diorama-weather-btn.is-active {
+  background: #f2f3f6;
+  color: #101216;
+}
+
+.diorama-seg-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.diorama-seg {
+  height: 24px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(240, 242, 245, 0.68);
+  font-family: var(--font-sans);
+  font-size: 0.67rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.diorama-seg:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.diorama-seg.is-active {
+  background: #f2f3f6;
+  color: #101216;
+}
+
+.diorama-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.diorama-chip {
+  height: 22px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(240, 242, 245, 0.62);
+  font-family: var(--font-sans);
+  font-size: 0.62rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.diorama-chip:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.diorama-chip.is-active {
+  background: rgba(162, 236, 114, 0.18);
+  border-color: rgba(162, 236, 114, 0.48);
+  color: #d6f8b8;
+}
+
+/* Bottom-Right 2D Canvas Navigation Minimap */
+.diorama-minimap {
+  position: fixed;
+  right: 20px;
+  bottom: 40px;
+  z-index: 23;
+  width: 118px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(13, 15, 20, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
+  color: #eef1f6;
+}
+
+#dioramaMiniCanvas {
+  width: 118px;
+  height: 158px;
+  display: block;
+  cursor: crosshair;
+}
+
+.minimap-foot {
+  height: 22px;
+  padding: 0 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(9, 11, 15, 0.72);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  color: rgba(240, 242, 245, 0.72);
+}
+
+.minimap-close {
+  border: none;
+  background: transparent;
+  color: rgba(240, 242, 245, 0.65);
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.minimap-close:hover {
+  color: #fff;
+}
+
+@media (max-width: 640px) {
+  .diorama-deck {
+    left: 14px;
+    bottom: 132px;
+    width: 232px;
+    padding: 7px 8px;
+  }
+  .diorama-minimap {
+    right: 12px;
+    bottom: 132px;
+    width: 92px;
+  }
+  #dioramaMiniCanvas {
+    width: 92px;
+    height: 122px;
   }
 }

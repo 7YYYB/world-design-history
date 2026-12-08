@@ -652,14 +652,17 @@ window.TopoCulture = (function () {
   /* ------------------------------------------------------------------------
      Real-Time Local Solar Phase & Sculptural 3D Lighting Calculator
      ------------------------------------------------------------------------ */
-  function computeSolarPhase(lat, lng, dateObj) {
+  function computeSolarPhase(lat, lng, dateObj, overrideLocalHours) {
     var now = dateObj || new Date();
     var utcHours = now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600;
     var tzOffset = Math.round(lng / 15);
     if (lng >= 73 && lng <= 135 && lat >= 18 && lat <= 54) {
       tzOffset = 8;
     }
-    var localHours = ((utcHours + tzOffset) % 24 + 24) % 24;
+    var hasOverride = typeof overrideLocalHours === "number" && isFinite(overrideLocalHours);
+    var localHours = hasOverride
+      ? ((overrideLocalHours % 24) + 24) % 24
+      : ((utcHours + tzOffset) % 24 + 24) % 24;
     var hh = Math.floor(localHours);
     var mm = Math.floor((localHours - hh) * 60);
     var localTime = (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
@@ -667,7 +670,8 @@ window.TopoCulture = (function () {
     var startOfYear = Date.UTC(now.getUTCFullYear(), 0, 0);
     var dayOfYear = Math.floor((now.getTime() - startOfYear) / 86400000);
     var declRad = (-23.44 * Math.PI / 180) * Math.cos((2 * Math.PI / 365) * (dayOfYear + 10));
-    var solarHours = ((utcHours + lng / 15) % 24 + 24) % 24;
+    // When user scrubs the diorama time slider, map slider hours directly to solar hour angle so 08:00 always yields crisp morning shadows everywhere
+    var solarHours = hasOverride ? localHours : ((utcHours + lng / 15) % 24 + 24) % 24;
     var hourAngleRad = ((solarHours - 12) * 15) * (Math.PI / 180);
     var latRad = lat * (Math.PI / 180);
 
@@ -676,6 +680,19 @@ window.TopoCulture = (function () {
       Math.cos(latRad) * Math.cos(declRad) * Math.cos(hourAngleRad);
     sinElev = Math.max(-1, Math.min(1, sinElev));
     var elevDeg = Math.asin(sinElev) * (180 / Math.PI);
+    var cosElev = Math.sqrt(Math.max(0, 1 - sinElev * sinElev));
+
+    // True spherical-astronomy sun azimuth (0°=N, 90°=E, 180°=S, 270°=W)
+    var denom = Math.cos(latRad) * cosElev;
+    var sunAzimuthDeg;
+    if (denom > 1e-4) {
+      var cosAz = (Math.sin(declRad) - Math.sin(latRad) * sinElev) / denom;
+      cosAz = Math.max(-1, Math.min(1, cosAz));
+      sunAzimuthDeg = Math.acos(cosAz) * (180 / Math.PI);
+      if (hourAngleRad > 0) sunAzimuthDeg = 360 - sunAzimuthDeg;
+    } else {
+      sunAzimuthDeg = solarHours < 12 ? 90 : 270;
+    }
 
     var rawAzimuth = (180 + (solarHours - 12) * 14 + 360) % 360;
     var azimuth = elevDeg > -4 ? rawAzimuth : 225;
@@ -683,42 +700,48 @@ window.TopoCulture = (function () {
 
     if (elevDeg >= -6 && elevDeg < 6 && solarHours < 12) {
       return {
-        phase: "dawn", label: "拂晓", localTime: localTime, azimuth: azimuth, polar: 52,
+        phase: "dawn", label: "拂晓", localTime: localTime, localHours: localHours,
+        elevDeg: elevDeg, sunAzimuthDeg: sunAzimuthDeg, azimuth: azimuth, polar: 52,
         lightColorDark: "#f2c6a6", lightColorLight: "#ffe6d1", lightIntensityDark: 0.68, lightIntensityLight: 0.56,
         horizonDark: "rgba(56, 46, 62, 0.40)", horizonLight: "rgba(246, 224, 208, 0.54)"
       };
     }
     if (elevDeg >= 6 && elevDeg < 22 && solarHours < 12) {
       return {
-        phase: "morning", label: "晨光", localTime: localTime, azimuth: azimuth, polar: polar,
+        phase: "morning", label: "晨光", localTime: localTime, localHours: localHours,
+        elevDeg: elevDeg, sunAzimuthDeg: sunAzimuthDeg, azimuth: azimuth, polar: polar,
         lightColorDark: "#f6e7cf", lightColorLight: "#fff8ec", lightIntensityDark: 0.66, lightIntensityLight: 0.54,
         horizonDark: "rgba(38, 46, 58, 0.38)", horizonLight: "rgba(242, 238, 228, 0.54)"
       };
     }
     if (elevDeg >= 22) {
       return {
-        phase: "midday", label: "日照", localTime: localTime, azimuth: azimuth, polar: polar,
+        phase: "midday", label: "日照", localTime: localTime, localHours: localHours,
+        elevDeg: elevDeg, sunAzimuthDeg: sunAzimuthDeg, azimuth: azimuth, polar: polar,
         lightColorDark: "#eef3fa", lightColorLight: "#ffffff", lightIntensityDark: 0.66, lightIntensityLight: 0.52,
         horizonDark: "rgba(28, 36, 48, 0.38)", horizonLight: "rgba(238, 241, 244, 0.54)"
       };
     }
     if (elevDeg >= 4 && elevDeg < 22 && solarHours >= 12) {
       return {
-        phase: "golden", label: "鎏金", localTime: localTime, azimuth: azimuth, polar: 50,
+        phase: "golden", label: "鎏金", localTime: localTime, localHours: localHours,
+        elevDeg: elevDeg, sunAzimuthDeg: sunAzimuthDeg, azimuth: azimuth, polar: 50,
         lightColorDark: "#f4c88c", lightColorLight: "#ffe4be", lightIntensityDark: 0.72, lightIntensityLight: 0.58,
         horizonDark: "rgba(64, 46, 36, 0.42)", horizonLight: "rgba(248, 225, 198, 0.56)"
       };
     }
     if (elevDeg >= -7 && elevDeg < 4 && solarHours >= 12) {
       return {
-        phase: "dusk", label: "暮色", localTime: localTime, azimuth: 245, polar: 52,
+        phase: "dusk", label: "暮色", localTime: localTime, localHours: localHours,
+        elevDeg: elevDeg, sunAzimuthDeg: sunAzimuthDeg, azimuth: 245, polar: 52,
         lightColorDark: "#d8a8b8", lightColorLight: "#eedde6", lightIntensityDark: 0.68, lightIntensityLight: 0.54,
         horizonDark: "rgba(44, 34, 54, 0.44)", horizonLight: "rgba(232, 224, 236, 0.54)"
       };
     }
 
     return {
-      phase: "night", label: "夜幕", localTime: localTime, azimuth: 222, polar: 46,
+      phase: "night", label: "夜幕", localTime: localTime, localHours: localHours,
+      elevDeg: elevDeg, sunAzimuthDeg: sunAzimuthDeg, azimuth: 222, polar: 46,
       lightColorDark: "#dcebff", lightColorLight: "#eef2f8", lightIntensityDark: 0.78, lightIntensityLight: 0.54,
       horizonDark: "rgba(18, 25, 38, 0.42)", horizonLight: "rgba(228, 231, 238, 0.52)"
     };

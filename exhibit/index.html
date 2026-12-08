@@ -11,13 +11,14 @@
   <style>
     :root {
       --bg: #030406;
-      --glass: rgba(12, 15, 22, 0.78);
-      --glass-strong: rgba(11, 14, 22, 0.88);
+      --glass: rgba(12, 15, 22, 0.80);
+      --glass-strong: rgba(11, 14, 22, 0.90);
       --glass-border: rgba(255, 255, 255, 0.14);
       --glass-hover: rgba(255, 255, 255, 0.12);
       --text: #f3f6fb;
-      --muted: rgba(226, 234, 248, 0.62);
+      --muted: rgba(226, 234, 248, 0.64);
       --accent: #67d8ef;
+      --gold: #f0c26b;
     }
 
     * {
@@ -63,7 +64,7 @@
       cursor: grabbing;
     }
 
-    /* Minimal Top Bar */
+    /* Top Bar */
     .top-bar {
       position: fixed;
       top: calc(16px + env(safe-area-inset-top, 0px));
@@ -91,9 +92,7 @@
       transition: color 0.2s ease;
     }
 
-    .home-link:hover {
-      color: #ffffff;
-    }
+    .home-link:hover { color: #ffffff; }
 
     .top-sep {
       width: 1px;
@@ -118,7 +117,7 @@
     .icon-btn {
       height: 32px;
       min-width: 32px;
-      padding: 0 9px;
+      padding: 0 10px;
       border-radius: 999px;
       border: 1px solid var(--glass-border);
       background: var(--glass);
@@ -137,7 +136,7 @@
     .icon-btn:hover {
       color: #ffffff;
       border-color: rgba(255, 255, 255, 0.34);
-      background: rgba(30, 36, 48, 0.85);
+      background: rgba(30, 36, 48, 0.86);
     }
 
     .icon-btn.active {
@@ -152,14 +151,14 @@
       flex-shrink: 0;
     }
 
-    /* Collapsible Parameter Drawer (Hidden by default) */
+    /* Collapsible Parameter Drawer */
     #param-panel {
       position: fixed;
       top: calc(56px + env(safe-area-inset-top, 0px));
       right: 18px;
-      z-index: 28;
-      width: 268px;
-      max-height: calc(100dvh - 140px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      z-index: 30;
+      width: 282px;
+      max-height: calc(100dvh - 144px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
       background: var(--glass-strong);
       border: 1px solid var(--glass-border);
@@ -167,7 +166,7 @@
       padding: 12px 13px 14px;
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6);
       opacity: 0;
       transform: translateY(-8px) scale(0.98);
       pointer-events: none;
@@ -180,13 +179,8 @@
       pointer-events: auto;
     }
 
-    #param-panel::-webkit-scrollbar {
-      width: 4px;
-    }
-    #param-panel::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 99px;
-    }
+    #param-panel::-webkit-scrollbar { width: 4px; }
+    #param-panel::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 99px; }
 
     .panel-head {
       display: flex;
@@ -215,40 +209,30 @@
       padding: 2px 4px;
     }
 
-    .panel-close:hover {
-      color: #ffffff;
-    }
+    .panel-close:hover { color: #ffffff; }
 
-    .p-sec {
-      margin-bottom: 12px;
-    }
-
-    .p-sec:last-child {
-      margin-bottom: 0;
-    }
+    .p-sec { margin-bottom: 13px; }
+    .p-sec:last-child { margin-bottom: 0; }
 
     .p-sec-label {
       font-size: 10px;
       letter-spacing: 0.1em;
-      color: rgba(165, 210, 240, 0.72);
+      color: rgba(165, 210, 240, 0.74);
       margin-bottom: 7px;
-      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
 
-    .p-row {
-      margin-bottom: 8px;
-    }
-
-    .p-row:last-child {
-      margin-bottom: 0;
-    }
+    .p-row { margin-bottom: 8px; }
+    .p-row:last-child { margin-bottom: 0; }
 
     .p-row-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-size: 11px;
-      color: rgba(235, 242, 252, 0.84);
+      color: rgba(235, 242, 252, 0.86);
       margin-bottom: 3px;
     }
 
@@ -264,7 +248,7 @@
       width: 100%;
       height: 4px;
       border-radius: 99px;
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.16);
       outline: none;
       cursor: pointer;
     }
@@ -289,22 +273,34 @@
       cursor: pointer;
     }
 
-    .p-select {
+    .p-select,
+    .p-input,
+    .p-textarea {
       width: 100%;
-      background: rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.16);
       color: #eef5ff;
-      font-size: 11.5px;
+      font-size: 11px;
       border-radius: 7px;
       padding: 5px 8px;
       outline: none;
-      cursor: pointer;
+      font-family: inherit;
     }
 
-    .p-select option {
-      background: #0d1220;
-      color: #edf4ff;
+    .p-input,
+    .p-textarea {
+      user-select: text;
+      -webkit-user-select: text;
     }
+
+    .p-textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.45;
+      font-size: 10.5px;
+    }
+
+    .p-select option { background: #0d1220; color: #edf4ff; }
 
     .p-chips {
       display: grid;
@@ -312,9 +308,7 @@
       gap: 5px;
     }
 
-    .p-chips.cols-3 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+    .p-chips.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
     .p-chip {
       appearance: none;
@@ -342,6 +336,22 @@
       color: #ffffff;
       border-color: rgba(103, 216, 239, 0.72);
       background: rgba(103, 216, 239, 0.2);
+    }
+
+    .p-chip.gold {
+      color: #ffe9b8;
+      border-color: rgba(240, 194, 107, 0.55);
+      background: rgba(240, 194, 107, 0.14);
+    }
+
+    .p-chip.gold:hover {
+      background: rgba(240, 194, 107, 0.24);
+      border-color: rgba(240, 194, 107, 0.82);
+    }
+
+    .p-chip:disabled {
+      opacity: 0.5;
+      cursor: wait;
     }
 
     .swatch-dot {
@@ -384,13 +394,29 @@
       transition: transform 0.18s ease;
     }
 
-    .p-switch:checked {
-      background: rgba(103, 216, 239, 0.72);
+    .p-switch:checked { background: rgba(103, 216, 239, 0.72); }
+    .p-switch:checked::after { transform: translateX(16px); }
+
+    .p-details {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 6px 8px;
+      background: rgba(255, 255, 255, 0.025);
+      margin-top: 7px;
     }
 
-    .p-switch:checked::after {
-      transform: translateX(16px);
+    .p-details summary {
+      font-size: 11px;
+      color: rgba(215, 230, 250, 0.78);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
+
+    .p-details summary::-webkit-details-marker { display: none; }
+    .p-details[open] summary { margin-bottom: 8px; color: #ffffff; }
 
     .audio-row {
       display: flex;
@@ -398,25 +424,13 @@
       gap: 6px;
       margin-bottom: 7px;
     }
-
-    .audio-row .p-chip {
-      flex: 1;
-    }
-
-    #audio-play-btn {
-      display: none;
-      width: 28px;
-      flex: 0 0 28px;
-      padding: 5px 0;
-    }
-
-    #audio-play-btn.visible {
-      display: inline-flex;
-    }
+    .audio-row .p-chip { flex: 1; }
+    #audio-play-btn { display: none; width: 28px; flex: 0 0 28px; padding: 5px 0; }
+    #audio-play-btn.visible { display: inline-flex; }
 
     .p-note {
       font-size: 10px;
-      color: rgba(226, 234, 248, 0.48);
+      color: rgba(226, 234, 248, 0.5);
       line-height: 1.45;
       margin-top: 6px;
     }
@@ -436,17 +450,200 @@
       transition: opacity 0.6s ease;
     }
 
-    #hint.fade {
+    #hint.fade { opacity: 0; }
+
+    /* Floating Restoration Bar (Above Dock when Restore is toggled) */
+    #restore-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(8px);
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px 6px 12px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid rgba(240, 194, 107, 0.34);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
       opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: calc(100vw - 20px);
     }
 
-    /* Minimal Floating Capsule Bar */
+    #restore-bar.open {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .restore-badge {
+      font-size: 10.5px;
+      color: var(--gold);
+      white-space: nowrap;
+      letter-spacing: 0.04em;
+    }
+
+    .restore-slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    #rng-restore-mix {
+      width: 112px;
+      accent-color: var(--gold);
+    }
+
+    #rng-restore-mix::-webkit-slider-thumb {
+      background: var(--gold);
+      box-shadow: 0 0 8px rgba(240, 194, 107, 0.65);
+    }
+
+    #btn-ai-restore {
+      appearance: none;
+      border: 1px solid rgba(240, 194, 107, 0.58);
+      background: linear-gradient(135deg, rgba(240, 194, 107, 0.24), rgba(103, 216, 239, 0.16));
+      color: #fff2d4;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    #btn-ai-restore:hover {
+      background: linear-gradient(135deg, rgba(240, 194, 107, 0.36), rgba(103, 216, 239, 0.24));
+      border-color: rgba(240, 194, 107, 0.9);
+    }
+
+    #btn-ai-restore:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* Asset Picker Popover (Clear separation: choose image vs 3D mode) */
+    #source-popover {
+      position: fixed;
+      left: 50%;
+      bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(8px);
+      z-index: 27;
+      width: 264px;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 10px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    #source-popover.open {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .pop-head {
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .upload-drop-btn {
+      width: 100%;
+      appearance: none;
+      border: 1px dashed rgba(103, 216, 239, 0.52);
+      background: rgba(103, 216, 239, 0.08);
+      color: #dff7ff;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 9px;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .upload-drop-btn:hover {
+      background: rgba(103, 216, 239, 0.16);
+      border-color: rgba(103, 216, 239, 0.85);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .preset-card {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 9px;
+      padding: 4px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .preset-card:hover {
+      border-color: rgba(255, 255, 255, 0.36);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .preset-card.active {
+      border-color: rgba(103, 216, 239, 0.78);
+      background: rgba(103, 216, 239, 0.14);
+    }
+
+    .preset-card img {
+      width: 100%;
+      height: 62px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .preset-card span {
+      display: block;
+      font-size: 11px;
+      padding: 0 3px 2px;
+      color: rgba(236, 244, 255, 0.9);
+    }
+
+    /* Main Bottom Capsule Dock */
     .capsule-dock {
       position: fixed;
       left: 50%;
       bottom: calc(20px + env(safe-area-inset-bottom, 0px));
       transform: translateX(-50%);
-      z-index: 24;
+      z-index: 26;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -456,7 +653,7 @@
       border: 1px solid var(--glass-border);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
       max-width: calc(100vw - 16px);
     }
 
@@ -504,6 +701,12 @@
       border-color: rgba(255, 255, 255, 0.22);
     }
 
+    .pill-btn.restore-on {
+      color: #ffeec7;
+      background: rgba(240, 194, 107, 0.2);
+      border-color: rgba(240, 194, 107, 0.58);
+    }
+
     .pill-btn.cam-on {
       color: #dcf8ff;
       background: rgba(103, 216, 239, 0.2);
@@ -531,7 +734,7 @@
       box-shadow: 0 0 8px #68f59b;
     }
 
-    /* Minimal PiP Camera Widget (Shown ONLY when active) */
+    /* PiP Camera */
     #cam-pip {
       position: fixed;
       right: 18px;
@@ -546,79 +749,28 @@
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
       display: none;
     }
+    #cam-pip.visible { display: block; }
+    #cam-video { position: absolute; width: 1px; height: 1px; opacity: 0.001; pointer-events: none; }
+    #cam-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
 
-    #cam-pip.visible {
-      display: block;
-    }
-
-    #cam-video {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      opacity: 0.001;
-      pointer-events: none;
-    }
-
-    #cam-canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: cover;
-    }
-
-    .pip-tools {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      display: flex;
-      gap: 4px;
-      z-index: 3;
-    }
-
+    .pip-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; z-index: 3; }
     .pip-btn {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
+      width: 22px; height: 22px; border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.22);
       background: rgba(8, 10, 16, 0.72);
-      color: #ffffff;
-      font-size: 12px;
-      line-height: 1;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      transition: background 0.16s ease;
+      color: #ffffff; font-size: 12px; line-height: 1;
+      cursor: pointer; display: grid; place-items: center;
     }
-
-    .pip-btn:hover {
-      background: rgba(255, 255, 255, 0.22);
-    }
-
-    #btn-cam-switch {
-      display: none;
-    }
-
-    #btn-cam-switch.multi {
-      display: grid;
-    }
+    .pip-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    #btn-cam-switch { display: none; }
+    #btn-cam-switch.multi { display: grid; }
 
     #cam-status {
-      position: absolute;
-      left: 6px;
-      bottom: 6px;
-      right: 6px;
-      font-size: 10px;
-      color: #d8f4ff;
+      position: absolute; left: 6px; bottom: 6px; right: 6px;
+      font-size: 10px; color: #d8f4ff;
       background: rgba(4, 6, 12, 0.68);
-      border-radius: 6px;
-      padding: 2px 7px;
-      width: fit-content;
-      max-width: calc(100% - 12px);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      border-radius: 6px; padding: 2px 7px; width: fit-content;
+      max-width: calc(100% - 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       pointer-events: none;
     }
 
@@ -628,10 +780,10 @@
       top: calc(18px + env(safe-area-inset-top, 0px));
       left: 50%;
       transform: translateX(-50%) translateY(-8px);
-      z-index: 40;
+      z-index: 45;
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(14, 19, 30, 0.9);
+      background: rgba(14, 19, 30, 0.92);
       border: 1px solid rgba(103, 216, 239, 0.38);
       color: #eef6ff;
       font-size: 12px;
@@ -644,94 +796,41 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* Drag & Drop Overlay */
+    /* Drag & Drop */
     #drop-mask {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(4, 8, 16, 0.7);
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(4, 8, 16, 0.72);
       backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
+      display: none; align-items: center; justify-content: center; pointer-events: none;
     }
-
-    #drop-mask.active {
-      display: flex;
-    }
-
+    #drop-mask.active { display: flex; }
     .drop-box {
-      padding: 24px 38px;
-      border-radius: 16px;
+      padding: 24px 38px; border-radius: 16px;
       border: 1.5px dashed rgba(103, 216, 239, 0.72);
       background: rgba(10, 15, 26, 0.86);
-      font-size: 14px;
-      letter-spacing: 0.08em;
-      color: #ffffff;
+      font-size: 14px; letter-spacing: 0.08em; color: #ffffff;
     }
 
-    .hidden-input {
-      display: none;
-    }
+    .hidden-input { display: none; }
 
     @media (max-width: 640px) {
-      .top-bar {
-        top: calc(12px + env(safe-area-inset-top, 0px));
-        left: 12px;
-        right: 12px;
-      }
-      .page-title {
-        font-size: 13px;
-      }
-      .icon-btn span {
-        display: none;
-      }
-      .icon-btn {
-        width: 32px;
-        padding: 0;
-      }
-      #param-panel {
-        right: 10px;
-        left: 10px;
-        width: auto;
-        max-width: 320px;
-        margin-left: auto;
-        top: calc(50px + env(safe-area-inset-top, 0px));
-      }
-      .capsule-dock {
-        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-        padding: 4px 5px;
-        gap: 2px;
-      }
-      .dock-divider {
-        margin: 0 2px;
-      }
-      .pill-btn {
-        height: 28px;
-        padding: 0 8px;
-        font-size: 11px;
-        gap: 3px;
-      }
-      .pill-btn svg {
-        width: 11px;
-        height: 11px;
-      }
-      #hint {
-        bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-        font-size: 10px;
-      }
-      #cam-pip {
-        width: 124px;
-        right: 12px;
-        bottom: calc(60px + env(safe-area-inset-bottom, 0px));
-      }
+      .top-bar { top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; }
+      .page-title { font-size: 13px; }
+      .icon-btn span { display: none; }
+      .icon-btn { width: 32px; padding: 0; }
+      #param-panel { right: 10px; left: 10px; width: auto; max-width: 320px; margin-left: auto; top: calc(50px + env(safe-area-inset-top, 0px)); }
+      .capsule-dock { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); padding: 4px 5px; gap: 2px; }
+      .dock-divider { margin: 0 2px; }
+      .pill-btn { height: 28px; padding: 0 7px; font-size: 11px; gap: 3px; }
+      .pill-btn svg { width: 11px; height: 11px; }
+      #restore-bar { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); gap: 6px; padding: 5px 8px; }
+      #rng-restore-mix { width: 76px; }
+      .restore-badge { display: none; }
+      #source-popover { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }
+      #hint { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); font-size: 10px; }
+      #cam-pip { width: 124px; right: 12px; bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
     }
   </style>
 </head>
@@ -772,22 +871,28 @@
     </div>
 
     <div class="p-sec">
-      <div class="p-sec-label">粒子与立体</div>
-      <div class="p-row">
-        <div class="p-row-head"><span>粒子密度</span><span class="p-val" id="val-count">126,000</span></div>
-        <input class="p-range" id="rng-count" type="range" min="25000" max="180000" step="5000" value="126000" />
+      <div class="p-sec-label">
+        <span>原图融合与粒子密度</span>
       </div>
       <div class="p-row">
-        <div class="p-row-head"><span>粒子大小</span><span class="p-val" id="val-size">1.64</span></div>
-        <input class="p-range" id="rng-size" type="range" min="0.7" max="4.0" step="0.02" value="1.64" />
+        <div class="p-row-head"><span>静止原图融合</span><span class="p-val" id="val-fusion">0.84</span></div>
+        <input class="p-range" id="rng-fusion" type="range" min="0" max="1" step="0.02" value="0.84" />
       </div>
       <div class="p-row">
-        <div class="p-row-head"><span>立体浮雕深度</span><span class="p-val" id="val-relief">0.36</span></div>
-        <input class="p-range" id="rng-relief" type="range" min="0" max="2.4" step="0.02" value="0.36" />
+        <div class="p-row-head"><span>粒子密度</span><span class="p-val" id="val-count">240,000</span></div>
+        <input class="p-range" id="rng-count" type="range" min="40000" max="450000" step="10000" value="240000" />
       </div>
       <div class="p-row">
-        <div class="p-row-head"><span>光影雕刻增强</span><span class="p-val" id="val-light">0.14</span></div>
-        <input class="p-range" id="rng-light" type="range" min="0" max="1.2" step="0.02" value="0.14" />
+        <div class="p-row-head"><span>粒子大小</span><span class="p-val" id="val-size">1.58</span></div>
+        <input class="p-range" id="rng-size" type="range" min="0.7" max="4.0" step="0.02" value="1.58" />
+      </div>
+      <div class="p-row">
+        <div class="p-row-head"><span>立体浮雕深度</span><span class="p-val" id="val-relief">0.24</span></div>
+        <input class="p-range" id="rng-relief" type="range" min="0" max="2.4" step="0.02" value="0.24" />
+      </div>
+      <div class="p-row">
+        <div class="p-row-head"><span>光影雕刻增强</span><span class="p-val" id="val-light">0.10</span></div>
+        <input class="p-range" id="rng-light" type="range" min="0" max="1.2" step="0.02" value="0.10" />
       </div>
       <div class="p-row">
         <div class="p-row-head"><span>双层离散深度</span><span class="p-val" id="val-layer">0.85</span></div>
@@ -798,8 +903,8 @@
         <input class="p-range" id="rng-lower" type="range" min="0.2" max="1.0" step="0.02" value="0.72" />
       </div>
       <div class="p-row">
-        <div class="p-row-head"><span>3D 噪点扰动</span><span class="p-val" id="val-noise">0.05</span></div>
-        <input class="p-range" id="rng-noise" type="range" min="0" max="1.5" step="0.02" value="0.05" />
+        <div class="p-row-head"><span>3D 噪点扰动</span><span class="p-val" id="val-noise">0.04</span></div>
+        <input class="p-range" id="rng-noise" type="range" min="0" max="1.5" step="0.02" value="0.04" />
       </div>
       <div class="p-row">
         <div class="p-row-head"><span>画面羽化遮罩</span><span class="p-val" id="val-mask">1.00</span></div>
@@ -809,6 +914,49 @@
         <div class="p-row-head"><span>粒子辉光增益</span><span class="p-val" id="val-glow">0.16</span></div>
         <input class="p-range" id="rng-glow" type="range" min="0" max="1.6" step="0.02" value="0.16" />
       </div>
+    </div>
+
+    <div class="p-sec">
+      <div class="p-sec-label">
+        <span>壁画色彩复原（路线 A + B）</span>
+        <span id="restore-source-tag" style="color:#f0c26b;">路线 A · 物理唤醒</span>
+      </div>
+      <div class="p-row">
+        <div class="p-row-head"><span>复原过渡程度</span><span class="p-val" id="val-restore-panel">0%</span></div>
+        <input class="p-range" id="rng-restore-panel" type="range" min="0" max="1" step="0.01" value="0" />
+      </div>
+      <div class="p-chips" style="margin-bottom:6px;">
+        <button class="p-chip" id="btn-panel-restore-a" type="button">A · 矿彩唤醒</button>
+        <button class="p-chip gold" id="btn-panel-restore-b" type="button">✦ B · AI 上色</button>
+      </div>
+      <details class="p-details" id="ai-config-details">
+        <summary><span>AI 复原提示词与接口设置</span><span>▾</span></summary>
+        <div class="p-row">
+          <div class="p-row-head"><span>发给生图模型的复原提示词</span></div>
+          <textarea class="p-textarea" id="txt-ai-prompt" spellcheck="false"></textarea>
+        </div>
+        <div class="p-row">
+          <div class="p-row-head"><span>自定义接口地址（选填，留空走站点配置）</span></div>
+          <input class="p-input" id="inp-ai-url" type="url" placeholder="https://api.openai.com/v1 或 Gemini URL" />
+        </div>
+        <div class="p-row">
+          <div class="p-row-head"><span>API Key（仅存本地浏览器）</span></div>
+          <input class="p-input" id="inp-ai-key" type="password" placeholder="sk-... 或 AIza..." />
+        </div>
+        <div class="p-row">
+          <div class="p-row-head"><span>模型与协议</span></div>
+          <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:5px;">
+            <input class="p-input" id="inp-ai-model" type="text" placeholder="gpt-image-1 / gemini-2.5-flash-image" />
+            <select class="p-select" id="sel-ai-proto">
+              <option value="auto">自动识别</option>
+              <option value="openai-edit">OpenAI Edit</option>
+              <option value="gemini">Gemini 原生</option>
+              <option value="chat">Chat 生图</option>
+            </select>
+          </div>
+        </div>
+        <div class="p-note" id="ai-server-hint">正在检测站点 AI 接口状态...</div>
+      </details>
     </div>
 
     <div class="p-sec">
@@ -822,17 +970,17 @@
         </select>
       </div>
       <div class="p-row">
-        <div class="p-row-head"><span>波纹半径</span><span class="p-val" id="val-prad">0.45</span></div>
-        <input class="p-range" id="rng-prad" type="range" min="0.15" max="2.6" step="0.05" value="0.45" />
+        <div class="p-row-head"><span>波纹半径</span><span class="p-val" id="val-prad">0.48</span></div>
+        <input class="p-range" id="rng-prad" type="range" min="0.15" max="2.6" step="0.05" value="0.48" />
       </div>
       <div class="p-row">
-        <div class="p-row-head"><span>推开强度</span><span class="p-val" id="val-pforce">1.10</span></div>
-        <input class="p-range" id="rng-pforce" type="range" min="0" max="2.2" step="0.05" value="1.10" />
+        <div class="p-row-head"><span>推开强度</span><span class="p-val" id="val-pforce">1.15</span></div>
+        <input class="p-range" id="rng-pforce" type="range" min="0" max="2.2" step="0.05" value="1.15" />
       </div>
     </div>
 
     <div class="p-sec">
-      <div class="p-sec-label">色彩主题（快捷键 C / ✌️）</div>
+      <div class="p-sec-label">创意色彩滤镜（快捷键 C / ✌️）</div>
       <div class="p-chips" id="palette-grid"></div>
     </div>
 
@@ -856,32 +1004,75 @@
         <span>自动缓慢巡礼 / 自转</span>
         <input class="p-switch" id="chk-autorotate" type="checkbox" />
       </label>
-      <div class="p-note">快捷键：R 复位 · C 换色 · H 隐藏界面 · F 全屏，支持直接拖入图片或 MP3。</div>
+      <div class="p-note">快捷键：R 复位 · C 换滤镜 · H 隐藏界面 · F 全屏，支持拖入或粘贴图片。</div>
     </div>
   </aside>
 
-  <div id="hint" class="ui-el">拖拽旋转 · 滚轮缩放 · 双击复位 · 右上角可展开调参</div>
+  <div id="hint" class="ui-el">静止呈现高清原图 · 划过或张手即化作流光粒子 · 拖拽可 3D 旋转</div>
 
+  <!-- Asset Switcher Popover -->
+  <div id="source-popover" class="ui-el" aria-label="选择展品或上传图片">
+    <div class="pop-head">
+      <span>切换画面素材</span>
+      <span style="opacity:0.65;">支持拖拽 / Ctrl+V</span>
+    </div>
+    <button class="upload-drop-btn" id="btn-pop-upload" type="button">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="17 8 12 3 7 8" />
+        <line x1="12" y1="3" x2="12" y2="15" />
+      </svg>
+      <span>上传本地壁画 / 图片</span>
+    </button>
+    <div class="preset-grid">
+      <button class="preset-card active" id="pick-mural" type="button">
+        <img src="./assets/mural.webp" alt="朝元壁画示例" loading="lazy" />
+        <span>示例 · 朝元壁画</span>
+      </button>
+      <button class="preset-card" id="pick-grotto" type="button">
+        <img src="./assets/grotto.webp" alt="巩义石窟示例" loading="lazy" />
+        <span>示例 · 巩义石窟</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating Restoration Bar (Route A Instant + Route B AI Semantic) -->
+  <div id="restore-bar" class="ui-el" aria-label="色彩复原对比条">
+    <span class="restore-badge" id="restore-bar-badge">矿彩唤醒</span>
+    <div class="restore-slider-wrap">
+      <span>原状</span>
+      <input class="p-range" id="rng-restore-mix" type="range" min="0" max="1" step="0.01" value="0" />
+      <span id="restore-pct">0%</span>
+    </div>
+    <button id="btn-ai-restore" type="button" title="调用生图模型按壁画内容语义复原上色">✦ AI 深度上色</button>
+  </div>
+
+  <!-- Clean Orthogonal Bottom Capsule Dock -->
   <nav class="capsule-dock ui-el" aria-label="展示控制">
     <div class="dock-group">
-      <button class="pill-btn active" id="btn-mural" type="button">壁画</button>
-      <button class="pill-btn" id="btn-grotto" type="button">石窟</button>
-    </div>
-    <span class="dock-divider" aria-hidden="true"></span>
-    <div class="dock-group">
-      <button class="pill-btn active" id="btn-mode-paint" type="button" data-mode="paint">彩绘</button>
-      <button class="pill-btn" id="btn-mode-relief" type="button" data-mode="relief">浮雕</button>
-      <button class="pill-btn" id="btn-mode-nebula" type="button" data-mode="nebula">星云</button>
-    </div>
-    <span class="dock-divider" aria-hidden="true"></span>
-    <div class="dock-group">
-      <button class="pill-btn" id="btn-upload" type="button" title="上传本地图片">
+      <button class="pill-btn" id="btn-source" type="button" title="切换示例图或上传本地图片">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="3" />
           <circle cx="8.5" cy="8.5" r="1.5" />
           <path d="M21 15l-5-5L5 21" />
         </svg>
-        <span>上传</span>
+        <span id="source-btn-label">壁画 ▾</span>
+      </button>
+    </div>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <div class="dock-group">
+      <button class="pill-btn active" id="btn-mode-paint" type="button" data-mode="paint" title="直立高清原画，静止还原细节、互动化作粒子">原画</button>
+      <button class="pill-btn" id="btn-mode-relief" type="button" data-mode="relief" title="强 3D 石刻凹凸高度与虚拟展馆动态侧光">立体浮雕</button>
+      <button class="pill-btn" id="btn-mode-nebula" type="button" data-mode="nebula" title="圆形双层悬浮发光粒子星云">悬浮星云</button>
+    </div>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <div class="dock-group">
+      <button class="pill-btn" id="btn-restore" type="button" title="壁画褪色复原上色（默认即时矿彩唤醒，可选 AI 深度上色）">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z" />
+          <path d="M19 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z" />
+        </svg>
+        <span>色彩复原</span>
       </button>
       <button class="pill-btn" id="btn-cam" type="button" title="一键开启或关闭摄像头手势互动">
         <span class="cam-dot" aria-hidden="true"></span>
@@ -914,7 +1105,7 @@
     'use strict';
 
     /* =======================================================================
-       1. Lightweight 4x4 Matrix Math (Zero External Dependencies)
+       1. Lightweight 4x4 Matrix Math
        ======================================================================= */
     function mat4Perspective(out, fovy, aspect, near, far) {
       const f = 1.0 / Math.tan(fovy * 0.5);
@@ -932,15 +1123,12 @@
       let zx = ex - tx, zy = ey - ty, zz = ez - tz;
       let len = Math.hypot(zx, zy, zz) || 1;
       zx /= len; zy /= len; zz /= len;
-
       let xx = zz, xy = 0, xz = -zx;
       len = Math.hypot(xx, xy, xz);
       if (len < 1e-5) { xx = 1; xy = 0; xz = 0; } else { xx /= len; xy /= len; xz /= len; }
-
       const yx = zy * xz - zz * xy;
       const yy = zz * xx - zx * xz;
       const yz = zx * xy - zy * xx;
-
       out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
       out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
       out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
@@ -955,19 +1143,9 @@
       const cx = Math.cos(rx), sx = Math.sin(rx);
       const cy = Math.cos(ry), sy = Math.sin(ry);
       const cz = Math.cos(rz), sz = Math.sin(rz);
-      // M = Rx * Ry * Rz
-      out[0] = cy * cz;
-      out[1] = sx * sy * cz + cx * sz;
-      out[2] = -cx * sy * cz + sx * sz;
-      out[3] = 0;
-      out[4] = -cy * sz;
-      out[5] = -sx * sy * sz + cx * cz;
-      out[6] = cx * sy * sz + sx * cz;
-      out[7] = 0;
-      out[8] = sy;
-      out[9] = -sx * cy;
-      out[10] = cx * cy;
-      out[11] = 0;
+      out[0] = cy * cz; out[1] = sx * sy * cz + cx * sz; out[2] = -cx * sy * cz + sx * sz; out[3] = 0;
+      out[4] = -cy * sz; out[5] = -sx * sy * sz + cx * cz; out[6] = cx * sy * sz + sx * cz; out[7] = 0;
+      out[8] = sy; out[9] = -sx * cy; out[10] = cx * cy; out[11] = 0;
       out[12] = 0; out[13] = 0; out[14] = 0; out[15] = 1;
       return out;
     }
@@ -976,19 +1154,9 @@
       const cy = Math.cos(ry), sy = Math.sin(ry);
       const cx = Math.cos(rx), sx = Math.sin(rx);
       const cz = Math.cos(rz), sz = Math.sin(rz);
-      // M = Ry * Rx * Rz
-      out[0] = cy * cz + sy * sx * sz;
-      out[1] = cx * sz;
-      out[2] = -sy * cz + cy * sx * sz;
-      out[3] = 0;
-      out[4] = -cy * sz + sy * sx * cz;
-      out[5] = cx * cz;
-      out[6] = sy * sz + cy * sx * cz;
-      out[7] = 0;
-      out[8] = sy * cx;
-      out[9] = -sx;
-      out[10] = cy * cx;
-      out[11] = 0;
+      out[0] = cy * cz + sy * sx * sz; out[1] = cx * sz; out[2] = -sy * cz + cy * sx * sz; out[3] = 0;
+      out[4] = -cy * sz + sy * sx * cz; out[5] = cx * cz; out[6] = sy * sz + cy * sx * cz; out[7] = 0;
+      out[8] = sy * cx; out[9] = -sx; out[10] = cy * cx; out[11] = 0;
       out[12] = 0; out[13] = 0; out[14] = 0; out[15] = 1;
       return out;
     }
@@ -1017,24 +1185,15 @@
       const a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
       const a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
       const a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
-
-      const b00 = a00 * a11 - a01 * a10;
-      const b01 = a00 * a12 - a02 * a10;
-      const b02 = a00 * a13 - a03 * a10;
-      const b03 = a01 * a12 - a02 * a11;
-      const b04 = a01 * a13 - a03 * a11;
-      const b05 = a02 * a13 - a03 * a12;
-      const b06 = a20 * a31 - a21 * a30;
-      const b07 = a20 * a32 - a22 * a30;
-      const b08 = a20 * a33 - a23 * a30;
-      const b09 = a21 * a32 - a22 * a31;
-      const b10 = a21 * a33 - a23 * a31;
-      const b11 = a22 * a33 - a23 * a32;
-
+      const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10;
+      const b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11;
+      const b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12;
+      const b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30;
+      const b08 = a20 * a33 - a23 * a30, b09 = a21 * a32 - a22 * a31;
+      const b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
       let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
       if (!det) return false;
       det = 1.0 / det;
-
       out[0]  = (a11 * b11 - a12 * b10 + a13 * b09) * det;
       out[1]  = (a02 * b10 - a01 * b11 - a03 * b09) * det;
       out[2]  = (a31 * b05 - a32 * b04 + a33 * b03) * det;
@@ -1060,33 +1219,56 @@
       const z = invMvp[2] * nx + invMvp[6] * ny + invMvp[10] * nz + invMvp[14];
       const w = invMvp[3] * nx + invMvp[7] * ny + invMvp[11] * nz + invMvp[15];
       const iw = Math.abs(w) > 1e-6 ? 1.0 / w : 1.0;
-      out[0] = x * iw;
-      out[1] = y * iw;
-      out[2] = z * iw;
+      out[0] = x * iw; out[1] = y * iw; out[2] = z * iw;
     }
 
     /* =======================================================================
-       2. Mode Presets, Palettes & Live Parameters
+       2. Prompts, Mode Presets, Palettes & Live Params
        ======================================================================= */
+    const DEFAULT_AI_PROMPTS = {
+      paint: `你是一位精通中国古代壁画（唐、宋、元代寺观与石窟壁画）的文物数字化色彩复原专家。请对输入的古壁画照片进行「原真性色彩复原上色」，严格遵守以下规则：
+
+1. 【绝对锁定原图结构】100% 保留原图画幅比例、构图边界、每个人物的面部五官、眼神、姿态、手势、衣纹墨线、头光、仪仗与背景建筑布局。严禁增删元素、严禁改变人物长相或重排构图。
+2. 【按语义内容精准复原矿物颜料】不要做全图统一滤镜染色，必须先理解画面中不同区域的内容，再分别还原其历史原色：
+   - 人物面部与手部：柔和温润的传统淡赭肉色，精准保留原有的墨线眉眼与胡须；
+   - 服饰、冠冕、飘带、仪仗：根据残存色痕与主次层次，分别复原石青、石绿、朱砂、银朱、赭石、藤黄、铅白等中国传统矿物颜料；
+   - 头光、宝冠、法器与祥云：还原典雅的泥金/贴金色泽与温润云气过渡；
+   - 勾勒线条：清晰保留炭黑墨线轮廓，不被颜料糊掉。
+3. 【去除年代褪色与灰雾，保留古画质感】有效去除年代氧化导致的发黄、发灰、褪色与雾蒙感，使色彩饱满通透、层次分明；但必须保留传统矿彩哑光颗粒感与壁画底质韵味，严禁变成现代数码插画、3D 渲染或塑料高光风格。
+4. 【输出要求】直接输出完整无边框、无文字水印的复原后整幅壁画，构图与长宽比与输入图完全一致。`,
+
+      relief: `你是一位精通中国北朝至唐宋石窟造像（如巩义石窟、敦煌、龙门、云冈）的文物数字化彩绘复原专家。请对输入的石窟浮雕/造像照片进行「历史彩绘原真复原」，严格遵守以下规则：
+
+1. 【绝对锁定雕刻几何与光影】100% 保留原图石刻轮廓、造像面容、发髻、合掌手势、背光拱龛、莲花座瓣、枝叶雕刻以及原有的立体凹凸浮雕结构与自然阴影关系。严禁改动雕刻造型或磨平凿痕。
+2. 【按造像部位复原历史矿物敷彩】根据石窟造像的真实部位语义与残存颜料痕迹分别上色：
+   - 造像面庞与颈手：素雅温润的淡肉粉/象牙石彩，眉眼唇线清雅克制；
+   - 莲瓣、莲叶与莲心：还原淡紫/粉红莲瓣、青绿/石绿莲叶以及温润贴金莲心；
+   - 背光火焰纹、拱龛与服饰：按残存彩迹复原石青、石绿、朱砂、赭红与淡金点缀；
+   - 石质基底与深凹龛壁：保留自然风化石材的深浅层次与雕刻立体阴影，避免平涂。
+3. 【质感要求】呈现真实矿彩附着于石刻表面的哑光温润质感，既有色彩重焕生机的明丽，又保留千年石刻的立体肌理；严禁做成现代塑料模型、光滑陶瓷或过度艳俗的荧光色。
+4. 【输出要求】直接输出完整无裁剪、无水印的复原后石窟图像，与输入图构图和长宽比完全一致。`
+    };
+
     const isMobile = window.innerWidth <= 768 || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const MAX_TEX = isMobile ? 640 : 768;
+    const MAX_TEX = isMobile ? 768 : 1024;
     const NEBULA_TEX = 512;
     const DISC_RADIUS = 3.15;
     const MAX_DPR = isMobile ? 1.5 : 1.75;
-    const STRIDE_FLOATS = 16;
+    const STRIDE_FLOATS = 19; // pos(3) + origCol(3) + restCol(3) + meta(4) + relief(4) + extra(2)
 
     const MODES = {
       paint: {
         styleId: 1.0,
         isCircular: false,
-        defaultCount: isMobile ? 56000 : 126000,
-        pointSize: 1.64,
+        defaultCount: isMobile ? 76000 : 240000,
+        imageFusion: 0.84,
+        pointSize: 1.58,
         maskRadius: 1.0,
-        reliefDepth: 0.36,
-        reliefLight: 0.14,
+        reliefDepth: 0.24,
+        reliefLight: 0.10,
         layerDepth: 0.85,
         lowerClarity: 0.72,
-        noiseStrength: 0.05,
+        noiseStrength: 0.04,
         glowStrength: 0.16,
         autoRotate: false,
         mainRatio: 0.90,
@@ -1095,14 +1277,15 @@
       relief: {
         styleId: 2.0,
         isCircular: false,
-        defaultCount: isMobile ? 56000 : 126000,
-        pointSize: 1.66,
+        defaultCount: isMobile ? 76000 : 240000,
+        imageFusion: 0.82,
+        pointSize: 1.62,
         maskRadius: 1.0,
-        reliefDepth: 0.98,
-        reliefLight: 0.54,
+        reliefDepth: 0.86,
+        reliefLight: 0.62,
         layerDepth: 0.85,
         lowerClarity: 0.68,
-        noiseStrength: 0.04,
+        noiseStrength: 0.035,
         glowStrength: 0.14,
         autoRotate: false,
         mainRatio: 0.90,
@@ -1111,7 +1294,8 @@
       nebula: {
         styleId: 0.0,
         isCircular: true,
-        defaultCount: isMobile ? 38000 : 68000,
+        defaultCount: isMobile ? 42000 : 80000,
+        imageFusion: 0.0,
         pointSize: 1.48,
         maskRadius: 1.0,
         reliefDepth: 0.46,
@@ -1127,8 +1311,8 @@
     };
 
     const PRESETS = {
-      mural: { url: './assets/mural.webp', mode: 'paint', label: '壁画' },
-      grotto: { url: './assets/grotto.webp', mode: 'relief', label: '石窟' }
+      mural: { url: './assets/mural.webp', mode: 'paint', label: '壁画', fullName: '朝元壁画' },
+      grotto: { url: './assets/grotto.webp', mode: 'relief', label: '石窟', fullName: '巩义石窟' }
     };
 
     const PALETTES = [
@@ -1141,6 +1325,7 @@
     ];
 
     const params = {
+      imageFusion: MODES.paint.imageFusion,
       particleCount: MODES.paint.defaultCount,
       pointSize: MODES.paint.pointSize,
       maskRadius: MODES.paint.maskRadius,
@@ -1151,10 +1336,11 @@
       noiseStrength: MODES.paint.noiseStrength,
       glowStrength: MODES.paint.glowStrength,
       pointerStyle: 0,
-      pointerRadius: 0.45,
-      pointerForce: 1.10,
+      pointerRadius: 0.48,
+      pointerForce: 1.15,
       audioSensitivity: 0.45,
-      autoRotate: false
+      autoRotate: false,
+      restoreMix: 0.0
     };
 
     const colorState = {
@@ -1169,16 +1355,36 @@
       lastSwitch: 0
     };
 
+    const restoreState = {
+      curMix: 0.0,
+      tarMix: 0.0,
+      wave: 0.0,
+      source: 'physical', // 'physical' (Route A) | 'ai' (Route B)
+      aiLoading: false,
+      serverConfigured: false,
+      aiCache: new Map() // sourceKey -> HTMLImageElement
+    };
+
     const demoState = { mode: null };
 
     /* =======================================================================
        3. DOM References
        ======================================================================= */
     const canvas = document.getElementById('stage');
-    const btnMural = document.getElementById('btn-mural');
-    const btnGrotto = document.getElementById('btn-grotto');
+    const btnSource = document.getElementById('btn-source');
+    const sourceBtnLabel = document.getElementById('source-btn-label');
+    const sourcePopover = document.getElementById('source-popover');
+    const btnPopUpload = document.getElementById('btn-pop-upload');
+    const pickMural = document.getElementById('pick-mural');
+    const pickGrotto = document.getElementById('pick-grotto');
     const modeBtns = Array.from(document.querySelectorAll('[data-mode]'));
-    const btnUpload = document.getElementById('btn-upload');
+    const btnRestore = document.getElementById('btn-restore');
+    const restoreBar = document.getElementById('restore-bar');
+    const restoreBarBadge = document.getElementById('restore-bar-badge');
+    const rngRestoreMix = document.getElementById('rng-restore-mix');
+    const restorePct = document.getElementById('restore-pct');
+    const btnAiRestore = document.getElementById('btn-ai-restore');
+
     const btnCam = document.getElementById('btn-cam');
     const camLabel = document.getElementById('cam-label');
     const btnReset = document.getElementById('btn-reset');
@@ -1200,6 +1406,8 @@
     const btnCamClose = document.getElementById('btn-cam-close');
 
     // Parameter controls
+    const rngFusion = document.getElementById('rng-fusion');
+    const valFusion = document.getElementById('val-fusion');
     const rngCount = document.getElementById('rng-count');
     const valCount = document.getElementById('val-count');
     const rngSize = document.getElementById('rng-size');
@@ -1218,6 +1426,19 @@
     const valMask = document.getElementById('val-mask');
     const rngGlow = document.getElementById('rng-glow');
     const valGlow = document.getElementById('val-glow');
+    const rngRestorePanel = document.getElementById('rng-restore-panel');
+    const valRestorePanel = document.getElementById('val-restore-panel');
+    const restoreSourceTag = document.getElementById('restore-source-tag');
+    const btnPanelRestoreA = document.getElementById('btn-panel-restore-a');
+    const btnPanelRestoreB = document.getElementById('btn-panel-restore-b');
+    const aiConfigDetails = document.getElementById('ai-config-details');
+    const txtAiPrompt = document.getElementById('txt-ai-prompt');
+    const inpAiUrl = document.getElementById('inp-ai-url');
+    const inpAiKey = document.getElementById('inp-ai-key');
+    const inpAiModel = document.getElementById('inp-ai-model');
+    const selAiProto = document.getElementById('sel-ai-proto');
+    const aiServerHint = document.getElementById('ai-server-hint');
+
     const selPointer = document.getElementById('sel-pointer');
     const rngPrad = document.getElementById('rng-prad');
     const valPrad = document.getElementById('val-prad');
@@ -1233,22 +1454,69 @@
     const btnDemoBeat = document.getElementById('btn-demo-beat');
 
     let toastTimer = 0;
-    function showToast(msg, ms = 2200) {
+    function showToast(msg, ms = 2400) {
       toastEl.textContent = msg;
       toastEl.classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
     }
 
-    setTimeout(() => hintEl.classList.add('fade'), 4500);
+    setTimeout(() => hintEl.classList.add('fade'), 5000);
 
-    // Build palette chips
+    // Load saved local AI custom config (optional)
+    try {
+      const saved = JSON.parse(localStorage.getItem('qilulu_exhibit_ai_cfg') || '{}');
+      if (saved.url) inpAiUrl.value = saved.url;
+      if (saved.key) inpAiKey.value = saved.key;
+      if (saved.model) inpAiModel.value = saved.model;
+      if (saved.proto) selAiProto.value = saved.proto;
+    } catch (_e) {}
+
+    function saveLocalAiConfig() {
+      try {
+        localStorage.setItem('qilulu_exhibit_ai_cfg', JSON.stringify({
+          url: inpAiUrl.value.trim(),
+          key: inpAiKey.value.trim(),
+          model: inpAiModel.value.trim(),
+          proto: selAiProto.value
+        }));
+      } catch (_e) {}
+    }
+    [inpAiUrl, inpAiKey, inpAiModel, selAiProto].forEach((el) => el.addEventListener('change', saveLocalAiConfig));
+
+    // Check server AI status silently
+    fetch('/api/exhibit/restore')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !data.ok) {
+          aiServerHint.textContent = '当前为本地静态预览，如需测试 AI 上色请通过线上 qilulu.com 访问或配置接口。';
+          return;
+        }
+        restoreState.serverConfigured = Boolean(data.serverConfigured);
+        if (data.defaultPrompts) {
+          DEFAULT_AI_PROMPTS.paint = data.defaultPrompts.paint || DEFAULT_AI_PROMPTS.paint;
+          DEFAULT_AI_PROMPTS.relief = data.defaultPrompts.relief || DEFAULT_AI_PROMPTS.relief;
+          if (!txtAiPrompt.dataset.edited) syncPromptBox();
+        }
+        aiServerHint.textContent = restoreState.serverConfigured
+          ? `站点已配置全站 AI 接口（${data.modelHint || '就绪'}），点击「AI 深度上色」即可直接使用。`
+          : '站点尚未配置全站密钥：可在此填入兼容 OpenAI Edit / Gemini 的接口与 Key 立即体验。';
+      })
+      .catch(() => {
+        aiServerHint.textContent = '提示：线上部署后由 /api/exhibit/restore 代理转发，支持 OpenAI Edit 与 Gemini 原生接口。';
+      });
+
+    function syncPromptBox() {
+      txtAiPrompt.value = state.mode === 'relief' ? DEFAULT_AI_PROMPTS.relief : DEFAULT_AI_PROMPTS.paint;
+    }
+    txtAiPrompt.addEventListener('input', () => { txtAiPrompt.dataset.edited = '1'; });
+
     const paletteBtns = PALETTES.map((p, idx) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'p-chip' + (idx === 0 ? ' active' : '');
       b.innerHTML = `<span class="swatch-dot" style="background:${p.dot}"></span><span>${p.name}</span>`;
-      b.addEventListener('click', () => setPalette(idx, '配色'));
+      b.addEventListener('click', () => setPalette(idx, '滤镜'));
       paletteGrid.appendChild(b);
       return b;
     });
@@ -1268,7 +1536,23 @@
       if (notifyPrefix) showToast(`${notifyPrefix}：${p.name}`);
     }
 
+    function syncRestoreUI() {
+      const pct = Math.round(restoreState.tarMix * 100);
+      rngRestoreMix.value = String(restoreState.tarMix);
+      rngRestorePanel.value = String(restoreState.tarMix);
+      restorePct.textContent = `${pct}%`;
+      valRestorePanel.textContent = `${pct}%`;
+      const isAi = restoreState.source === 'ai';
+      restoreBarBadge.textContent = isAi ? '✦ AI 语义复原' : '路线 A · 矿彩唤醒';
+      restoreSourceTag.textContent = isAi ? '✦ 路线 B · AI 复原' : '路线 A · 物理唤醒';
+      btnRestore.classList.toggle('restore-on', restoreBar.classList.contains('open') || restoreState.tarMix > 0.01);
+      btnPanelRestoreA.classList.toggle('active', !isAi && restoreState.tarMix > 0.01);
+      btnPanelRestoreB.classList.toggle('active', isAi && restoreState.tarMix > 0.01);
+    }
+
     function syncParamPanelUI() {
+      rngFusion.value = String(params.imageFusion);
+      valFusion.textContent = params.imageFusion.toFixed(2);
       rngCount.value = String(params.particleCount);
       valCount.textContent = params.particleCount.toLocaleString();
       rngSize.value = String(params.pointSize);
@@ -1295,15 +1579,18 @@
       rngAudio.value = String(params.audioSensitivity);
       valAudio.textContent = params.audioSensitivity.toFixed(2);
       chkAutoRotate.checked = params.autoRotate;
+      syncRestoreUI();
     }
 
     /* =======================================================================
-       4. Native WebGL Engine & Full-Effect Shaders
+       4. Dual-Pass Native WebGL Engine
+          Pass 1: High-Res 3D Displaced Relief Mesh (Crisp Static Image, Dissolves on Interaction)
+          Pass 2: High-Density 3D Particle System (Bursts to 100% wherever dissolved)
        ======================================================================= */
     const gl = canvas.getContext('webgl', {
       alpha: false,
       antialias: false,
-      depth: false,
+      depth: true,
       stencil: false,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false
@@ -1314,14 +1601,178 @@
       return;
     }
 
+    const MAX_VTF = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) || 0;
     const ptRange = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) || [1, 64];
     const MAX_POINT_SIZE = Math.min(46.0, Math.max(16.0, ptRange[1]));
 
-    const VERT_SRC = `
+    const SHARED_COLOR_GLSL = `
+      vec3 applyColorPalette(vec3 origCol, float luma, float radialDist) {
+        if (uPalMix <= 0.001) return origCol;
+        float warm = clamp((origCol.r - origCol.b) * 0.85 + 0.5, 0.0, 1.0);
+        float ringSplit = 0.5 + 0.5 * sin(radialDist * 9.5 + (origCol.g - origCol.b) * 4.0);
+        float accentMix = clamp(warm * 0.65 + ringSplit * 0.35, 0.0, 1.0);
+        vec3 baseBand = mix(uPalLow, uPalMid, smoothstep(0.06, 0.58, luma));
+        vec3 dualHue = mix(
+          baseBand,
+          uPalAcc,
+          smoothstep(0.38, 0.82, accentMix) * (1.0 - smoothstep(0.76, 0.96, luma)) * 0.72
+        );
+        vec3 mapped = mix(dualHue, uPalHigh, smoothstep(0.68, 0.95, luma));
+        return mix(origCol, mapped, uPalMix);
+      }
+    `;
+
+    // ---- Pass 1 Shaders: Displaced High-Res Static Fusion Mesh ----
+    const MESH_VERT_SRC = `
+      precision highp float;
+      attribute vec2 aUV;
+
+      uniform mat4 uModelView;
+      uniform mat4 uProjection;
+      uniform sampler2D uReliefTex;
+      uniform float uHasVTF;
+      uniform float uHalfW;
+      uniform float uHalfH;
+      uniform float uReliefDepth;
+      uniform float uBass;
+      uniform float uBeat;
+      uniform float uGestureSpread;
+
+      varying vec2 vUv;
+      varying vec2 vLocalXY;
+      varying float vMaskMetric;
+
+      void main() {
+        vec2 nPos = vec2(aUV.x * 2.0 - 1.0, (1.0 - aUV.y) * 2.0 - 1.0);
+        vec3 pos = vec3(nPos.x * uHalfW, nPos.y * uHalfH, 0.0);
+        float reliefH = 0.0;
+        if (uHasVTF > 0.5) {
+          reliefH = (texture2D(uReliefTex, aUV).r - 0.5) * 1.25;
+        }
+        float breath = 1.0 + uBass * 0.05 + uBeat * 0.06 + uGestureSpread * 0.18;
+        pos.xy *= breath;
+        pos.z = reliefH * uReliefDepth * (1.0 + uBass * 0.16 + uBeat * 0.22);
+
+        vUv = aUV;
+        vLocalXY = pos.xy;
+        vMaskMetric = max(abs(nPos.x), abs(nPos.y));
+        gl_Position = uProjection * (uModelView * vec4(pos, 1.0));
+      }
+    `;
+
+    const MESH_FRAG_SRC = `
+      precision highp float;
+
+      uniform sampler2D uOrigTex;
+      uniform sampler2D uRestoreTex;
+      uniform sampler2D uReliefTex;
+      uniform float uArtStyle;
+      uniform float uImageFusion;
+      uniform float uMaskRadius;
+      uniform float uReliefLight;
+      uniform float uRestoreMix;
+      uniform float uRestoreWave;
+      uniform float uNoiseStrength;
+      uniform float uGestureNoiseScale;
+      uniform float uGestureSpread;
+      uniform float uBeat;
+      uniform vec3 uPointerPos;
+      uniform float uPointerStrength;
+      uniform float uPointerIsHand;
+      uniform float uPointerRadius;
+      uniform float uPointerForce;
+      uniform vec3 uPalLow;
+      uniform vec3 uPalMid;
+      uniform vec3 uPalAcc;
+      uniform vec3 uPalHigh;
+      uniform float uPalMix;
+      uniform float uColorFlash;
+
+      varying vec2 vUv;
+      varying vec2 vLocalXY;
+      varying float vMaskMetric;
+
+      ${SHARED_COLOR_GLSL}
+
+      void main() {
+        float featherBand = mix(0.085, 0.026, smoothstep(0.74, 1.0, uMaskRadius));
+        float radialMask = 1.0 - smoothstep(max(0.05, uMaskRadius - featherBand), uMaskRadius + 0.006, vMaskMetric);
+        if (radialMask <= 0.01) discard;
+
+        // Local dissolve where cursor/hand/scatter/noise interacts -> reveals dynamic particles!
+        float ptrDissolve = 0.0;
+        if (uPointerStrength > 0.005 && uPointerForce > 0.005) {
+          float d = length(vLocalXY - uPointerPos.xy);
+          float r = max(0.16, uPointerRadius * mix(0.88, 1.08, uPointerIsHand) * 1.24);
+          ptrDissolve = exp(-(d * d) / (r * r * 0.68)) * uPointerStrength * clamp(uPointerForce * 0.95, 0.0, 1.35);
+        }
+        float spreadDissolve = smoothstep(0.02, 0.36, max(uGestureSpread, 0.0));
+        float noiseDissolve = smoothstep(0.14, 0.58, uNoiseStrength * uGestureNoiseScale);
+        float beatDissolve = clamp(uBeat * 0.55, 0.0, 0.65);
+        float totalDissolve = clamp(max(max(ptrDissolve * 1.18, spreadDissolve), max(noiseDissolve, beatDissolve)), 0.0, 1.0);
+
+        float alpha = uImageFusion * radialMask * (1.0 - totalDissolve);
+        if (alpha <= 0.01) discard;
+
+        vec3 origCol = texture2D(uOrigTex, vUv).rgb;
+        vec3 restCol = texture2D(uRestoreTex, vUv).rgb;
+
+        // Horizontal golden scanline sweep when restoration toggles
+        float waveMask = uRestoreMix;
+        float scanGlow = 0.0;
+        if (uRestoreWave > 0.001) {
+          float front = 1.15 - uRestoreWave * 1.30;
+          float sweep = 1.0 - smoothstep(front - 0.14, front + 0.06, vUv.x);
+          waveMask = mix(uRestoreMix, uRestoreMix * sweep, uRestoreWave);
+          scanGlow = exp(-pow((vUv.x - front) * 16.0, 2.0)) * uRestoreWave * 0.55;
+        }
+
+        vec3 baseSrgb = mix(origCol, restCol, clamp(waveMask, 0.0, 1.0));
+        float luma = dot(baseSrgb, vec3(0.299, 0.587, 0.114));
+        vec3 themed = applyColorPalette(baseSrgb, luma, vMaskMetric);
+        vec3 linCol = pow(max(themed, vec3(0.0)), vec3(2.2));
+
+        vec4 rel = texture2D(uReliefTex, vUv);
+        float reliefH = (rel.r - 0.5) * 1.25;
+        float normX = (rel.g - 0.5) * 2.0;
+        float normY = (rel.b - 0.5) * 2.0;
+        bool isGrotto = uArtStyle >= 1.5;
+
+        if (uReliefLight > 0.002) {
+          float nz = sqrt(max(0.10, 1.0 - clamp(normX * normX + normY * normY, 0.0, 0.90)));
+          vec3 N = normalize(vec3(normX, normY, nz));
+          vec3 baseL = normalize(isGrotto ? vec3(-0.46, 0.54, 0.70) : vec3(-0.22, 0.38, 0.90));
+          vec2 dPtr = uPointerPos.xy - vLocalXY;
+          float ptrFall = exp(-dot(dPtr, dPtr) * 0.18) * uPointerStrength;
+          vec3 ptrL = normalize(vec3(dPtr, 2.4));
+          vec3 L = normalize(mix(baseL, ptrL, clamp(ptrFall * 0.78, 0.0, 0.82)));
+          vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+          float ndotl = clamp(dot(N, L), 0.0, 1.0);
+          float spec = pow(max(dot(N, H), 0.0), isGrotto ? 18.0 : 22.0);
+          float cavityAO = smoothstep(-0.56, 0.18, reliefH);
+          float shade = isGrotto
+            ? mix(0.36, 1.38, ndotl * 0.70 + cavityAO * 0.30)
+            : mix(0.86, 1.12, ndotl * 0.72 + cavityAO * 0.28);
+          vec3 specTint = isGrotto ? vec3(0.95, 0.84, 0.66) : vec3(0.98, 0.88, 0.70);
+          linCol = linCol * mix(1.0, shade, uReliefLight) + specTint * spec * uReliefLight * ((isGrotto ? 0.09 : 0.03) + ptrFall * 0.18);
+        }
+
+        float flashWave = exp(-pow((vMaskMetric - (1.0 - uColorFlash) * 1.18) * 7.2, 2.0)) * uColorFlash;
+        linCol = linCol * (1.0 + flashWave * 0.45) + vec3(0.96, 0.78, 0.42) * scanGlow;
+
+        vec3 mapped = linCol / (1.0 + max(linCol - vec3(0.90), vec3(0.0)) * 0.45);
+        vec3 srgb = pow(clamp(mapped, 0.0, 1.0), vec3(0.45454545));
+        gl_FragColor = vec4(srgb, alpha);
+      }
+    `;
+
+    // ---- Pass 2 Shaders: High-Density 3D Particles ----
+    const PTS_VERT_SRC = `
       precision highp float;
 
       attribute vec3 aPos;
       attribute vec3 aColor;
+      attribute vec3 aRestoreColor;
       attribute vec4 aMeta;
       attribute vec4 aRelief;
       attribute vec2 aExtra;
@@ -1333,6 +1784,7 @@
       uniform float uViewportHeight;
       uniform float uMaxPointSize;
       uniform float uArtStyle;
+      uniform float uImageFusion;
       uniform float uPointSize;
       uniform float uMaskRadius;
       uniform float uReliefDepth;
@@ -1341,6 +1793,9 @@
       uniform float uLowerClarity;
       uniform float uNoiseStrength;
       uniform float uGlowStrength;
+      uniform float uRestoreMix;
+      uniform float uRestoreWave;
+      uniform float uHalfW;
       uniform float uBass;
       uniform float uMid;
       uniform float uHigh;
@@ -1391,20 +1846,7 @@
         return mat2(c, -s, s, c);
       }
 
-      vec3 applyColorPalette(vec3 origCol, float luma, float radialDist) {
-        if (uPalMix <= 0.001) return origCol;
-        float warm = clamp((origCol.r - origCol.b) * 0.85 + 0.5, 0.0, 1.0);
-        float ringSplit = 0.5 + 0.5 * sin(radialDist * 9.5 + (origCol.g - origCol.b) * 4.0);
-        float accentMix = clamp(warm * 0.65 + ringSplit * 0.35, 0.0, 1.0);
-        vec3 baseBand = mix(uPalLow, uPalMid, smoothstep(0.06, 0.58, luma));
-        vec3 dualHue = mix(
-          baseBand,
-          uPalAcc,
-          smoothstep(0.38, 0.82, accentMix) * (1.0 - smoothstep(0.76, 0.96, luma)) * 0.72
-        );
-        vec3 mapped = mix(dualHue, uPalHigh, smoothstep(0.68, 0.95, luma));
-        return mix(origCol, mapped, uPalMix);
-      }
+      ${SHARED_COLOR_GLSL}
 
       void main() {
         float maskMetric = aMeta.x;
@@ -1430,10 +1872,7 @@
         if (radialMask <= 0.004) {
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           gl_PointSize = 0.0;
-          vAlpha = 0.0;
-          vColor = vec3(0.0);
-          vGlow = 0.0;
-          vLayerType = layerType;
+          vAlpha = 0.0; vColor = vec3(0.0); vGlow = 0.0; vLayerType = layerType;
           return;
         }
 
@@ -1443,18 +1882,27 @@
 
         float audioDepthPulse = 1.0 + uBass * (isArtMode ? 0.16 : 0.24) + uBeat * (isArtMode ? 0.22 : 0.30);
         float effectiveDepth = uLayerDepth * uGestureDepthScale * audioDepthPulse;
-
         float breathScale = 1.0 + uBass * (isArtMode ? 0.05 : 0.14) + uBeat * (isArtMode ? 0.06 : 0.13) + uGestureSpread * (isArtMode ? 0.18 : 0.24);
         pos.xy *= breathScale;
 
         float concentricWave = sin(maskMetric * 14.5 - uTime * 6.4) * (uBass * 0.32 + uBeat * 0.44 + uMid * 0.12) * (isArtMode ? 0.45 : 1.0);
         float rimWave = sin(angle * 8.0 + uTime * 3.8) * smoothstep(0.28, 1.0, maskMetric) * (uHigh * 0.45 + uMid * 0.18) * (isArtMode ? 0.38 : 1.0);
-
         float noiseTime = uTime * (0.26 + uMid * 0.28);
-        float layerAlpha = 1.0;
-        float layerSizeMul = 1.0;
 
-        vec3 finalColor = applyColorPalette(aColor, luma, maskMetric);
+        // Blend original pigment -> restored pigment (Route A physical or Route B AI)
+        float uvX = clamp((aPos.x / max(0.01, uHalfW)) * 0.5 + 0.5, 0.0, 1.0);
+        float restoreMask = uRestoreMix;
+        float scanLift = 0.0;
+        if (uRestoreWave > 0.001) {
+          float front = 1.15 - uRestoreWave * 1.30;
+          float sweep = 1.0 - smoothstep(front - 0.14, front + 0.06, uvX);
+          restoreMask = mix(uRestoreMix, uRestoreMix * sweep, uRestoreWave);
+          scanLift = exp(-pow((uvX - front) * 14.0, 2.0)) * uRestoreWave;
+          pos.z += scanLift * 0.28;
+        }
+
+        vec3 baseCol = mix(aColor, aRestoreColor, clamp(restoreMask, 0.0, 1.0));
+        vec3 finalColor = applyColorPalette(baseCol, luma, maskMetric);
         if (isArtMode) {
           finalColor = pow(max(finalColor, vec3(0.0)), vec3(2.2));
         }
@@ -1462,6 +1910,8 @@
         float flashWave = exp(-pow((maskMetric - (1.0 - uColorFlash) * 1.18) * 7.2, 2.0)) * uColorFlash;
         pos.z += flashWave * (isArtMode ? 0.22 : 0.36);
 
+        float layerAlpha = 1.0;
+        float layerSizeMul = 1.0;
         float burstAmp = max(uGestureSpread, 0.0);
 
         if (layerType < 0.25) {
@@ -1488,7 +1938,7 @@
             if (uReliefLight > 0.002) {
               float nz = sqrt(max(0.10, 1.0 - clamp(normX * normX + normY * normY, 0.0, 0.90)));
               vec3 N = normalize(vec3(normX, normY, nz));
-              vec3 baseL = normalize(isGrotto ? vec3(-0.42, 0.56, 0.71) : vec3(-0.22, 0.38, 0.90));
+              vec3 baseL = normalize(isGrotto ? vec3(-0.46, 0.54, 0.70) : vec3(-0.22, 0.38, 0.90));
               vec2 dPtr = uPointerPos.xy - pos.xy;
               float ptrFall = exp(-dot(dPtr, dPtr) * 0.18) * uPointerStrength;
               vec3 ptrL = normalize(vec3(dPtr, 2.4));
@@ -1498,29 +1948,26 @@
               float spec = pow(max(dot(N, H), 0.0), isGrotto ? 18.0 : 22.0);
               float cavityAO = smoothstep(-0.56, 0.18, reliefH);
               float shade = isGrotto
-                ? mix(0.42, 1.32, ndotl * 0.68 + cavityAO * 0.32)
-                : mix(0.84, 1.14, ndotl * 0.72 + cavityAO * 0.28);
+                ? mix(0.36, 1.38, ndotl * 0.70 + cavityAO * 0.30)
+                : mix(0.86, 1.12, ndotl * 0.72 + cavityAO * 0.28);
               vec3 specTint = isGrotto ? vec3(0.95, 0.84, 0.66) : vec3(0.98, 0.88, 0.70);
-              finalColor = finalColor * mix(1.0, shade, uReliefLight) + specTint * spec * uReliefLight * ((isGrotto ? 0.075 : 0.04) + ptrFall * 0.18);
+              finalColor = finalColor * mix(1.0, shade, uReliefLight) + specTint * spec * uReliefLight * ((isGrotto ? 0.09 : 0.03) + ptrFall * 0.18);
             }
 
-            layerAlpha = mix(0.98, 0.84, clamp(burstAmp * 0.65, 0.0, 0.65));
+            layerAlpha = mix(0.98, 0.88, clamp(burstAmp * 0.5, 0.0, 0.5));
             layerSizeMul = 1.0 + edgeMag * (isGrotto ? 0.04 : 0.05);
           } else {
             float reliefZ = (luma - 0.32) * uReliefDepth;
             float audioLiftZ = (uBass * 0.72 + uBeat * 0.85) * (0.28 + luma * 0.95) + concentricWave + rimWave;
             pos.z += reliefZ + audioLiftZ;
-
             float driftAmp = activeNoise * 0.095 * (0.35 + uMid * 1.15) + burstAmp * 0.55;
             if (driftAmp > 0.002) {
               vec3 drift = fastFlow(vec3(pos.xy * 0.58, seed * 2.5 + noiseTime));
               pos += drift * driftAmp;
             }
-
             vec2 radialDir = normalize(pos.xy + vec2(1e-4));
             pos.xy += radialDir * (burstAmp * (0.22 + seed * 0.52) * maskMetric);
             pos.z += (seed - 0.5) * burstAmp * 0.85;
-
             layerAlpha = 0.44 + luma * 0.46;
             layerSizeMul = 0.92 + luma * 0.34;
           }
@@ -1528,7 +1975,6 @@
           float flowSpeed = (isArtMode ? 0.042 : 0.055) + uBass * 0.05 + uBeat * 0.04 + burstAmp * 0.04;
           float flow = fract(streamPhase + uTime * flowSpeed);
           float midBell = sin(flow * 3.14159265);
-
           if (isArtMode) {
             pos.xy *= mix(1.0, 0.95, flow);
             pos.z = reliefH * uReliefDepth * (1.0 - flow) - flow * effectiveDepth;
@@ -1536,7 +1982,6 @@
             float turb = 0.14 + activeNoise * 0.45 + uBass * 0.35 + burstAmp * 0.75;
             pos.xy += streamFlow.xy * turb * (0.18 + midBell * 0.72);
             pos.z += streamFlow.z * turb * 0.18;
-
             float fadeIn = smoothstep(0.0, 0.14, flow);
             float fadeOut = 1.0 - smoothstep(0.82, 1.0, flow);
             float fistCollapse = smoothstep(0.15, 0.55, uGestureDepthScale);
@@ -1548,15 +1993,12 @@
             pos.xy = rot2D(flow * (0.34 + activeNoise * 0.16)) * pos.xy;
             pos.xy *= taper;
             pos.z = -flow * effectiveDepth;
-
             vec3 streamCurl = fastFlow(vec3(pos.xy * 0.55, pos.z * 0.58 + uTime * 0.34));
             float turb = activeNoise * (0.42 + uBass * 0.45 + burstAmp * 0.65);
             pos.xy += streamCurl.xy * turb * (0.22 + midBell * 0.85);
             pos.z += streamCurl.z * turb * 0.20;
-
             float cLuma = dot(finalColor, vec3(0.299, 0.587, 0.114));
             finalColor = mix(vec3(cLuma), finalColor, 1.44) * mix(0.95, 0.82, flow);
-
             float fadeIn = smoothstep(0.0, 0.10, flow);
             float fadeOut = 1.0 - smoothstep(0.84, 1.0, flow);
             float fistCollapse = smoothstep(0.15, 0.55, uGestureDepthScale);
@@ -1569,14 +2011,12 @@
             float clarityBlur = 1.0 - uLowerClarity * 0.82;
             float lowerReliefZ = reliefH * uReliefDepth * 0.45;
             pos.z = -effectiveDepth + lowerReliefZ + (seed - 0.5) * 0.18 * clarityBlur - concentricWave * 0.55;
-
             float echoAmp = (0.06 + activeNoise * 0.24) * clarityBlur + burstAmp * 0.48;
             if (echoAmp > 0.002) {
               vec3 echoDrift = fastFlow(vec3(pos.xy * 0.48 + vec2(2.7, -1.9), uTime * 0.22 + seed));
               pos.xy += echoDrift.xy * echoAmp;
               pos.z += echoDrift.z * (echoAmp * 0.55);
             }
-
             finalColor *= 0.66;
             float openEchoBoost = 0.26 + clamp(burstAmp * 1.25, 0.0, 1.0);
             layerAlpha = (0.10 + luma * 0.18) * (0.65 + uLowerClarity * 0.35) * openEchoBoost;
@@ -1585,28 +2025,25 @@
             float twistAngle = 0.36 + sin(uTime * 0.18) * 0.06;
             pos.xy = rot2D(twistAngle) * pos.xy;
             pos.xy *= 0.84;
-
             float clarityBlur = 1.0 - uLowerClarity * 0.82;
             float lowerReliefZ = (luma - 0.35) * 0.28;
             pos.z = -effectiveDepth + lowerReliefZ + (seed - 0.5) * 0.20 * clarityBlur - concentricWave * 0.72 - (uBass * 0.48 + uBeat * 0.58) * luma;
-
             float echoAmp = activeNoise * 0.22 * clarityBlur + burstAmp * 0.42;
             if (echoAmp > 0.002) {
               vec3 echoDrift = fastFlow(vec3(pos.xy * 0.48 + vec2(2.7, -1.9), uTime * 0.20 + seed));
               pos.xy += echoDrift.xy * echoAmp;
               pos.z += echoDrift.z * (activeNoise * 0.14 * clarityBlur);
             }
-
             float cLuma = dot(finalColor, vec3(0.299, 0.587, 0.114));
             finalColor = mix(vec3(cLuma), finalColor, 1.42) * 1.06;
-
             layerAlpha = (0.50 + luma * 0.42) * (0.76 + uLowerClarity * 0.24);
             layerSizeMul = 0.92 + luma * 0.30;
           }
         }
 
-        // All 4 Interactive Force Field Modes
+        // 4 Interactive Force Fields + local particle awakening intensity
         float pointerGlow = 0.0;
+        float localInteract = 0.0;
         if (uPointerStrength > 0.005 && uPointerForce > 0.005) {
           vec2 toParticle = pos.xy - uPointerPos.xy;
           float dist = length(toParticle);
@@ -1614,8 +2051,7 @@
           if (dist < fieldRadius * 3.6) {
             float depthWeight = mix(1.0, 0.62, layerType);
             float radiusScale = 0.35 + 0.65 * clamp(fieldRadius / 1.35, 0.18, 1.8);
-            float artForceDamp = isArtMode ? 0.72 : 1.0;
-
+            float artForceDamp = isArtMode ? 0.78 : 1.0;
             vec2 pushDir = dist > 0.001 ? (toParticle / dist) : vec2(cos(seed * 6.2831), sin(seed * 6.2831));
             vec2 tangentDir = vec2(-pushDir.y, pushDir.x);
 
@@ -1629,6 +2065,7 @@
               pos.xy += (pushDir * 0.36 + tangentDir * 0.26 + mistFlow.xy * 0.82) * amp;
               pos.z += (0.26 + mistFlow.z * 0.68) * softInf * uPointerForce * artForceDamp * 0.55;
               pointerGlow = softInf * 0.52 * clamp(uPointerForce, 0.0, 1.4);
+              localInteract = max(localInteract, softInf * 1.6);
             } else if (uPointerStyle < 1.5) {
               float shapeWarp = fastWarpScalar(vec3(pos.xy * 1.6 + vec2(3.1, -2.4), uTime * 0.5));
               float randR = fieldRadius * (1.38 + shapeWarp * 0.65 + (seed - 0.5) * 0.85);
@@ -1640,6 +2077,7 @@
               pos.xy += (randDir * 0.84 + pushDir * 0.24) * amp;
               pos.z += ((seed - 0.42) * 1.35 + shapeWarp * 0.55) * scatterInf * uPointerForce * artForceDamp * 0.68;
               pointerGlow = scatterInf * (0.38 + burstWeight * 0.72) * clamp(uPointerForce, 0.0, 1.4);
+              localInteract = max(localInteract, scatterInf * 1.7);
             } else if (uPointerStyle < 2.5) {
               float waveR = fieldRadius * 1.6;
               float waveInf = exp(-(dist * dist) / max(0.04, waveR * waveR * 0.75)) * uPointerStrength * depthWeight;
@@ -1647,6 +2085,7 @@
               pos.xy += pushDir * waveInf * ripple * 0.12 * uPointerForce * artForceDamp * radiusScale;
               pos.z += waveInf * (0.32 + ripple * 0.48) * uPointerForce * artForceDamp * 0.58;
               pointerGlow = waveInf * (0.32 + max(0.0, ripple) * 0.42) * clamp(uPointerForce, 0.0, 1.4);
+              localInteract = max(localInteract, waveInf * 1.6);
             } else {
               float influence = exp(-(dist * dist) / (fieldRadius * fieldRadius * 0.38)) * uPointerStrength * depthWeight;
               float ripple = sin(dist * 9.5 - uTime * 6.8) * 0.18;
@@ -1656,19 +2095,33 @@
               pos.xy += tangentDir * influence * swirlMag;
               pos.z += influence * (0.42 + ripple * 1.1) * uPointerForce * artForceDamp;
               pointerGlow = influence * clamp(uPointerForce, 0.0, 1.4);
+              localInteract = max(localInteract, influence * 1.7);
             }
           }
+        }
+
+        // Static-HD / Interactive-Particle cooperation:
+        // When static & imageFusion is high, keep particles delicate so crisp HD artwork shines through;
+        // wherever user hovers / scatters / plays beats / raises noise, awaken particles to 100% vivid glory!
+        if (isArtMode && layerType < 0.25 && uImageFusion > 0.01) {
+          float globalAwake = max(
+            max(smoothstep(0.02, 0.32, burstAmp), smoothstep(0.12, 0.50, activeNoise)),
+            max(clamp(uBeat * 0.75, 0.0, 1.0), scanLift * 1.2)
+          );
+          float awake = clamp(max(localInteract, globalAwake), 0.0, 1.0);
+          layerAlpha *= mix(1.0 - uImageFusion * 0.72, 1.0, awake);
+          layerSizeMul *= mix(0.86, 1.12, awake);
         }
 
         float sparkle = 0.5 + 0.5 * sin(uTime * (4.2 + seed * 6.0) + seed * 42.0);
         float audioSparkle = (uHigh * 0.95 + uMid * 0.38 + uBeat * 0.55) * pow(sparkle, 1.9);
 
         float boostMul = isArtMode
-          ? (1.0 + uBeat * 0.16 + audioSparkle * 0.45 + pointerGlow * 0.42 + flashWave * 0.52)
-          : (1.0 + uBeat * 0.32 + audioSparkle * 0.85 + pointerGlow * 0.45 + flashWave * 0.68);
+          ? (1.0 + uBeat * 0.16 + audioSparkle * 0.45 + pointerGlow * 0.45 + flashWave * 0.52 + scanLift * 0.55)
+          : (1.0 + uBeat * 0.32 + audioSparkle * 0.85 + pointerGlow * 0.45 + flashWave * 0.68 + scanLift * 0.65);
         vColor = finalColor * boostMul;
         vAlpha = radialMask * layerAlpha;
-        vGlow = clamp((isArtMode ? luma * 0.35 : luma * 0.72) + uBeat * 0.45 + audioSparkle + pointerGlow * 0.65 + flashWave * 0.8, 0.0, 1.8) * (0.65 + uGlowStrength * 0.85);
+        vGlow = clamp((isArtMode ? luma * 0.35 : luma * 0.72) + uBeat * 0.45 + audioSparkle + pointerGlow * 0.65 + flashWave * 0.8 + scanLift * 0.7, 0.0, 1.8) * (0.65 + uGlowStrength * 0.85);
         vLayerType = layerType;
 
         vec4 mvPosition = uModelView * vec4(pos, 1.0);
@@ -1677,8 +2130,8 @@
         float safeZ = max(1.2, -mvPosition.z);
         if (isArtMode) {
           float pxPerUnit = (1.2071068 * uViewportHeight) / safeZ;
-          float worldDiam = sizeScale * uPointSize * layerSizeMul * (1.0 + uBass * 0.12 + uBeat * 0.16 + audioSparkle * 0.18 + pointerGlow * 0.16);
-          gl_PointSize = clamp(worldDiam * pxPerUnit * uPixelRatio, 1.35, uMaxPointSize);
+          float worldDiam = sizeScale * uPointSize * layerSizeMul * (1.0 + uBass * 0.12 + uBeat * 0.16 + audioSparkle * 0.18 + pointerGlow * 0.22);
+          gl_PointSize = clamp(worldDiam * pxPerUnit * uPixelRatio, 1.25, uMaxPointSize);
         } else {
           float distAtt = (uViewportHeight * 0.396) / safeZ;
           float dynSize = uPointSize * sizeScale * layerSizeMul * (1.0 + uBass * 0.24 + uBeat * 0.28 + audioSparkle * 0.36 + pointerGlow * 0.22 + uGlowStrength * 0.18);
@@ -1687,7 +2140,7 @@
       }
     `;
 
-    const FRAG_SRC = `
+    const PTS_FRAG_SRC = `
       precision highp float;
 
       varying vec3 vColor;
@@ -1704,7 +2157,6 @@
         if (dist > 0.5) discard;
 
         if (uArtStyle < 0.5) {
-          // Nebula additive glowing stardust
           float core = smoothstep(0.5, 0.09, dist);
           float hotCenter = smoothstep(0.24, 0.0, dist);
           float halo = exp(-dist * dist * (15.0 - min(7.0, uGlowStrength * 4.0)));
@@ -1717,7 +2169,7 @@
           vec3 linCol;
           float finalAlpha;
           if (vLayerType < 0.25) {
-            float bead = smoothstep(0.50, 0.26, dist);
+            float bead = smoothstep(0.50, 0.24, dist);
             float microSpec = smoothstep(0.24, 0.0, dist);
             linCol = vColor * (0.98 + microSpec * (0.03 + vGlow * (0.10 + uGlowStrength * 0.24)));
             finalAlpha = bead * vAlpha;
@@ -1726,7 +2178,7 @@
             linCol = vColor * (0.94 + vGlow * (0.20 + uGlowStrength * 0.35));
             finalAlpha = halo * vAlpha;
           }
-          if (finalAlpha < 0.014) discard;
+          if (finalAlpha < 0.012) discard;
           vec3 mapped = linCol / (1.0 + max(linCol - vec3(0.90), vec3(0.0)) * 0.45);
           vec3 srgb = pow(clamp(mapped, 0.0, 1.0), vec3(0.45454545));
           gl_FragColor = vec4(srgb, finalAlpha);
@@ -1744,107 +2196,315 @@
       return sh;
     }
 
-    const program = gl.createProgram();
-    gl.attachShader(program, compileShader(gl.VERTEX_SHADER, VERT_SRC));
-    gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, FRAG_SRC));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(gl.getProgramInfoLog(program) || 'Program link error');
+    function linkProgram(vSrc, fSrc, attribBinds) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vSrc));
+      gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fSrc));
+      for (const [name, idx] of attribBinds) gl.bindAttribLocation(p, idx, name);
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(p) || 'Program link error');
+      }
+      return p;
     }
-    gl.useProgram(program);
+
+    const meshProg = linkProgram(MESH_VERT_SRC, MESH_FRAG_SRC, [['aUV', 0]]);
+    const ptsProg = linkProgram(PTS_VERT_SRC, PTS_FRAG_SRC, [
+      ['aPos', 0], ['aColor', 1], ['aRestoreColor', 2], ['aMeta', 3], ['aRelief', 4], ['aExtra', 5]
+    ]);
+
+    const mLoc = {
+      uModelView: gl.getUniformLocation(meshProg, 'uModelView'),
+      uProjection: gl.getUniformLocation(meshProg, 'uProjection'),
+      uOrigTex: gl.getUniformLocation(meshProg, 'uOrigTex'),
+      uRestoreTex: gl.getUniformLocation(meshProg, 'uRestoreTex'),
+      uReliefTex: gl.getUniformLocation(meshProg, 'uReliefTex'),
+      uHasVTF: gl.getUniformLocation(meshProg, 'uHasVTF'),
+      uHalfW: gl.getUniformLocation(meshProg, 'uHalfW'),
+      uHalfH: gl.getUniformLocation(meshProg, 'uHalfH'),
+      uArtStyle: gl.getUniformLocation(meshProg, 'uArtStyle'),
+      uImageFusion: gl.getUniformLocation(meshProg, 'uImageFusion'),
+      uMaskRadius: gl.getUniformLocation(meshProg, 'uMaskRadius'),
+      uReliefDepth: gl.getUniformLocation(meshProg, 'uReliefDepth'),
+      uReliefLight: gl.getUniformLocation(meshProg, 'uReliefLight'),
+      uRestoreMix: gl.getUniformLocation(meshProg, 'uRestoreMix'),
+      uRestoreWave: gl.getUniformLocation(meshProg, 'uRestoreWave'),
+      uNoiseStrength: gl.getUniformLocation(meshProg, 'uNoiseStrength'),
+      uGestureNoiseScale: gl.getUniformLocation(meshProg, 'uGestureNoiseScale'),
+      uGestureSpread: gl.getUniformLocation(meshProg, 'uGestureSpread'),
+      uBass: gl.getUniformLocation(meshProg, 'uBass'),
+      uBeat: gl.getUniformLocation(meshProg, 'uBeat'),
+      uPointerPos: gl.getUniformLocation(meshProg, 'uPointerPos'),
+      uPointerStrength: gl.getUniformLocation(meshProg, 'uPointerStrength'),
+      uPointerIsHand: gl.getUniformLocation(meshProg, 'uPointerIsHand'),
+      uPointerRadius: gl.getUniformLocation(meshProg, 'uPointerRadius'),
+      uPointerForce: gl.getUniformLocation(meshProg, 'uPointerForce'),
+      uPalLow: gl.getUniformLocation(meshProg, 'uPalLow'),
+      uPalMid: gl.getUniformLocation(meshProg, 'uPalMid'),
+      uPalAcc: gl.getUniformLocation(meshProg, 'uPalAcc'),
+      uPalHigh: gl.getUniformLocation(meshProg, 'uPalHigh'),
+      uPalMix: gl.getUniformLocation(meshProg, 'uPalMix'),
+      uColorFlash: gl.getUniformLocation(meshProg, 'uColorFlash')
+    };
+
+    const pLoc = {
+      uModelView: gl.getUniformLocation(ptsProg, 'uModelView'),
+      uProjection: gl.getUniformLocation(ptsProg, 'uProjection'),
+      uTime: gl.getUniformLocation(ptsProg, 'uTime'),
+      uPixelRatio: gl.getUniformLocation(ptsProg, 'uPixelRatio'),
+      uViewportHeight: gl.getUniformLocation(ptsProg, 'uViewportHeight'),
+      uMaxPointSize: gl.getUniformLocation(ptsProg, 'uMaxPointSize'),
+      uArtStyle: gl.getUniformLocation(ptsProg, 'uArtStyle'),
+      uImageFusion: gl.getUniformLocation(ptsProg, 'uImageFusion'),
+      uPointSize: gl.getUniformLocation(ptsProg, 'uPointSize'),
+      uMaskRadius: gl.getUniformLocation(ptsProg, 'uMaskRadius'),
+      uReliefDepth: gl.getUniformLocation(ptsProg, 'uReliefDepth'),
+      uReliefLight: gl.getUniformLocation(ptsProg, 'uReliefLight'),
+      uLayerDepth: gl.getUniformLocation(ptsProg, 'uLayerDepth'),
+      uLowerClarity: gl.getUniformLocation(ptsProg, 'uLowerClarity'),
+      uNoiseStrength: gl.getUniformLocation(ptsProg, 'uNoiseStrength'),
+      uGlowStrength: gl.getUniformLocation(ptsProg, 'uGlowStrength'),
+      uRestoreMix: gl.getUniformLocation(ptsProg, 'uRestoreMix'),
+      uRestoreWave: gl.getUniformLocation(ptsProg, 'uRestoreWave'),
+      uHalfW: gl.getUniformLocation(ptsProg, 'uHalfW'),
+      uBass: gl.getUniformLocation(ptsProg, 'uBass'),
+      uMid: gl.getUniformLocation(ptsProg, 'uMid'),
+      uHigh: gl.getUniformLocation(ptsProg, 'uHigh'),
+      uBeat: gl.getUniformLocation(ptsProg, 'uBeat'),
+      uPointerPos: gl.getUniformLocation(ptsProg, 'uPointerPos'),
+      uPointerStrength: gl.getUniformLocation(ptsProg, 'uPointerStrength'),
+      uPointerIsHand: gl.getUniformLocation(ptsProg, 'uPointerIsHand'),
+      uPointerRadius: gl.getUniformLocation(ptsProg, 'uPointerRadius'),
+      uPointerForce: gl.getUniformLocation(ptsProg, 'uPointerForce'),
+      uPointerStyle: gl.getUniformLocation(ptsProg, 'uPointerStyle'),
+      uGestureSpread: gl.getUniformLocation(ptsProg, 'uGestureSpread'),
+      uGestureDepthScale: gl.getUniformLocation(ptsProg, 'uGestureDepthScale'),
+      uGestureNoiseScale: gl.getUniformLocation(ptsProg, 'uGestureNoiseScale'),
+      uPalLow: gl.getUniformLocation(ptsProg, 'uPalLow'),
+      uPalMid: gl.getUniformLocation(ptsProg, 'uPalMid'),
+      uPalAcc: gl.getUniformLocation(ptsProg, 'uPalAcc'),
+      uPalHigh: gl.getUniformLocation(ptsProg, 'uPalHigh'),
+      uPalMix: gl.getUniformLocation(ptsProg, 'uPalMix'),
+      uColorFlash: gl.getUniformLocation(ptsProg, 'uColorFlash')
+    };
 
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0.012, 0.016, 0.024, 1.0);
 
-    const loc = {
-      aPos: gl.getAttribLocation(program, 'aPos'),
-      aColor: gl.getAttribLocation(program, 'aColor'),
-      aMeta: gl.getAttribLocation(program, 'aMeta'),
-      aRelief: gl.getAttribLocation(program, 'aRelief'),
-      aExtra: gl.getAttribLocation(program, 'aExtra'),
-      uModelView: gl.getUniformLocation(program, 'uModelView'),
-      uProjection: gl.getUniformLocation(program, 'uProjection'),
-      uTime: gl.getUniformLocation(program, 'uTime'),
-      uPixelRatio: gl.getUniformLocation(program, 'uPixelRatio'),
-      uViewportHeight: gl.getUniformLocation(program, 'uViewportHeight'),
-      uMaxPointSize: gl.getUniformLocation(program, 'uMaxPointSize'),
-      uArtStyle: gl.getUniformLocation(program, 'uArtStyle'),
-      uPointSize: gl.getUniformLocation(program, 'uPointSize'),
-      uMaskRadius: gl.getUniformLocation(program, 'uMaskRadius'),
-      uReliefDepth: gl.getUniformLocation(program, 'uReliefDepth'),
-      uReliefLight: gl.getUniformLocation(program, 'uReliefLight'),
-      uLayerDepth: gl.getUniformLocation(program, 'uLayerDepth'),
-      uLowerClarity: gl.getUniformLocation(program, 'uLowerClarity'),
-      uNoiseStrength: gl.getUniformLocation(program, 'uNoiseStrength'),
-      uGlowStrength: gl.getUniformLocation(program, 'uGlowStrength'),
-      uBass: gl.getUniformLocation(program, 'uBass'),
-      uMid: gl.getUniformLocation(program, 'uMid'),
-      uHigh: gl.getUniformLocation(program, 'uHigh'),
-      uBeat: gl.getUniformLocation(program, 'uBeat'),
-      uPointerPos: gl.getUniformLocation(program, 'uPointerPos'),
-      uPointerStrength: gl.getUniformLocation(program, 'uPointerStrength'),
-      uPointerIsHand: gl.getUniformLocation(program, 'uPointerIsHand'),
-      uPointerRadius: gl.getUniformLocation(program, 'uPointerRadius'),
-      uPointerForce: gl.getUniformLocation(program, 'uPointerForce'),
-      uPointerStyle: gl.getUniformLocation(program, 'uPointerStyle'),
-      uGestureSpread: gl.getUniformLocation(program, 'uGestureSpread'),
-      uGestureDepthScale: gl.getUniformLocation(program, 'uGestureDepthScale'),
-      uGestureNoiseScale: gl.getUniformLocation(program, 'uGestureNoiseScale'),
-      uPalLow: gl.getUniformLocation(program, 'uPalLow'),
-      uPalMid: gl.getUniformLocation(program, 'uPalMid'),
-      uPalAcc: gl.getUniformLocation(program, 'uPalAcc'),
-      uPalHigh: gl.getUniformLocation(program, 'uPalHigh'),
-      uPalMix: gl.getUniformLocation(program, 'uPalMix'),
-      uColorFlash: gl.getUniformLocation(program, 'uColorFlash')
-    };
-
-    gl.enableVertexAttribArray(loc.aPos);
-    gl.enableVertexAttribArray(loc.aColor);
-    gl.enableVertexAttribArray(loc.aMeta);
-    gl.enableVertexAttribArray(loc.aRelief);
-    gl.enableVertexAttribArray(loc.aExtra);
-    gl.uniform1f(loc.uMaxPointSize, MAX_POINT_SIZE);
-
-    function bindInterleavedVBO(buffer) {
-      const stride = STRIDE_FLOATS * 4;
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, stride, 0);
-      gl.vertexAttribPointer(loc.aColor, 3, gl.FLOAT, false, stride, 12);
-      gl.vertexAttribPointer(loc.aMeta, 4, gl.FLOAT, false, stride, 24);
-      gl.vertexAttribPointer(loc.aRelief, 4, gl.FLOAT, false, stride, 40);
-      gl.vertexAttribPointer(loc.aExtra, 2, gl.FLOAT, false, stride, 56);
-    }
-
-    function pushStyleUniforms() {
-      const cfg = MODES[state.mode];
-      gl.uniform1f(loc.uArtStyle, cfg.styleId);
-      gl.uniform1f(loc.uPointSize, params.pointSize);
-      gl.uniform1f(loc.uMaskRadius, params.maskRadius);
-      gl.uniform1f(loc.uReliefDepth, params.reliefDepth);
-      gl.uniform1f(loc.uReliefLight, params.reliefLight);
-      gl.uniform1f(loc.uLayerDepth, params.layerDepth);
-      gl.uniform1f(loc.uLowerClarity, params.lowerClarity);
-      gl.uniform1f(loc.uNoiseStrength, params.noiseStrength);
-      gl.uniform1f(loc.uGlowStrength, params.glowStrength);
-      gl.uniform1f(loc.uPointerRadius, params.pointerRadius);
-      gl.uniform1f(loc.uPointerForce, params.pointerForce);
-      gl.uniform1f(loc.uPointerStyle, params.pointerStyle);
-      if (cfg.isCircular) {
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-      } else {
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    // Static reusable subdivided UV grid for Pass 1 (160 x 120 = 19,200 quads, 38,400 triangles)
+    const MESH_COLS = 160, MESH_ROWS = 120;
+    const meshVerts = new Float32Array((MESH_COLS + 1) * (MESH_ROWS + 1) * 2);
+    let mvOff = 0;
+    for (let r = 0; r <= MESH_ROWS; r++) {
+      const v = r / MESH_ROWS;
+      for (let c = 0; c <= MESH_COLS; c++) {
+        meshVerts[mvOff++] = c / MESH_COLS;
+        meshVerts[mvOff++] = v;
       }
     }
+    const meshIndices = new Uint16Array(MESH_COLS * MESH_ROWS * 6);
+    let miOff = 0;
+    for (let r = 0; r < MESH_ROWS; r++) {
+      for (let c = 0; c < MESH_COLS; c++) {
+        const i0 = r * (MESH_COLS + 1) + c;
+        const i1 = i0 + 1;
+        const i2 = i0 + (MESH_COLS + 1);
+        const i3 = i2 + 1;
+        meshIndices[miOff++] = i0; meshIndices[miOff++] = i2; meshIndices[miOff++] = i1;
+        meshIndices[miOff++] = i1; meshIndices[miOff++] = i2; meshIndices[miOff++] = i3;
+      }
+    }
+    const meshVBO = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, meshVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, meshVerts, gl.STATIC_DRAW);
+    const meshIBO = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshIBO);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, meshIndices, gl.STATIC_DRAW);
+
+    function createTexRGBA(width, height, dataUint8) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, dataUint8);
+      return tex;
+    }
+
+    gl.useProgram(meshProg);
+    gl.uniform1i(mLoc.uOrigTex, 0);
+    gl.uniform1i(mLoc.uRestoreTex, 1);
+    gl.uniform1i(mLoc.uReliefTex, 2);
+    gl.uniform1f(mLoc.uHasVTF, MAX_VTF >= 1 ? 1.0 : 0.0);
+
+    gl.useProgram(ptsProg);
+    gl.uniform1f(pLoc.uMaxPointSize, MAX_POINT_SIZE);
 
     /* =======================================================================
-       5. Fast Zero-Allocation Image Processing & Particle Builder
+       5. Route A: Physical Residual Mineral Pigment Restoration + Image Pipeline
        ======================================================================= */
     function smoothstep(e0, e1, v) {
       const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
       return t * t * (3 - 2 * t);
+    }
+
+    function rgbToHsl(r, g, b) {
+      const max = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      const min = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      const l = (max + min) * 0.5;
+      const d = max - min;
+      if (d < 1e-5) return [0, 0, l];
+      const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      let h = 0;
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      return [h * 60, s, l];
+    }
+
+    function hslToRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360;
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = l - c * 0.5;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; }
+      else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; }
+      else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; }
+      else { r = c; b = x; }
+      return [Math.max(0, Math.min(1, r + m)), Math.max(0, Math.min(1, g + m)), Math.max(0, Math.min(1, b + m))];
+    }
+
+    function hueLerp(h, target, t) {
+      let diff = ((target - h + 540) % 360) - 180;
+      return (h + diff * t + 360) % 360;
+    }
+
+    // Route A: Content-aware residual pigment recovery (removes yellow dust haze + awakens cinnabar/lapis/malachite/gold while preserving black ink & fair skin)
+    function computePhysicalRestoredRGBA(rawRGBA, width, height, isGrotto) {
+      const pxCount = width * height;
+      const out = new Uint8Array(pxCount * 4);
+
+      // Step 1: Estimate aging haze cast from low-saturation midtones + percentile bounds
+      const histR = new Uint32Array(256), histG = new Uint32Array(256), histB = new Uint32Array(256);
+      let neutralR = 0, neutralG = 0, neutralB = 0, neutralCnt = 0;
+      for (let i = 0; i < pxCount; i += 2) {
+        const o = i << 2;
+        const r = rawRGBA[o], g = rawRGBA[o + 1], b = rawRGBA[o + 2];
+        histR[r]++; histG[g]++; histB[b]++;
+        const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+        if (mx > 45 && mx < 225 && (mx - mn) < mx * 0.24) {
+          neutralR += r; neutralG += g; neutralB += b; neutralCnt++;
+        }
+      }
+
+      const halfCnt = Math.max(1, pxCount >> 1);
+      const findPct = (hist, frac) => {
+        let a = 0, target = halfCnt * frac;
+        for (let i = 0; i < 256; i++) { a += hist[i]; if (a >= target) return i / 255; }
+        return frac;
+      };
+      const rLo = findPct(histR, 0.025), rHi = Math.max(rLo + 0.25, findPct(histR, 0.985));
+      const gLo = findPct(histG, 0.025), gHi = Math.max(gLo + 0.25, findPct(histG, 0.985));
+      const bLo = findPct(histB, 0.025), bHi = Math.max(bLo + 0.25, findPct(histB, 0.985));
+
+      let wbR = 1, wbG = 1, wbB = 1;
+      if (neutralCnt > 80) {
+        const ar = neutralR / neutralCnt, ag = neutralG / neutralCnt, ab = neutralB / neutralCnt;
+        const avg = (ar + ag + ab) / 3;
+        // Remove ~55% of yellow/dust aging cast while keeping warm historical feel
+        wbR = 1 + (avg / Math.max(1, ar) - 1) * 0.55;
+        wbG = 1 + (avg / Math.max(1, ag) - 1) * 0.55;
+        wbB = 1 + (avg / Math.max(1, ab) - 1) * 0.58;
+      }
+
+      // Step 2: Hue-cluster targeted mineral pigment revival
+      for (let i = 0; i < pxCount; i++) {
+        const o = i << 2;
+        let r = ((rawRGBA[o] / 255) - rLo * 0.72) / (rHi - rLo * 0.72);
+        let g = ((rawRGBA[o + 1] / 255) - gLo * 0.72) / (gHi - gLo * 0.72);
+        let b = ((rawRGBA[o + 2] / 255) - bLo * 0.72) / (bHi - bLo * 0.72);
+        r = Math.max(0, Math.min(1, r * wbR));
+        g = Math.max(0, Math.min(1, g * wbG));
+        b = Math.max(0, Math.min(1, b * wbB));
+
+        let [h, s, l] = rgbToHsl(r, g, b);
+
+        // Protect dark charcoal ink lines & deep carved crevices
+        const inkProtect = smoothstep(0.10, 0.24, l);
+        // Protect pure neutral ivory halos / bare limestone background unless subtle pigment exists
+        const pigmentSignal = smoothstep(isGrotto ? 0.045 : 0.055, isGrotto ? 0.16 : 0.18, s);
+
+        if (inkProtect > 0.02 && pigmentSignal > 0.02) {
+          let satMul = 1.45;
+          let targetH = h;
+          let huePull = 0.0;
+          let lShift = 0.0;
+
+          if (h >= 342 || h < 24) {
+            // Cinnabar red / Vermilion (朱砂)
+            satMul = isGrotto ? 1.85 : 1.72;
+            targetH = 8;
+            huePull = 0.22;
+            lShift = -0.02;
+          } else if (h >= 24 && h < 66) {
+            // Ochre / Gold / Fair skin protection
+            const likelySkin = l > 0.58 && s < 0.28;
+            if (likelySkin) {
+              satMul = 1.15;
+              lShift = 0.02;
+            } else {
+              // Mineral gold & warm ochre clouds (泥金 / 赭石)
+              satMul = isGrotto ? 1.78 : 1.55;
+              targetH = 38;
+              huePull = 0.18;
+              lShift = 0.02;
+            }
+          } else if (h >= 66 && h < 168) {
+            // Malachite / Celadon green (石绿 / 青绿)
+            satMul = isGrotto ? 2.15 : 1.82;
+            targetH = 152;
+            huePull = 0.18;
+            lShift = 0.025;
+          } else if (h >= 168 && h < 252) {
+            // Azurite / Lapis blue (石青)
+            satMul = isGrotto ? 2.05 : 1.88;
+            targetH = 204;
+            huePull = 0.16;
+            lShift = 0.01;
+          } else {
+            // Lotus lavender / Purple pigment (莲紫 / 紫檀)
+            satMul = isGrotto ? 2.10 : 1.65;
+            targetH = 278;
+            huePull = 0.16;
+            lShift = 0.015;
+          }
+
+          const w = inkProtect * pigmentSignal;
+          h = hueLerp(h, targetH, huePull * w);
+          s = Math.min(0.88, s * (1.0 + (satMul - 1.0) * w));
+          l = Math.max(0.05, Math.min(0.95, l + lShift * w));
+          [r, g, b] = hslToRgb(h, s, l);
+        }
+
+        // Gentle clarity contrast
+        r = Math.max(0, Math.min(1, (r - 0.48) * 1.08 + 0.50));
+        g = Math.max(0, Math.min(1, (g - 0.48) * 1.08 + 0.50));
+        b = Math.max(0, Math.min(1, (b - 0.48) * 1.08 + 0.50));
+
+        out[o] = (r * 255 + 0.5) | 0;
+        out[o + 1] = (g * 255 + 0.5) | 0;
+        out[o + 2] = (b * 255 + 0.5) | 0;
+        out[o + 3] = rawRGBA[o + 3];
+      }
+      return out;
     }
 
     function boxBlur2D(src, width, height, radius, passes) {
@@ -1852,7 +2512,6 @@
       const tmp = new Float32Array(width * height);
       const r = Math.max(1, Math.floor(radius));
       const inv = 1.0 / (2 * r + 1);
-
       for (let p = 0; p < passes; p++) {
         for (let y = 0; y < height; y++) {
           const row = y * width;
@@ -1885,8 +2544,7 @@
       const half = new Float32Array(hw * hh);
       for (let y = 0; y < hh; y++) {
         const sy = Math.min(height - 2, y << 1);
-        const r0 = sy * width;
-        const r1 = r0 + width;
+        const r0 = sy * width, r1 = r0 + width;
         for (let x = 0; x < hw; x++) {
           const sx = Math.min(width - 2, x << 1);
           half[y * hw + x] = (src[r0 + sx] + src[r0 + sx + 1] + src[r1 + sx] + src[r1 + sx + 1]) * 0.25;
@@ -1897,41 +2555,24 @@
       const sxScale = (hw - 1) / Math.max(1, width - 1);
       const syScale = (hh - 1) / Math.max(1, height - 1);
       for (let y = 0; y < height; y++) {
-        const fy = y * syScale;
-        const y0 = fy | 0;
-        const y1 = y0 + 1 < hh ? y0 + 1 : hh - 1;
-        const wy = fy - y0;
-        const iwy = 1 - wy;
-        const row0 = y0 * hw;
-        const row1 = y1 * hw;
-        const outRow = y * width;
+        const fy = y * syScale, y0 = fy | 0, y1 = y0 + 1 < hh ? y0 + 1 : hh - 1;
+        const wy = fy - y0, iwy = 1 - wy, row0 = y0 * hw, row1 = y1 * hw, outRow = y * width;
         for (let x = 0; x < width; x++) {
-          const fx = x * sxScale;
-          const x0 = fx | 0;
-          const x1 = x0 + 1 < hw ? x0 + 1 : hw - 1;
+          const fx = x * sxScale, x0 = fx | 0, x1 = x0 + 1 < hw ? x0 + 1 : hw - 1;
           const wx = fx - x0;
-          const top = blurred[row0 + x0] * (1 - wx) + blurred[row0 + x1] * wx;
-          const bot = blurred[row1 + x0] * (1 - wx) + blurred[row1 + x1] * wx;
-          out[outRow + x] = top * iwy + bot * wy;
+          out[outRow + x] = (blurred[row0 + x0] * (1 - wx) + blurred[row0 + x1] * wx) * iwy +
+                            (blurred[row1 + x0] * (1 - wx) + blurred[row1 + x1] * wx) * wy;
         }
       }
       return out;
     }
 
     function detectMode(img, fileName = '') {
-      if (/石窟|浮雕|佛|造像|巩义|龙门|云冈|麦积山|大足|雕塑|摩崖|grotto|relief|carving|statue|stone/i.test(fileName)) {
-        return 'relief';
-      }
-      if (/壁画|永乐|敦煌|法海|古画|长卷|唐卡|国画|工笔|mural|fresco|scroll|painting/i.test(fileName)) {
-        return 'paint';
-      }
-      if (/星云|nebula|spiral|radial|circle/i.test(fileName)) {
-        return 'nebula';
-      }
-      const s = 64;
-      const c = document.createElement('canvas');
-      c.width = s;
-      c.height = s;
+      if (/石窟|浮雕|佛|造像|巩义|龙门|云冈|麦积山|大足|雕塑|摩崖|grotto|relief|carving|statue|stone/i.test(fileName)) return 'relief';
+      if (/壁画|永乐|敦煌|法海|古画|长卷|唐卡|国画|工笔|mural|fresco|scroll|painting/i.test(fileName)) return 'paint';
+      if (/星云|nebula|spiral|radial|circle/i.test(fileName)) return 'nebula';
+      const s = 64, c = document.createElement('canvas');
+      c.width = s; c.height = s;
       const g = c.getContext('2d', { willReadFrequently: true });
       g.drawImage(img, 0, 0, s, s);
       const d = g.getImageData(0, 0, s, s).data;
@@ -1950,7 +2591,7 @@
     const scratchCanvas = document.createElement('canvas');
     const scratchCtx = scratchCanvas.getContext('2d', { willReadFrequently: true });
 
-    function buildInterleavedGeometry(img, modeKey, totalCount) {
+    function buildArtworkBundle(img, modeKey, totalCount, aiRestoredImg = null) {
       const cfg = MODES[modeKey];
       const isCircular = cfg.isCircular;
       const isGrotto = modeKey === 'relief';
@@ -1960,14 +2601,13 @@
 
       let texW, texH;
       if (isCircular) {
-        texW = NEBULA_TEX;
-        texH = NEBULA_TEX;
+        texW = NEBULA_TEX; texH = NEBULA_TEX;
       } else if (aspect >= 1.0) {
-        texW = Math.min(MAX_TEX, Math.max(420, srcW));
-        texH = Math.max(220, Math.round(texW / aspect));
+        texW = Math.min(MAX_TEX, Math.max(512, srcW));
+        texH = Math.max(256, Math.round(texW / aspect));
       } else {
-        texH = Math.min(MAX_TEX, Math.max(420, srcH));
-        texW = Math.max(220, Math.round(texH * aspect));
+        texH = Math.min(MAX_TEX, Math.max(512, srcH));
+        texW = Math.max(256, Math.round(texH * aspect));
       }
 
       scratchCanvas.width = texW;
@@ -1978,48 +2618,58 @@
 
       if (isCircular) {
         const crop = Math.min(srcW, srcH);
-        const sx = Math.floor((srcW - crop) * 0.5);
-        const sy = Math.floor((srcH - crop) * 0.5);
-        scratchCtx.drawImage(img, sx, sy, crop, crop, 0, 0, texW, texH);
+        scratchCtx.drawImage(img, Math.floor((srcW - crop) * 0.5), Math.floor((srcH - crop) * 0.5), crop, crop, 0, 0, texW, texH);
       } else {
         scratchCtx.drawImage(img, 0, 0, srcW, srcH, 0, 0, texW, texH);
       }
-
       const raw = scratchCtx.getImageData(0, 0, texW, texH).data;
+
+      // Obtain restored pixels: Route B (AI image) if available, otherwise Route A (physical mineral recovery)
+      let restRaw;
+      if (aiRestoredImg) {
+        scratchCtx.clearRect(0, 0, texW, texH);
+        const rw = aiRestoredImg.naturalWidth || aiRestoredImg.width;
+        const rh = aiRestoredImg.naturalHeight || aiRestoredImg.height;
+        if (isCircular) {
+          const crop = Math.min(rw, rh);
+          scratchCtx.drawImage(aiRestoredImg, Math.floor((rw - crop) * 0.5), Math.floor((rh - crop) * 0.5), crop, crop, 0, 0, texW, texH);
+        } else {
+          scratchCtx.drawImage(aiRestoredImg, 0, 0, rw, rh, 0, 0, texW, texH);
+        }
+        restRaw = scratchCtx.getImageData(0, 0, texW, texH).data;
+      } else {
+        restRaw = computePhysicalRestoredRGBA(raw, texW, texH, isGrotto);
+      }
+
       const pxCount = texW * texH;
-      const grid = new Float32Array(pxCount * 8);
+      // 11 floats per pixel: [r, g, b, a, rr, rg, rb, reliefH, normX, normY, edgeMag]
+      const grid = new Float32Array(pxCount * 11);
+      const origTexBytes = isCircular ? null : new Uint8Array(pxCount * 4);
+      const restTexBytes = isCircular ? null : new Uint8Array(pxCount * 4);
+      const relTexBytes = isCircular ? null : new Uint8Array(pxCount * 4);
 
       let halfW, halfH;
       if (isCircular) {
-        halfW = DISC_RADIUS;
-        halfH = DISC_RADIUS;
+        halfW = DISC_RADIUS; halfH = DISC_RADIUS;
         const half = texW * 0.5;
         for (let py = 0; py < texH; py++) {
           const ny = (py - half) / half;
           for (let px = 0; px < texW; px++) {
             const nx = (px - half) / half;
             const rDist = Math.hypot(nx, ny);
-            const i = py * texW + px;
-            const o4 = i << 2;
-            const o8 = i << 3;
-            if (rDist > 1.0) { grid[o8 + 3] = 0; continue; }
+            const i = py * texW + px, o4 = i << 2, o11 = i * 11;
+            if (rDist > 1.0) { grid[o11 + 3] = 0; continue; }
             const alpha = raw[o4 + 3] * (1 / 255);
-            if (alpha < 0.08) { grid[o8 + 3] = 0; continue; }
+            if (alpha < 0.08) { grid[o11 + 3] = 0; continue; }
 
-            let red = raw[o4] * (1 / 255);
-            let green = raw[o4 + 1] * (1 / 255);
-            let blue = raw[o4 + 2] * (1 / 255);
+            let red = raw[o4] / 255, green = raw[o4 + 1] / 255, blue = raw[o4 + 2] / 255;
             const lum = 0.299 * red + 0.587 * green + 0.114 * blue;
-            const mx = red > green ? (red > blue ? red : blue) : (green > blue ? green : blue);
-            const mn = red < green ? (red < blue ? red : blue) : (green < blue ? green : blue);
-            const signal = Math.max(lum, mx * 0.78 + (mx - mn) * 0.54);
-            const bgMask = smoothstep(0.08, 0.20, signal);
-            if (bgMask < 0.02) { grid[o8 + 3] = 0; continue; }
+            const mx = Math.max(red, green, blue), mn = Math.min(red, green, blue);
+            const bgMask = smoothstep(0.08, 0.20, Math.max(lum, mx * 0.78 + (mx - mn) * 0.54));
+            if (bgMask < 0.02) { grid[o11 + 3] = 0; continue; }
 
             const lift = 1.0 + 0.34 * Math.pow(1.0 - lum, 2.0) * bgMask;
-            red = Math.min(1, red * lift);
-            green = Math.min(1, green * lift);
-            blue = Math.min(1, blue * lift);
+            red = Math.min(1, red * lift); green = Math.min(1, green * lift); blue = Math.min(1, blue * lift);
             red = Math.max(0, Math.min(1, (red - 0.5) * 1.16 + 0.5));
             green = Math.max(0, Math.min(1, (green - 0.5) * 1.16 + 0.5));
             blue = Math.max(0, Math.min(1, (blue - 0.5) * 1.16 + 0.5));
@@ -2029,126 +2679,119 @@
             blue = Math.max(0, Math.min(1, nl + (blue - nl) * 1.28));
 
             const feather = 1.0 - smoothstep(0.88, 0.995, rDist);
-            grid[o8] = red;
-            grid[o8 + 1] = green;
-            grid[o8 + 2] = blue;
-            grid[o8 + 3] = alpha * bgMask * feather;
-            grid[o8 + 4] = lum - 0.32;
+            grid[o11] = red; grid[o11 + 1] = green; grid[o11 + 2] = blue;
+            grid[o11 + 3] = alpha * bgMask * feather;
+            grid[o11 + 4] = restRaw[o4] / 255;
+            grid[o11 + 5] = restRaw[o4 + 1] / 255;
+            grid[o11 + 6] = restRaw[o4 + 2] / 255;
+            grid[o11 + 7] = lum - 0.32;
           }
         }
       } else {
         const lumaArr = new Float32Array(pxCount);
         const hist = new Uint32Array(256);
-
         for (let i = 0; i < pxCount; i++) {
           const o = i << 2;
           const lum = (0.299 * raw[o] + 0.587 * raw[o + 1] + 0.114 * raw[o + 2]) * (1 / 255);
           lumaArr[i] = lum;
           hist[(lum * 255 + 0.5) | 0]++;
         }
-
         let acc = 0, p5 = 0.05, p95 = 0.95;
-        const loT = pxCount * 0.04;
-        const hiT = pxCount * 0.96;
+        const loT = pxCount * 0.04, hiT = pxCount * 0.96;
         for (let b = 0; b < 256; b++) {
           acc += hist[b];
           if (acc >= loT && p5 === 0.05) p5 = b / 255;
           if (acc >= hiT) { p95 = b / 255; break; }
         }
         const invSpan = 1.0 / Math.max(0.24, p95 - p5);
-
         const blurFine = boxBlur2D(lumaArr, texW, texH, 2, 1);
-        const blurMacro = fastMacroBlur(lumaArr, texW, texH, isGrotto ? 11 : 8);
+        const blurMacro = fastMacroBlur(lumaArr, texW, texH, isGrotto ? 12 : 8);
 
         const heightField = new Float32Array(pxCount);
         for (let i = 0; i < pxCount; i++) {
-          let nRaw = (lumaArr[i] - p5) * invSpan;
-          let nFine = (blurFine[i] - p5) * invSpan;
-          let nMacro = (blurMacro[i] - p5) * invSpan;
-          nRaw = nRaw < 0 ? 0 : nRaw > 1 ? 1 : nRaw;
-          nFine = nFine < 0 ? 0 : nFine > 1 ? 1 : nFine;
-          nMacro = nMacro < 0 ? 0 : nMacro > 1 ? 1 : nMacro;
-
+          let nRaw = Math.max(0, Math.min(1, (lumaArr[i] - p5) * invSpan));
+          let nFine = Math.max(0, Math.min(1, (blurFine[i] - p5) * invSpan));
+          let nMacro = Math.max(0, Math.min(1, (blurMacro[i] - p5) * invSpan));
           if (isGrotto) {
-            let h = nMacro * 0.56 + nFine * 0.32 + nRaw * 0.12;
-            h -= (1.0 - smoothstep(0.05, 0.24, nRaw)) * 0.11;
-            const v = (h - 0.46) * 1.12;
-            heightField[i] = v < -0.56 ? -0.56 : v > 0.56 ? 0.56 : v;
+            let h = nMacro * 0.56 + nFine * 0.32 + nRaw * 0.12 - (1.0 - smoothstep(0.05, 0.24, nRaw)) * 0.12;
+            heightField[i] = Math.max(-0.58, Math.min(0.58, (h - 0.46) * 1.15));
           } else {
-            const v = nMacro * 0.62 + nFine * 0.28 + nRaw * 0.10 - 0.48;
-            heightField[i] = v < -0.5 ? -0.5 : v > 0.5 ? 0.5 : v;
+            heightField[i] = Math.max(-0.50, Math.min(0.50, nMacro * 0.62 + nFine * 0.28 + nRaw * 0.10 - 0.48));
           }
         }
+        // Smooth sculptural envelope for continuous 3D mesh displacement (eliminates jagged cliff artifacts while preserving sharp Sobel normals)
+        const meshHeight = boxBlur2D(heightField, texW, texH, isGrotto ? 4 : 2, 2);
 
-        const normalStrength = isGrotto ? 4.6 : 2.0;
-        const sharpAmt = isGrotto ? 0.80 : 0.76;
+        const normalStrength = isGrotto ? 5.2 : 2.0;
+        const sharpAmt = isGrotto ? 0.72 : 0.68;
         const edgeScale = isGrotto ? 1.55 : 1.75;
 
         for (let py = 0; py < texH; py++) {
-          const ym = py > 0 ? py - 1 : 0;
-          const yp = py + 1 < texH ? py + 1 : texH - 1;
+          const ym = py > 0 ? py - 1 : 0, yp = py + 1 < texH ? py + 1 : texH - 1;
           const rM = ym * texW, rC = py * texW, rP = yp * texW;
-
           for (let px = 0; px < texW; px++) {
-            const xm = px > 0 ? px - 1 : 0;
-            const xp = px + 1 < texW ? px + 1 : texW - 1;
-            const i = rC + px;
-            const o4 = i << 2;
-            const o8 = i << 3;
+            const xm = px > 0 ? px - 1 : 0, xp = px + 1 < texW ? px + 1 : texW - 1;
+            const i = rC + px, o4 = i << 2, o11 = i * 11;
             const alpha = raw[o4 + 3] * (1 / 255);
 
-            let red = raw[o4] * (1 / 255);
-            let green = raw[o4 + 1] * (1 / 255);
-            let blue = raw[o4 + 2] * (1 / 255);
+            let red = raw[o4] * (1 / 255), green = raw[o4 + 1] * (1 / 255), blue = raw[o4 + 2] * (1 / 255);
+            let rRed = restRaw[o4] * (1 / 255), rGreen = restRaw[o4 + 1] * (1 / 255), rBlue = restRaw[o4 + 2] * (1 / 255);
 
             const gxL = -lumaArr[rM + xm] + lumaArr[rM + xp] - 2 * lumaArr[rC + xm] + 2 * lumaArr[rC + xp] - lumaArr[rP + xm] + lumaArr[rP + xp];
             const gyL = -lumaArr[rM + xm] - 2 * lumaArr[rM + px] - lumaArr[rM + xp] + lumaArr[rP + xm] + 2 * lumaArr[rP + px] + lumaArr[rP + xp];
-            let edgeMag = Math.hypot(gxL, gyL) * edgeScale;
-            if (edgeMag > 1.0) edgeMag = 1.0;
+            const edgeMag = Math.min(1.0, Math.hypot(gxL, gyL) * edgeScale);
 
             const gxH = (-heightField[rM + xm] + heightField[rM + xp] - 2 * heightField[rC + xm] + 2 * heightField[rC + xp] - heightField[rP + xm] + heightField[rP + xp]) * 0.25;
             const gyH = (-heightField[rM + xm] - 2 * heightField[rM + px] - heightField[rM + xp] + heightField[rP + xm] + 2 * heightField[rP + px] + heightField[rP + xp]) * 0.25;
-            let nxN = -gxH * normalStrength;
-            let nyN = gyH * normalStrength;
-            nxN = nxN < -0.92 ? -0.92 : nxN > 0.92 ? 0.92 : nxN;
-            nyN = nyN < -0.92 ? -0.92 : nyN > 0.92 ? 0.92 : nyN;
+            const nxN = Math.max(-0.92, Math.min(0.92, -gxH * normalStrength));
+            const nyN = Math.max(-0.92, Math.min(0.92, gyH * normalStrength));
 
-            let deltaSharp = (lumaArr[i] - blurFine[i]) * sharpAmt;
-            deltaSharp = deltaSharp < -0.22 ? -0.22 : deltaSharp > 0.22 ? 0.22 : deltaSharp;
+            const deltaSharp = Math.max(-0.18, Math.min(0.18, (lumaArr[i] - blurFine[i]) * sharpAmt));
             red = Math.max(0, Math.min(1, red + deltaSharp));
             green = Math.max(0, Math.min(1, green + deltaSharp));
             blue = Math.max(0, Math.min(1, blue + deltaSharp));
+            rRed = Math.max(0, Math.min(1, rRed + deltaSharp * 0.75));
+            rGreen = Math.max(0, Math.min(1, rGreen + deltaSharp * 0.75));
+            rBlue = Math.max(0, Math.min(1, rBlue + deltaSharp * 0.75));
 
             if (isGrotto) {
-              red = Math.max(0, Math.min(1, (red - 0.48) * 1.12 + 0.50));
-              green = Math.max(0, Math.min(1, (green - 0.48) * 1.12 + 0.50));
-              blue = Math.max(0, Math.min(1, (blue - 0.48) * 1.12 + 0.50));
+              red = Math.max(0, Math.min(1, (red - 0.48) * 1.10 + 0.50));
+              green = Math.max(0, Math.min(1, (green - 0.48) * 1.10 + 0.50));
+              blue = Math.max(0, Math.min(1, (blue - 0.48) * 1.10 + 0.50));
               const cl = 0.299 * red + 0.587 * green + 0.114 * blue;
-              red = Math.max(0, Math.min(0.98, cl + (red - cl) * 1.30));
-              green = Math.max(0, Math.min(0.98, cl + (green - cl) * 1.30));
-              blue = Math.max(0, Math.min(0.98, cl + (blue - cl) * 1.30));
+              red = Math.max(0, Math.min(0.98, cl + (red - cl) * 1.24));
+              green = Math.max(0, Math.min(0.98, cl + (green - cl) * 1.24));
+              blue = Math.max(0, Math.min(0.98, cl + (blue - cl) * 1.24));
             } else {
-              red = Math.max(0, Math.min(1, (red - 0.49) * 1.07 + 0.50));
-              green = Math.max(0, Math.min(1, (green - 0.49) * 1.07 + 0.50));
-              blue = Math.max(0, Math.min(1, (blue - 0.49) * 1.07 + 0.50));
+              red = Math.max(0, Math.min(1, (red - 0.49) * 1.05 + 0.50));
+              green = Math.max(0, Math.min(1, (green - 0.49) * 1.05 + 0.50));
+              blue = Math.max(0, Math.min(1, (blue - 0.49) * 1.05 + 0.50));
               const cl = 0.299 * red + 0.587 * green + 0.114 * blue;
-              const mx = red > green ? (red > blue ? red : blue) : (green > blue ? green : blue);
-              const mn = red < green ? (red < blue ? red : blue) : (green < blue ? green : blue);
-              const sat = mx > 0.02 ? (mx - mn) / mx : 0;
-              const sb = 1.10 + (1.0 - sat) * 0.10;
-              red = Math.max(0, Math.min(0.98, cl + (red - cl) * sb));
-              green = Math.max(0, Math.min(0.98, cl + (green - cl) * sb));
-              blue = Math.max(0, Math.min(0.98, cl + (blue - cl) * sb));
+              red = Math.max(0, Math.min(0.98, cl + (red - cl) * 1.10));
+              green = Math.max(0, Math.min(0.98, cl + (green - cl) * 1.10));
+              blue = Math.max(0, Math.min(0.98, cl + (blue - cl) * 1.10));
             }
 
-            grid[o8] = red;
-            grid[o8 + 1] = green;
-            grid[o8 + 2] = blue;
-            grid[o8 + 3] = alpha > 0.04 ? alpha : 0;
-            grid[o8 + 4] = heightField[i];
-            grid[o8 + 5] = nxN;
-            grid[o8 + 6] = nyN;
-            grid[o8 + 7] = edgeMag;
+            grid[o11] = red; grid[o11 + 1] = green; grid[o11 + 2] = blue;
+            grid[o11 + 3] = alpha > 0.04 ? alpha : 0;
+            grid[o11 + 4] = rRed; grid[o11 + 5] = rGreen; grid[o11 + 6] = rBlue;
+            grid[o11 + 7] = meshHeight[i];
+            grid[o11 + 8] = nxN; grid[o11 + 9] = nyN; grid[o11 + 10] = edgeMag;
+
+            origTexBytes[o4] = (red * 255 + 0.5) | 0;
+            origTexBytes[o4 + 1] = (green * 255 + 0.5) | 0;
+            origTexBytes[o4 + 2] = (blue * 255 + 0.5) | 0;
+            origTexBytes[o4 + 3] = 255;
+
+            restTexBytes[o4] = (rRed * 255 + 0.5) | 0;
+            restTexBytes[o4 + 1] = (rGreen * 255 + 0.5) | 0;
+            restTexBytes[o4 + 2] = (rBlue * 255 + 0.5) | 0;
+            restTexBytes[o4 + 3] = 255;
+
+            relTexBytes[o4] = Math.max(0, Math.min(255, ((meshHeight[i] / 1.25 + 0.5) * 255) | 0));
+            relTexBytes[o4 + 1] = Math.max(0, Math.min(255, ((nxN * 0.5 + 0.5) * 255) | 0));
+            relTexBytes[o4 + 2] = Math.max(0, Math.min(255, ((nyN * 0.5 + 0.5) * 255) | 0));
+            relTexBytes[o4 + 3] = Math.max(0, Math.min(255, (edgeMag * 255) | 0));
           }
         }
 
@@ -2165,29 +2808,19 @@
       const streamTarget = Math.floor(totalCount * cfg.streamRatio);
       const echoTarget = Math.max(0, totalCount - upperTarget - streamTarget);
 
-      let sR = 0, sG = 0, sB = 0, sH = 0, sNX = 0, sNY = 0, sEdge = 0, sW = 0;
-      const texW1 = texW - 1;
-      const texH1 = texH - 1;
+      let sR = 0, sG = 0, sB = 0, sW = 0, sRR = 0, sRG = 0, sRB = 0, sH = 0, sNX = 0, sNY = 0, sEdge = 0;
+      const texW1 = texW - 1, texH1 = texH - 1;
 
       function sampleInto(nx, ny) {
         const fx = (nx * 0.5 + 0.5) * texW1;
         const fy = (0.5 - ny * 0.5) * texH1;
         if (fx < 0 || fx > texW1 || fy < 0 || fy > texH1) return false;
-        const x0 = fx | 0;
-        const y0 = fy | 0;
-        const x1 = x0 < texW1 ? x0 + 1 : texW1;
-        const y1 = y0 < texH1 ? y0 + 1 : texH1;
-        const wx = fx - x0;
-        const wy = fy - y0;
-        const w00 = (1 - wx) * (1 - wy);
-        const w10 = wx * (1 - wy);
-        const w01 = (1 - wx) * wy;
-        const w11 = wx * wy;
-
-        const i00 = (y0 * texW + x0) << 3;
-        const i10 = (y0 * texW + x1) << 3;
-        const i01 = (y1 * texW + x0) << 3;
-        const i11 = (y1 * texW + x1) << 3;
+        const x0 = fx | 0, y0 = fy | 0;
+        const x1 = x0 < texW1 ? x0 + 1 : texW1, y1 = y0 < texH1 ? y0 + 1 : texH1;
+        const wx = fx - x0, wy = fy - y0;
+        const w00 = (1 - wx) * (1 - wy), w10 = wx * (1 - wy), w01 = (1 - wx) * wy, w11 = wx * wy;
+        const i00 = (y0 * texW + x0) * 11, i10 = (y0 * texW + x1) * 11;
+        const i01 = (y1 * texW + x0) * 11, i11 = (y1 * texW + x1) * 11;
 
         sW = grid[i00 + 3] * w00 + grid[i10 + 3] * w10 + grid[i01 + 3] * w01 + grid[i11 + 3] * w11;
         if (sW < 0.05) return false;
@@ -2195,32 +2828,37 @@
         sR = grid[i00] * w00 + grid[i10] * w10 + grid[i01] * w01 + grid[i11] * w11;
         sG = grid[i00 + 1] * w00 + grid[i10 + 1] * w10 + grid[i01 + 1] * w01 + grid[i11 + 1] * w11;
         sB = grid[i00 + 2] * w00 + grid[i10 + 2] * w10 + grid[i01 + 2] * w01 + grid[i11 + 2] * w11;
-        sH = grid[i00 + 4] * w00 + grid[i10 + 4] * w10 + grid[i01 + 4] * w01 + grid[i11 + 4] * w11;
-        sNX = grid[i00 + 5] * w00 + grid[i10 + 5] * w10 + grid[i01 + 5] * w01 + grid[i11 + 5] * w11;
-        sNY = grid[i00 + 6] * w00 + grid[i10 + 6] * w10 + grid[i01 + 6] * w01 + grid[i11 + 6] * w11;
-        sEdge = grid[i00 + 7] * w00 + grid[i10 + 7] * w10 + grid[i01 + 7] * w01 + grid[i11 + 7] * w11;
+        sRR = grid[i00 + 4] * w00 + grid[i10 + 4] * w10 + grid[i01 + 4] * w01 + grid[i11 + 4] * w11;
+        sRG = grid[i00 + 5] * w00 + grid[i10 + 5] * w10 + grid[i01 + 5] * w01 + grid[i11 + 5] * w11;
+        sRB = grid[i00 + 6] * w00 + grid[i10 + 6] * w10 + grid[i01 + 6] * w01 + grid[i11 + 6] * w11;
+        sH = grid[i00 + 7] * w00 + grid[i10 + 7] * w10 + grid[i01 + 7] * w01 + grid[i11 + 7] * w11;
+        sNX = grid[i00 + 8] * w00 + grid[i10 + 8] * w10 + grid[i01 + 8] * w01 + grid[i11 + 8] * w11;
+        sNY = grid[i00 + 9] * w00 + grid[i10 + 9] * w10 + grid[i01 + 9] * w01 + grid[i11 + 9] * w11;
+        sEdge = grid[i00 + 10] * w00 + grid[i10 + 10] * w10 + grid[i01 + 10] * w01 + grid[i11 + 10] * w11;
         return true;
       }
 
       function writeVertex(arr, offset, nx, ny, layerType, sizeVal) {
-        const ax = nx < 0 ? -nx : nx;
-        const ay = ny < 0 ? -ny : ny;
+        const ax = nx < 0 ? -nx : nx, ay = ny < 0 ? -ny : ny;
         arr[offset]      = nx * halfW;
         arr[offset + 1]  = ny * halfH;
         arr[offset + 2]  = isCircular ? (Math.random() - 0.5) * 0.025 : (Math.random() - 0.5) * 0.008;
         arr[offset + 3]  = sR;
         arr[offset + 4]  = sG;
         arr[offset + 5]  = sB;
-        arr[offset + 6]  = isCircular ? Math.hypot(nx, ny) : (ax > ay ? ax : ay);
-        arr[offset + 7]  = 0.299 * sR + 0.587 * sG + 0.114 * sB;
-        arr[offset + 8]  = layerType;
-        arr[offset + 9]  = Math.random();
-        arr[offset + 10] = sH;
-        arr[offset + 11] = sNX;
-        arr[offset + 12] = sNY;
-        arr[offset + 13] = sEdge;
-        arr[offset + 14] = Math.random();
-        arr[offset + 15] = sizeVal;
+        arr[offset + 6]  = sRR;
+        arr[offset + 7]  = sRG;
+        arr[offset + 8]  = sRB;
+        arr[offset + 9]  = isCircular ? Math.hypot(nx, ny) : (ax > ay ? ax : ay);
+        arr[offset + 10] = 0.299 * sR + 0.587 * sG + 0.114 * sB;
+        arr[offset + 11] = layerType;
+        arr[offset + 12] = Math.random();
+        arr[offset + 13] = sH;
+        arr[offset + 14] = sNX;
+        arr[offset + 15] = sNY;
+        arr[offset + 16] = sEdge;
+        arr[offset + 17] = Math.random();
+        arr[offset + 18] = sizeVal;
       }
 
       const maxVerts = totalCount + 4096;
@@ -2236,36 +2874,30 @@
             for (let gx = 0; gx < gridDim && placed < target; gx++) {
               const nx = -1.0 + (gx + 0.14 + Math.random() * 0.72) * cell;
               const ny = -1.0 + (gy + 0.14 + Math.random() * 0.72) * cell;
-              if (nx * nx + ny * ny > 0.992) continue;
-              if (!sampleInto(nx, ny)) continue;
-              if (Math.random() > Math.min(1.0, sW * 1.45)) continue;
-              if (cursor >= maxVerts) return;
+              if (nx * nx + ny * ny > 0.992 || !sampleInto(nx, ny)) continue;
+              if (Math.random() > Math.min(1.0, sW * 1.45) || cursor >= maxVerts) continue;
               writeVertex(outData, cursor * STRIDE_FLOATS, nx, ny, layerType, sizeMul * (0.76 + Math.random() * 0.48));
-              cursor++;
-              placed++;
+              cursor++; placed++;
             }
           }
           let guard = 0;
           while (placed < target && cursor < maxVerts && guard < target * 4) {
             guard++;
-            const a = Math.random() * Math.PI * 2;
-            const r = Math.sqrt(Math.random()) * 0.99;
-            const nx = Math.cos(a) * r;
-            const ny = Math.sin(a) * r;
+            const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 0.99;
+            const nx = Math.cos(a) * r, ny = Math.sin(a) * r;
             if (!sampleInto(nx, ny)) continue;
             writeVertex(outData, cursor * STRIDE_FLOATS, nx, ny, layerType, sizeMul * (0.76 + Math.random() * 0.48));
-            cursor++;
-            placed++;
+            cursor++; placed++;
           }
         }
         fillDiscLayer(upperTarget, 0.0, 1.0);
         fillDiscLayer(echoTarget, 1.0, 1.04);
         fillDiscLayer(streamTarget, 0.5, 0.98);
       } else {
-        const mainCols = Math.max(48, Math.round(Math.sqrt(upperTarget * aspect)));
-        const mainRows = Math.max(48, Math.round(upperTarget / mainCols));
-        const echoCols = Math.max(20, Math.round(Math.sqrt(echoTarget * aspect)));
-        const echoRows = Math.max(20, Math.round(echoTarget / echoCols));
+        const mainCols = Math.max(64, Math.round(Math.sqrt(upperTarget * aspect)));
+        const mainRows = Math.max(64, Math.round(upperTarget / mainCols));
+        const echoCols = Math.max(24, Math.round(Math.sqrt(echoTarget * aspect)));
+        const echoRows = Math.max(24, Math.round(echoTarget / echoCols));
         const baseCellSpacing = Math.sqrt(((halfW * 2) / mainCols) * ((halfH * 2) / mainRows));
 
         for (let gy = 0; gy < echoRows; gy++) {
@@ -2281,12 +2913,10 @@
         let streamPlaced = 0, guard = 0;
         while (streamPlaced < streamTarget && guard < streamTarget * 4 && cursor < maxVerts) {
           guard++;
-          const nx = Math.random() * 1.98 - 0.99;
-          const ny = Math.random() * 1.98 - 0.99;
+          const nx = Math.random() * 1.98 - 0.99, ny = Math.random() * 1.98 - 0.99;
           if (!sampleInto(nx, ny)) continue;
           writeVertex(outData, cursor * STRIDE_FLOATS, nx, ny, 0.5, baseCellSpacing * (0.95 + Math.random() * 0.55));
-          cursor++;
-          streamPlaced++;
+          cursor++; streamPlaced++;
         }
 
         const mainMax = mainCols * mainRows;
@@ -2307,7 +2937,7 @@
             let b = (sortVal * 63) | 0;
             if (b < 0) b = 0; else if (b > 63) b = 63;
 
-            writeVertex(staging, mainCount * STRIDE_FLOATS, nx, ny, 0.0, baseCellSpacing * (0.94 + Math.random() * 0.14));
+            writeVertex(staging, mainCount * STRIDE_FLOATS, nx, ny, 0.0, baseCellSpacing * (0.96 + Math.random() * 0.14));
             bucketIds[mainCount] = b;
             bucketCounts[b]++;
             mainCount++;
@@ -2316,17 +2946,12 @@
 
         const bucketWrite = new Uint32Array(64);
         let offsetVerts = cursor;
-        for (let b = 0; b < 64; b++) {
-          bucketWrite[b] = offsetVerts;
-          offsetVerts += bucketCounts[b];
-        }
+        for (let b = 0; b < 64; b++) { bucketWrite[b] = offsetVerts; offsetVerts += bucketCounts[b]; }
         const safeTotal = Math.min(maxVerts, offsetVerts);
         for (let i = 0; i < mainCount; i++) {
-          const b = bucketIds[i];
-          const dstVert = bucketWrite[b]++;
+          const dstVert = bucketWrite[bucketIds[i]]++;
           if (dstVert >= safeTotal) continue;
-          const dstBase = dstVert * STRIDE_FLOATS;
-          const srcBase = i * STRIDE_FLOATS;
+          const dstBase = dstVert * STRIDE_FLOATS, srcBase = i * STRIDE_FLOATS;
           for (let k = 0; k < STRIDE_FLOATS; k++) outData[dstBase + k] = staging[srcBase + k];
         }
         cursor = safeTotal;
@@ -2336,7 +2961,25 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
       gl.bufferData(gl.ARRAY_BUFFER, outData.subarray(0, cursor * STRIDE_FLOATS), gl.STATIC_DRAW);
 
-      return { vbo, count: cursor, halfW, halfH, aspect, isCircular };
+      return {
+        vbo,
+        count: cursor,
+        halfW,
+        halfH,
+        aspect,
+        isCircular,
+        origTex: origTexBytes ? createTexRGBA(texW, texH, origTexBytes) : null,
+        restTex: restTexBytes ? createTexRGBA(texW, texH, restTexBytes) : null,
+        relTex: relTexBytes ? createTexRGBA(texW, texH, relTexBytes) : null
+      };
+    }
+
+    function disposeBundle(b) {
+      if (!b) return;
+      if (b.vbo) gl.deleteBuffer(b.vbo);
+      if (b.origTex) gl.deleteTexture(b.origTex);
+      if (b.restTex) gl.deleteTexture(b.restTex);
+      if (b.relTex) gl.deleteTexture(b.relTex);
     }
 
     /* =======================================================================
@@ -2346,6 +2989,7 @@
       presetKey: 'mural',
       mode: 'paint',
       sourceKey: 'mural',
+      sourceLabel: '壁画',
       sourceImg: null,
       activeGeo: null,
       vboCache: new Map(),
@@ -2356,22 +3000,25 @@
     function clearCacheForPrefix(prefix) {
       for (const [k, v] of state.vboCache.entries()) {
         if (k.startsWith(prefix)) {
-          gl.deleteBuffer(v.vbo);
+          disposeBundle(v);
           state.vboCache.delete(k);
         }
       }
     }
 
     function syncUI() {
-      btnMural.classList.toggle('active', state.presetKey === 'mural');
-      btnGrotto.classList.toggle('active', state.presetKey === 'grotto');
+      pickMural.classList.toggle('active', state.presetKey === 'mural');
+      pickGrotto.classList.toggle('active', state.presetKey === 'grotto');
+      sourceBtnLabel.textContent = `${state.sourceLabel} ▾`;
       modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+      if (!txtAiPrompt.dataset.edited) syncPromptBox();
       syncParamPanelUI();
     }
 
     function applyModeDefaults(modeKey) {
       const cfg = MODES[modeKey];
       state.mode = modeKey;
+      params.imageFusion = cfg.imageFusion;
       params.particleCount = cfg.defaultCount;
       params.pointSize = cfg.pointSize;
       params.maskRadius = cfg.maskRadius;
@@ -2390,21 +3037,23 @@
       if (useModeDefaults) applyModeDefaults(modeKey);
       else state.mode = modeKey;
 
-      const cacheKey = `${sourceKey}:${state.mode}:${params.particleCount}`;
+      const aiImg = restoreState.source === 'ai' ? (restoreState.aiCache.get(sourceKey) || null) : null;
+      if (restoreState.source === 'ai' && !aiImg) restoreState.source = 'physical';
+
+      const aiTag = aiImg ? 'ai' : 'phy';
+      const cacheKey = `${sourceKey}:${state.mode}:${params.particleCount}:${aiTag}`;
       let geo = state.vboCache.get(cacheKey);
       if (!geo) {
-        if (state.vboCache.size >= 8) {
+        if (state.vboCache.size >= 6) {
           const oldest = state.vboCache.keys().next().value;
-          gl.deleteBuffer(state.vboCache.get(oldest).vbo);
+          disposeBundle(state.vboCache.get(oldest));
           state.vboCache.delete(oldest);
         }
-        geo = buildInterleavedGeometry(img, state.mode, params.particleCount);
+        geo = buildArtworkBundle(img, state.mode, params.particleCount, aiImg);
         state.vboCache.set(cacheKey, geo);
       }
 
       state.activeGeo = geo;
-      bindInterleavedVBO(geo.vbo);
-      pushStyleUniforms();
       syncUI();
       if (resetCam) resetCamera(false);
     }
@@ -2414,10 +3063,7 @@
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.decoding = 'async';
-        img.onload = () => {
-          state.imgCache.set(url, img);
-          resolve(img);
-        };
+        img.onload = () => { state.imgCache.set(url, img); resolve(img); };
         img.onerror = () => reject(new Error('图片加载失败'));
         img.src = url;
       });
@@ -2427,10 +3073,12 @@
       const meta = PRESETS[key];
       if (!meta) return;
       state.presetKey = key;
+      state.sourceLabel = meta.label;
+      restoreState.source = restoreState.aiCache.has(key) ? 'ai' : 'physical';
       try {
         const img = await loadImage(meta.url);
         renderSource(key, img, meta.mode, true, true);
-        if (!silent) showToast(`已切换：${meta.label}`);
+        if (!silent) showToast(`已加载：${meta.fullName}`);
       } catch (_e) {
         showToast('展品加载失败，请重试');
       }
@@ -2452,10 +3100,14 @@
         URL.revokeObjectURL(url);
         clearCacheForPrefix('custom:');
         state.presetKey = 'custom';
+        state.sourceLabel = '自定义';
+        restoreState.source = 'physical';
+        restoreState.tarMix = 0;
+        restoreState.curMix = 0;
         const autoMode = detectMode(img, file.name);
         renderSource(`custom:${Date.now()}`, img, autoMode, true, true);
-        const modeNames = { paint: '彩绘', relief: '浮雕', nebula: '星云' };
-        showToast(`已载入图片（${modeNames[autoMode]}模式）`);
+        const modeNames = { paint: '原画', relief: '立体浮雕', nebula: '悬浮星云' };
+        showToast(`已载入自定义图片（${modeNames[autoMode]}模式）`);
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
@@ -2465,16 +3117,119 @@
     }
 
     /* =======================================================================
-       7. Audio Reactive Engine (Web Audio API, Lazy Initialized)
+       7. Route A & Route B (AI Semantic Mural Restoration)
+       ======================================================================= */
+    function setRestoreMix(val, triggerSweep = false) {
+      const v = Math.max(0, Math.min(1, val));
+      params.restoreMix = v;
+      restoreState.tarMix = v;
+      if (triggerSweep) restoreState.wave = 1.0;
+      syncRestoreUI();
+    }
+
+    function activatePhysicalRestore() {
+      const wasAi = restoreState.source === 'ai';
+      restoreState.source = 'physical';
+      if (wasAi && state.sourceImg) {
+        renderSource(state.sourceKey, state.sourceImg, state.mode, false, false);
+      }
+      setRestoreMix(1.0, true);
+      showToast('已启用路线 A：残存矿彩物理唤醒（可拖滑块对比）');
+    }
+
+    function encodeImageForAi(img) {
+      const sw = img.naturalWidth || img.width;
+      const sh = img.naturalHeight || img.height;
+      const maxEdge = 1024;
+      const scale = Math.min(1.0, maxEdge / Math.max(sw, sh));
+      const tw = Math.max(64, Math.round(sw * scale));
+      const th = Math.max(64, Math.round(sh * scale));
+      const c = document.createElement('canvas');
+      c.width = tw; c.height = th;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0, tw, th);
+      return { dataUrl: c.toDataURL('image/jpeg', 0.9), width: tw, height: th };
+    }
+
+    async function runAiSemanticRestore() {
+      if (!state.sourceImg || restoreState.aiLoading) return;
+
+      // If cached AI image already exists for this artwork, apply instantly
+      if (restoreState.aiCache.has(state.sourceKey)) {
+        restoreState.source = 'ai';
+        renderSource(state.sourceKey, state.sourceImg, state.mode, false, false);
+        setRestoreMix(1.0, true);
+        showToast('已切换至 AI 语义复原上色结果');
+        return;
+      }
+
+      restoreState.aiLoading = true;
+      btnAiRestore.disabled = true;
+      btnPanelRestoreB.disabled = true;
+      btnAiRestore.textContent = 'AI 复原中...';
+      btnPanelRestoreB.textContent = 'AI 复原中...';
+      showToast('AI 正在识别壁画内容并按传统矿彩复原上色，请稍候约 8–15 秒...', 8000);
+
+      try {
+        const { dataUrl, width, height } = encodeImageForAi(state.sourceImg);
+        const payload = {
+          imageDataUrl: dataUrl,
+          width,
+          height,
+          mode: state.mode === 'relief' ? 'relief' : 'paint',
+          prompt: txtAiPrompt.value.trim()
+        };
+        const customUrl = inpAiUrl.value.trim();
+        const customKey = inpAiKey.value.trim();
+        if (customUrl && customKey) {
+          payload.customEndpoint = customUrl;
+          payload.customApiKey = customKey;
+          payload.customModel = inpAiModel.value.trim();
+          payload.customProtocol = selAiProto.value;
+        }
+
+        const resp = await fetch('/api/exhibit/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json().catch(() => ({ ok: false, error: `接口异常 (HTTP ${resp.status})` }));
+
+        if (!resp.ok || !data.ok || !data.restoredDataUrl) {
+          if (data.code === 'NOT_CONFIGURED') {
+            setPanelOpen(true);
+            aiConfigDetails.open = true;
+            aiConfigDetails.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+          throw new Error(data.error || 'AI 复原失败');
+        }
+
+        const restoredImg = await loadImage(data.restoredDataUrl);
+        restoreState.aiCache.set(state.sourceKey, restoredImg);
+        restoreState.source = 'ai';
+        clearCacheForPrefix(`${state.sourceKey}:`);
+        renderSource(state.sourceKey, state.sourceImg, state.mode, false, false);
+        setRestoreMix(1.0, true);
+        restoreBar.classList.add('open');
+        showToast('✦ AI 语义复原上色完成！可拖动底部滑块对比原状与复原效果', 3600);
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'AI 复原失败，请检查接口配置', 4500);
+      } finally {
+        restoreState.aiLoading = false;
+        btnAiRestore.disabled = false;
+        btnPanelRestoreB.disabled = false;
+        btnAiRestore.textContent = restoreState.aiCache.has(state.sourceKey) ? '✦ AI 复原已就绪' : '✦ AI 深度上色';
+        btnPanelRestoreB.textContent = '✦ B · AI 上色';
+        syncRestoreUI();
+      }
+    }
+
+    /* =======================================================================
+       8. Audio Reactive Engine
        ======================================================================= */
     const audio = {
-      ctx: null,
-      analyser: null,
-      el: null,
-      freq: null,
-      objUrl: null,
-      playing: false,
-      demoBeat: false,
+      ctx: null, analyser: null, el: null, freq: null, objUrl: null,
+      playing: false, demoBeat: false,
       bass: 0, mid: 0, high: 0, beat: 0,
       bassAvg: 0.12, peakBass: 0.25, peakMid: 0.22, peakHigh: 0.18
     };
@@ -2503,13 +3258,11 @@
       btnAudioPlay.classList.add('visible');
       audio.ctx.resume().then(() => {
         audio.el.play().then(() => {
-          audio.playing = true;
-          btnAudioPlay.textContent = '❚❚';
+          audio.playing = true; btnAudioPlay.textContent = '❚❚';
           btnAudioUpload.classList.add('active');
           showToast(`正在播放：${file.name}`);
         }).catch(() => {
-          audio.playing = false;
-          btnAudioPlay.textContent = '▶';
+          audio.playing = false; btnAudioPlay.textContent = '▶';
           showToast('音频已加载，点击播放按钮启动');
         });
       });
@@ -2535,22 +3288,16 @@
       const data = audio.freq;
       const binHz = (audio.ctx.sampleRate || 44100) / audio.analyser.fftSize;
       const band = (lo, hi) => {
-        const s = Math.max(0, Math.floor(lo / binHz));
-        const e = Math.min(data.length - 1, Math.ceil(hi / binHz));
+        const s = Math.max(0, Math.floor(lo / binHz)), e = Math.min(data.length - 1, Math.ceil(hi / binHz));
         let sum = 0, pk = 0, c = 0;
-        for (let i = s; i <= e; i++) {
-          const v = data[i] / 255;
-          sum += v; if (v > pk) pk = v; c++;
-        }
+        for (let i = s; i <= e; i++) { const v = data[i] / 255; sum += v; if (v > pk) pk = v; c++; }
         return (c ? sum / c : 0) * 0.58 + pk * 0.42;
       };
       const rb = band(24, 210), rm = band(210, 2100), rh = band(2100, 10000);
       audio.peakBass = Math.max(0.22, audio.peakBass * 0.996, rb);
       audio.peakMid = Math.max(0.18, audio.peakMid * 0.996, rm);
       audio.peakHigh = Math.max(0.12, audio.peakHigh * 0.996, rh);
-      const nb = Math.min(1.4, rb / audio.peakBass);
-      const nm = Math.min(1.4, rm / audio.peakMid);
-      const nh = Math.min(1.4, rh / audio.peakHigh);
+      const nb = Math.min(1.4, rb / audio.peakBass), nm = Math.min(1.4, rm / audio.peakMid), nh = Math.min(1.4, rh / audio.peakHigh);
       audio.bassAvg += (nb - audio.bassAvg) * 0.08;
       const onset = Math.min(1.3, Math.max(0, nb - audio.bassAvg * 1.06) * 3.4);
       audio.beat = Math.max(audio.beat * Math.exp(-dt * 9.0), onset);
@@ -2560,7 +3307,7 @@
     }
 
     /* =======================================================================
-       8. Smooth Orbit Camera & Pointer Interaction
+       9. Smooth Orbit Camera & Pointer Interaction
        ======================================================================= */
     const FOV_RAD = (45 * Math.PI) / 180;
     const TAN_HALF_FOV = Math.tan(FOV_RAD * 0.5);
@@ -2568,12 +3315,11 @@
     const cam = {
       az: 0, pol: Math.PI * 0.5, rad: 8.5, targetY: 0,
       tAz: 0, tPol: Math.PI * 0.5, tRad: 8.5, tTargetY: 0,
-      minRad: 2.2, maxRad: 26.0
+      minRad: 2.0, maxRad: 26.0
     };
 
     function computeIdealRadius() {
-      const vw = Math.max(1, window.innerWidth);
-      const vh = Math.max(1, window.innerHeight);
+      const vw = Math.max(1, window.innerWidth), vh = Math.max(1, window.innerHeight);
       const aspect = vw / vh;
       if (state.activeGeo && state.activeGeo.isCircular) {
         return aspect < 0.85 ? Math.min(18.0, 12.2 / Math.max(0.45, aspect)) : 11.4;
@@ -2582,9 +3328,7 @@
       const halfH = state.activeGeo ? state.activeGeo.halfH : 2.4;
       const usableH = vh <= 640 ? 0.74 : 0.78;
       const usableW = aspect < 0.75 ? 0.94 : (vw <= 640 ? 0.90 : 0.86);
-      const distV = halfH / (TAN_HALF_FOV * usableH);
-      const distH = halfW / (TAN_HALF_FOV * aspect * usableW);
-      return Math.max(distV, distH, 4.6);
+      return Math.max(halfH / (TAN_HALF_FOV * usableH), halfW / (TAN_HALF_FOV * aspect * usableW), 4.6);
     }
 
     function resetCamera(smooth = true) {
@@ -2594,39 +3338,24 @@
       cam.minRad = Math.max(1.8, r * 0.24);
       cam.maxRad = Math.max(24.0, r * 1.9);
       if (isCirc) {
-        cam.tAz = -0.05;
-        cam.tPol = 1.06;
-        cam.tRad = r;
-        cam.tTargetY = -0.15;
+        cam.tAz = -0.05; cam.tPol = 1.06; cam.tRad = r; cam.tTargetY = -0.15;
       } else {
-        cam.tAz = isRelief ? 0.042 : 0.0;
-        cam.tPol = Math.PI * 0.5 + (isRelief ? 0.014 : 0.0);
+        // Distinct 3D gallery angle for Relief vs straight museum front for Paint
+        cam.tAz = isRelief ? 0.08 : 0.0;
+        cam.tPol = Math.PI * 0.5 + (isRelief ? 0.02 : 0.0);
         cam.tRad = r;
         cam.tTargetY = -0.06;
       }
-      if (!smooth) {
-        cam.az = cam.tAz; cam.pol = cam.tPol; cam.rad = cam.tRad; cam.targetY = cam.tTargetY;
-      }
+      if (!smooth) { cam.az = cam.tAz; cam.pol = cam.tPol; cam.rad = cam.tRad; cam.targetY = cam.tTargetY; }
     }
 
-    const projMat = new Float32Array(16);
-    const viewMat = new Float32Array(16);
-    const rigMat = new Float32Array(16);
-    const rigPosMat = new Float32Array(16);
-    const rigRotMat = new Float32Array(16);
-    const gestMat = new Float32Array(16);
-    const discMat = new Float32Array(16);
-    const tmpMat = new Float32Array(16);
-    const modelMat = new Float32Array(16);
-    const mvMat = new Float32Array(16);
-    const mvpMat = new Float32Array(16);
-    const invMvpMat = new Float32Array(16);
-    const rayP0 = new Float32Array(3);
-    const rayP1 = new Float32Array(3);
+    const projMat = new Float32Array(16), viewMat = new Float32Array(16);
+    const rigMat = new Float32Array(16), rigPosMat = new Float32Array(16), rigRotMat = new Float32Array(16);
+    const gestMat = new Float32Array(16), discMat = new Float32Array(16), tmpMat = new Float32Array(16);
+    const modelMat = new Float32Array(16), mvMat = new Float32Array(16), mvpMat = new Float32Array(16), invMvpMat = new Float32Array(16);
+    const rayP0 = new Float32Array(3), rayP1 = new Float32Array(3);
 
-    let viewW = window.innerWidth;
-    let viewH = window.innerHeight;
-    let dpr = 1;
+    let viewW = window.innerWidth, viewH = window.innerHeight, dpr = 1;
 
     function resize() {
       viewW = Math.max(1, window.innerWidth);
@@ -2636,15 +3365,9 @@
       canvas.height = Math.round(viewH * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
       mat4Perspective(projMat, FOV_RAD, viewW / viewH, 0.1, 100.0);
-      gl.uniformMatrix4fv(loc.uProjection, false, projMat);
-      gl.uniform1f(loc.uPixelRatio, dpr);
-      gl.uniform1f(loc.uViewportHeight, viewH);
     }
     resize();
-    window.addEventListener('resize', () => {
-      resize();
-      if (state.activeGeo) resetCamera(false);
-    });
+    window.addEventListener('resize', () => { resize(); if (state.activeGeo) resetCamera(false); });
 
     const ptr = {
       active: false, ndcX: 99, ndcY: 99, smoothX: 0, smoothY: 0, strength: 0,
@@ -2657,13 +3380,12 @@
     }
 
     canvas.addEventListener('pointerdown', (e) => {
+      sourcePopover.classList.remove('open');
       canvas.setPointerCapture?.(e.pointerId);
       ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       updateNdc(e.clientX, e.clientY);
       if (ptr.pointers.size === 1) {
-        ptr.dragging = true;
-        ptr.lastX = e.clientX;
-        ptr.lastY = e.clientY;
+        ptr.dragging = true; ptr.lastX = e.clientX; ptr.lastY = e.clientY;
         canvas.classList.add('dragging');
       } else if (ptr.pointers.size === 2) {
         ptr.dragging = false;
@@ -2678,17 +3400,14 @@
       updateNdc(e.clientX, e.clientY);
       ptr.active = true;
       if (ptr.pointers.has(e.pointerId)) ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
       if (ptr.pointers.size === 2) {
         const pts = Array.from(ptr.pointers.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (ptr.pinchDist > 4) cam.tRad = Math.max(cam.minRad, Math.min(cam.maxRad, cam.tRad * (ptr.pinchDist / dist)));
         ptr.pinchDist = dist;
       } else if (ptr.dragging) {
-        const dx = e.clientX - ptr.lastX;
-        const dy = e.clientY - ptr.lastY;
-        ptr.lastX = e.clientX;
-        ptr.lastY = e.clientY;
+        const dx = e.clientX - ptr.lastX, dy = e.clientY - ptr.lastY;
+        ptr.lastX = e.clientX; ptr.lastY = e.clientY;
         cam.tAz -= dx * 0.0055;
         cam.tPol = Math.max(0.24, Math.min(Math.PI - 0.24, cam.tPol - dy * 0.0055));
       }
@@ -2697,8 +3416,7 @@
     function endPointer(e) {
       ptr.pointers.delete(e.pointerId);
       if (ptr.pointers.size === 0) {
-        ptr.dragging = false;
-        canvas.classList.remove('dragging');
+        ptr.dragging = false; canvas.classList.remove('dragging');
         if (e.pointerType === 'touch') ptr.active = false;
       } else if (ptr.pointers.size === 1) {
         const remain = Array.from(ptr.pointers.values())[0];
@@ -2716,7 +3434,7 @@
     canvas.addEventListener('dblclick', () => resetCamera(true));
 
     /* =======================================================================
-       9. One-Click Camera Hand Gesture (Lazy-Loaded MediaPipe + Peace Color)
+       10. One-Click Camera Hand Gesture (Lazy-Loaded MediaPipe)
        ======================================================================= */
     const HAND_LINKS = [
       [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
@@ -2727,10 +3445,8 @@
     const hand = {
       active: false, loading: false, stream: null, hands: null, rafId: 0, sending: false,
       lastSend: 0, detected: false, devices: [], deviceIdx: 0,
-      tYaw: 0, sYaw: 0, tPitch: 0, sPitch: 0,
-      tPalmX: 0, sPalmX: 0, tPalmY: 0, sPalmY: 0,
-      tSpread: 0, sSpread: 0, tDepth: 1, sDepth: 1, tNoise: 1, sNoise: 1,
-      strength: 0
+      tYaw: 0, sYaw: 0, tPitch: 0, sPitch: 0, tPalmX: 0, sPalmX: 0, tPalmY: 0, sPalmY: 0,
+      tSpread: 0, sSpread: 0, tDepth: 1, sDepth: 1, tNoise: 1, sNoise: 1, strength: 0
     };
 
     let mpScriptBase = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/';
@@ -2739,18 +3455,14 @@
     function loadMediaPipe() {
       if (typeof window.Hands === 'function') return Promise.resolve();
       if (mpPromise) return mpPromise;
-      const bases = [
-        'https://cdn.jsdelivr.net/npm/@mediapipe/hands/',
-        'https://unpkg.com/@mediapipe/hands/'
-      ];
+      const bases = ['https://cdn.jsdelivr.net/npm/@mediapipe/hands/', 'https://unpkg.com/@mediapipe/hands/'];
       mpPromise = new Promise((resolve, reject) => {
         let idx = 0;
         function tryNext() {
           if (idx >= bases.length) { mpPromise = null; reject(new Error('手势模型加载失败')); return; }
           const base = bases[idx++];
           const s = document.createElement('script');
-          s.src = base + 'hands.js';
-          s.crossOrigin = 'anonymous';
+          s.src = base + 'hands.js'; s.crossOrigin = 'anonymous';
           s.onload = () => { mpScriptBase = base; resolve(); };
           s.onerror = () => { s.remove(); tryNext(); };
           document.head.appendChild(s);
@@ -2762,29 +3474,19 @@
 
     function drawCamFrame(landmarks) {
       const w = camCanvas.width, h = camCanvas.height;
-      camCtx.save();
-      camCtx.clearRect(0, 0, w, h);
-      camCtx.translate(w, 0);
-      camCtx.scale(-1, 1);
+      camCtx.save(); camCtx.clearRect(0, 0, w, h);
+      camCtx.translate(w, 0); camCtx.scale(-1, 1);
       if (camVideo.readyState >= 2) camCtx.drawImage(camVideo, 0, 0, w, h);
       if (landmarks) {
-        camCtx.strokeStyle = 'rgba(104, 245, 155, 0.88)';
-        camCtx.lineWidth = 2;
+        camCtx.strokeStyle = 'rgba(104, 245, 155, 0.88)'; camCtx.lineWidth = 2;
         for (let i = 0; i < HAND_LINKS.length; i++) {
-          const p1 = landmarks[HAND_LINKS[i][0]];
-          const p2 = landmarks[HAND_LINKS[i][1]];
-          camCtx.beginPath();
-          camCtx.moveTo(p1.x * w, p1.y * h);
-          camCtx.lineTo(p2.x * w, p2.y * h);
-          camCtx.stroke();
+          const p1 = landmarks[HAND_LINKS[i][0]], p2 = landmarks[HAND_LINKS[i][1]];
+          camCtx.beginPath(); camCtx.moveTo(p1.x * w, p1.y * h); camCtx.lineTo(p2.x * w, p2.y * h); camCtx.stroke();
         }
         for (let i = 0; i < landmarks.length; i++) {
-          const p = landmarks[i];
-          const tip = i === 4 || i === 8 || i === 12 || i === 16 || i === 20;
+          const p = landmarks[i], tip = i === 4 || i === 8 || i === 12 || i === 16 || i === 20;
           camCtx.fillStyle = tip ? '#67d8ef' : '#80f7b3';
-          camCtx.beginPath();
-          camCtx.arc(p.x * w, p.y * h, tip ? 3.5 : 2.1, 0, Math.PI * 2);
-          camCtx.fill();
+          camCtx.beginPath(); camCtx.arc(p.x * w, p.y * h, tip ? 3.5 : 2.1, 0, Math.PI * 2); camCtx.fill();
         }
       }
       camCtx.restore();
@@ -2794,22 +3496,15 @@
       if (!hand.active) return;
       const lm = res.multiHandLandmarks && res.multiHandLandmarks[0] || null;
       drawCamFrame(lm);
-
       if (!lm) {
-        hand.detected = false;
-        colorState.peaceFrames = 0;
-        hand.tYaw = hand.tPitch = hand.tSpread = 0;
-        hand.tDepth = hand.tNoise = 1.0;
-        camStatus.textContent = '伸手互动';
-        return;
+        hand.detected = false; colorState.peaceFrames = 0;
+        hand.tYaw = hand.tPitch = hand.tSpread = 0; hand.tDepth = hand.tNoise = 1.0;
+        camStatus.textContent = '伸手互动'; return;
       }
-
       hand.detected = true;
       const cx = (lm[0].x + lm[5].x + lm[9].x + lm[17].x) * 0.25;
       const cy = (lm[0].y + lm[5].y + lm[9].y + lm[17].y) * 0.25;
-      const nx = (1.0 - cx - 0.5) * 2.0;
-      const ny = (0.5 - cy) * 2.0;
-
+      const nx = (1.0 - cx - 0.5) * 2.0, ny = (0.5 - cy) * 2.0;
       const isCirc = Boolean(state.activeGeo && state.activeGeo.isCircular);
       const hw = state.activeGeo ? state.activeGeo.halfW : 3.0;
       const hh = state.activeGeo ? state.activeGeo.halfH : 2.5;
@@ -2837,7 +3532,7 @@
         colorState.peaceFrames++;
         const nowMs = performance.now();
         if (colorState.peaceFrames >= 4 && nowMs - colorState.lastSwitch > 1100) {
-          setPalette(colorState.index + 1, '✌️ 比耶换色');
+          setPalette(colorState.index + 1, '✌️ 比耶换滤镜');
           colorState.peaceFrames = 0;
         }
         camStatus.textContent = `✌️ ${PALETTES[colorState.index].name}`;
@@ -2848,15 +3543,11 @@
       } else if (fCount === 4 || (fCount >= 3 && thumbExt && openVal > 0.56) || openVal > 0.68) {
         colorState.peaceFrames = 0;
         const amt = Math.max(0.32, Math.min(1, (openVal - 0.42) / 0.52));
-        hand.tSpread = 0.28 + amt * 0.72;
-        hand.tDepth = 1.35 + amt * 0.85;
-        hand.tNoise = 1.30;
-        camStatus.textContent = '张开 · 扩散';
+        hand.tSpread = 0.28 + amt * 0.72; hand.tDepth = 1.35 + amt * 0.85; hand.tNoise = 1.30;
+        camStatus.textContent = '张开 · 化作粒子';
       } else {
         colorState.peaceFrames = 0;
-        hand.tSpread = (openVal - 0.44) * 0.75;
-        hand.tDepth = 0.80 + openVal * 0.60;
-        hand.tNoise = 1.0;
+        hand.tSpread = (openVal - 0.44) * 0.75; hand.tDepth = 0.80 + openVal * 0.60; hand.tNoise = 1.0;
         camStatus.textContent = '手势跟随';
       }
     }
@@ -2867,8 +3558,7 @@
       if (document.hidden || hand.sending || now - hand.lastSend < (isMobile ? 65 : 42)) return;
       if (camVideo.readyState < 2 || camVideo.videoWidth === 0) return;
       if (!hand.hands) { drawCamFrame(null); return; }
-      hand.lastSend = now;
-      hand.sending = true;
+      hand.lastSend = now; hand.sending = true;
       try { await hand.hands.send({ image: camVideo }); } catch (_e) {} finally { hand.sending = false; }
     }
 
@@ -2884,26 +3574,17 @@
     async function startCamera(deviceId = '') {
       if (hand.loading) return;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('请通过 HTTPS 网址打开以开启摄像头');
-        return;
+        showToast('请通过 HTTPS 网址打开以开启摄像头'); return;
       }
-      hand.loading = true;
-      camLabel.textContent = '连接中';
-      camStatus.textContent = '请求摄像头...';
+      hand.loading = true; camLabel.textContent = '连接中'; camStatus.textContent = '请求摄像头...';
       try {
         const mpTask = loadMediaPipe();
         const stream = await openCameraStream(deviceId);
-        hand.stream = stream;
-        camVideo.srcObject = stream;
-        await camVideo.play();
-        camPip.classList.add('visible');
-        btnCam.classList.add('cam-on');
-        camLabel.textContent = '关闭';
-        camStatus.textContent = '加载手势...';
-        demoState.mode = null;
-        demoBtns.forEach((b) => b.classList.remove('active'));
-        hand.active = true;
-        hand.rafId = requestAnimationFrame(handLoop);
+        hand.stream = stream; camVideo.srcObject = stream; await camVideo.play();
+        camPip.classList.add('visible'); btnCam.classList.add('cam-on');
+        camLabel.textContent = '关闭'; camStatus.textContent = '加载手势...';
+        demoState.mode = null; demoBtns.forEach((b) => b.classList.remove('active'));
+        hand.active = true; hand.rafId = requestAnimationFrame(handLoop);
 
         navigator.mediaDevices.enumerateDevices?.().then((list) => {
           hand.devices = list.filter((d) => d.kind === 'videoinput');
@@ -2918,7 +3599,7 @@
           hand.hands.onResults(onHandResults);
         }
         camStatus.textContent = '伸手互动';
-        showToast('手势已开启：张开扩散 · 握拳聚拢 · 比耶换色 · 移动跟随');
+        showToast('手势已开启：张开化作粒子 · 握拳聚拢 · 移动跟随 · 比耶换色');
       } catch (err) {
         stopCamera(true);
         const msg = err && err.name === 'NotAllowedError'
@@ -2931,23 +3612,17 @@
     }
 
     function stopCamera(silent = false) {
-      hand.active = false;
-      hand.detected = false;
-      colorState.peaceFrames = 0;
+      hand.active = false; hand.detected = false; colorState.peaceFrames = 0;
       if (hand.rafId) { cancelAnimationFrame(hand.rafId); hand.rafId = 0; }
       if (hand.stream) { hand.stream.getTracks().forEach((t) => t.stop()); hand.stream = null; }
-      camVideo.srcObject = null;
-      camCtx.clearRect(0, 0, camCanvas.width, camCanvas.height);
-      camPip.classList.remove('visible');
-      btnCam.classList.remove('cam-on');
-      camLabel.textContent = '手势';
-      hand.tYaw = hand.tPitch = hand.tSpread = 0;
-      hand.tDepth = hand.tNoise = 1.0;
+      camVideo.srcObject = null; camCtx.clearRect(0, 0, camCanvas.width, camCanvas.height);
+      camPip.classList.remove('visible'); btnCam.classList.remove('cam-on'); camLabel.textContent = '手势';
+      hand.tYaw = hand.tPitch = hand.tSpread = 0; hand.tDepth = hand.tNoise = 1.0;
       if (!silent) showToast('已关闭摄像头');
     }
 
     /* =======================================================================
-       10. UI & Parameter Panel Event Wiring
+       11. UI Event Wiring
        ======================================================================= */
     function setPanelOpen(open) {
       paramPanel.classList.toggle('open', open);
@@ -2958,19 +3633,64 @@
     btnParams.addEventListener('click', () => setPanelOpen(!paramPanel.classList.contains('open')));
     btnPanelClose.addEventListener('click', () => setPanelOpen(false));
 
-    btnMural.addEventListener('click', () => loadPreset('mural'));
-    btnGrotto.addEventListener('click', () => loadPreset('grotto'));
+    btnSource.addEventListener('click', (e) => {
+      e.stopPropagation();
+      restoreBar.classList.remove('open');
+      sourcePopover.classList.toggle('open');
+      syncRestoreUI();
+    });
+
+    btnPopUpload.addEventListener('click', () => {
+      sourcePopover.classList.remove('open');
+      fileInput.click();
+    });
+
+    pickMural.addEventListener('click', () => {
+      sourcePopover.classList.remove('open');
+      loadPreset('mural');
+    });
+
+    pickGrotto.addEventListener('click', () => {
+      sourcePopover.classList.remove('open');
+      loadPreset('grotto');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (sourcePopover.classList.contains('open') && !sourcePopover.contains(e.target) && !btnSource.contains(e.target)) {
+        sourcePopover.classList.remove('open');
+      }
+    });
 
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         const m = btn.dataset.mode;
         if (state.sourceImg && m && m !== state.mode) {
           renderSource(state.sourceKey, state.sourceImg, m, true, true);
+          const labels = { paint: '原画（高清静态融合 + 互动化粒子）', relief: '立体浮雕（强 3D 起伏 + 展馆追光）', nebula: '悬浮星云（双层发光自转点云）' };
+          showToast(`已切换形态：${labels[m]}`);
         }
       });
     });
 
-    btnUpload.addEventListener('click', () => fileInput.click());
+    btnRestore.addEventListener('click', () => {
+      sourcePopover.classList.remove('open');
+      const opening = !restoreBar.classList.contains('open');
+      restoreBar.classList.toggle('open', opening);
+      if (opening && restoreState.tarMix < 0.05) {
+        // Default immediately activates Route A physical mineral restoration with a sweeping animation
+        setRestoreMix(1.0, true);
+        showToast('已启用路线 A 矿彩复原，可拖滑块对比或点右侧「AI 深度上色」', 3200);
+      }
+      btnAiRestore.textContent = restoreState.aiCache.has(state.sourceKey) ? '✦ AI 复原已就绪' : '✦ AI 深度上色';
+      syncRestoreUI();
+    });
+
+    rngRestoreMix.addEventListener('input', () => setRestoreMix(Number(rngRestoreMix.value), false));
+    rngRestorePanel.addEventListener('input', () => setRestoreMix(Number(rngRestorePanel.value), false));
+    btnPanelRestoreA.addEventListener('click', activatePhysicalRestore);
+    btnPanelRestoreB.addEventListener('click', runAiSemanticRestore);
+    btnAiRestore.addEventListener('click', runAiSemanticRestore);
+
     fileInput.addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       if (f) loadUserFile(f);
@@ -2989,40 +3709,32 @@
     // Parameter panel live bindings
     rngCount.addEventListener('input', () => { valCount.textContent = Number(rngCount.value).toLocaleString(); });
     rngCount.addEventListener('change', () => {
-      const v = Number(rngCount.value);
-      params.particleCount = v;
+      params.particleCount = Number(rngCount.value);
       if (state.sourceImg) renderSource(state.sourceKey, state.sourceImg, state.mode, false, false);
     });
 
-    function bindFloatSlider(el, valEl, key, uniformLoc) {
+    function bindSlider(el, valEl, key) {
       el.addEventListener('input', () => {
         const v = Number(el.value);
         params[key] = v;
         valEl.textContent = v.toFixed(2);
-        if (uniformLoc) gl.uniform1f(uniformLoc, v);
       });
     }
+    bindSlider(rngFusion, valFusion, 'imageFusion');
+    bindSlider(rngSize, valSize, 'pointSize');
+    bindSlider(rngRelief, valRelief, 'reliefDepth');
+    bindSlider(rngLight, valLight, 'reliefLight');
+    bindSlider(rngLayer, valLayer, 'layerDepth');
+    bindSlider(rngLower, valLower, 'lowerClarity');
+    bindSlider(rngNoise, valNoise, 'noiseStrength');
+    bindSlider(rngMask, valMask, 'maskRadius');
+    bindSlider(rngGlow, valGlow, 'glowStrength');
+    bindSlider(rngPrad, valPrad, 'pointerRadius');
+    bindSlider(rngPforce, valPforce, 'pointerForce');
+    bindSlider(rngAudio, valAudio, 'audioSensitivity');
 
-    bindFloatSlider(rngSize, valSize, 'pointSize', loc.uPointSize);
-    bindFloatSlider(rngRelief, valRelief, 'reliefDepth', loc.uReliefDepth);
-    bindFloatSlider(rngLight, valLight, 'reliefLight', loc.uReliefLight);
-    bindFloatSlider(rngLayer, valLayer, 'layerDepth', loc.uLayerDepth);
-    bindFloatSlider(rngLower, valLower, 'lowerClarity', loc.uLowerClarity);
-    bindFloatSlider(rngNoise, valNoise, 'noiseStrength', loc.uNoiseStrength);
-    bindFloatSlider(rngMask, valMask, 'maskRadius', loc.uMaskRadius);
-    bindFloatSlider(rngGlow, valGlow, 'glowStrength', loc.uGlowStrength);
-    bindFloatSlider(rngPrad, valPrad, 'pointerRadius', loc.uPointerRadius);
-    bindFloatSlider(rngPforce, valPforce, 'pointerForce', loc.uPointerForce);
-    bindFloatSlider(rngAudio, valAudio, 'audioSensitivity', null);
-
-    selPointer.addEventListener('change', () => {
-      params.pointerStyle = Number(selPointer.value);
-      gl.uniform1f(loc.uPointerStyle, params.pointerStyle);
-    });
-
-    chkAutoRotate.addEventListener('change', () => {
-      params.autoRotate = chkAutoRotate.checked;
-    });
+    selPointer.addEventListener('change', () => { params.pointerStyle = Number(selPointer.value); });
+    chkAutoRotate.addEventListener('change', () => { params.autoRotate = chkAutoRotate.checked; });
 
     demoBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -3045,24 +3757,19 @@
       if (audio.ctx.state === 'suspended') audio.ctx.resume();
       if (audio.el.paused) {
         audio.el.play(); audio.playing = true; audio.demoBeat = false;
-        btnDemoBeat.classList.remove('active');
-        btnAudioPlay.textContent = '❚❚';
+        btnDemoBeat.classList.remove('active'); btnAudioPlay.textContent = '❚❚';
       } else {
-        audio.el.pause(); audio.playing = false;
-        btnAudioPlay.textContent = '▶';
+        audio.el.pause(); audio.playing = false; btnAudioPlay.textContent = '▶';
       }
     });
 
     btnDemoBeat.addEventListener('click', () => {
-      if (audio.playing && audio.el) {
-        audio.el.pause(); audio.playing = false; btnAudioPlay.textContent = '▶';
-      }
+      if (audio.playing && audio.el) { audio.el.pause(); audio.playing = false; btnAudioPlay.textContent = '▶'; }
       audio.demoBeat = !audio.demoBeat;
       btnDemoBeat.classList.toggle('active', audio.demoBeat);
       showToast(audio.demoBeat ? '已开启模拟节拍律动' : '已关闭模拟节拍');
     });
 
-    // Drag & Drop + Clipboard Paste
     let dragDepth = 0;
     window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; dropMask.classList.add('active'); });
     window.addEventListener('dragover', (e) => e.preventDefault());
@@ -3089,7 +3796,7 @@
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.key === 'r' || e.key === 'R') resetCamera(true);
-      else if (e.key === 'c' || e.key === 'C') setPalette(colorState.index + 1, '配色');
+      else if (e.key === 'c' || e.key === 'C') setPalette(colorState.index + 1, '滤镜');
       else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('ui-hidden');
       else if (e.key === 'f' || e.key === 'F') {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
@@ -3098,7 +3805,7 @@
     });
 
     /* =======================================================================
-       11. Main Render Loop
+       12. Main Dual-Pass Render Loop
        ======================================================================= */
     let lastTs = performance.now();
     let elapsed = 0;
@@ -3111,7 +3818,8 @@
 
     function frame(now) {
       requestAnimationFrame(frame);
-      if (document.hidden || !state.activeGeo) { lastTs = now; return; }
+      const geo = state.activeGeo;
+      if (document.hidden || !geo) { lastTs = now; return; }
 
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
       lastTs = now;
@@ -3119,7 +3827,7 @@
 
       updateAudio(dt, elapsed);
 
-      const isCirc = state.activeGeo.isCircular;
+      const isCirc = geo.isCircular;
       if (!hand.active) {
         if (demoState.mode === 'fist') {
           hand.tYaw = 0; hand.tPitch = 0; hand.tSpread = -0.24; hand.tDepth = 0.14; hand.tNoise = 0.18;
@@ -3128,8 +3836,8 @@
         } else if (demoState.mode === 'follow') {
           hand.tYaw = Math.sin(elapsed * 1.1) * (isCirc ? 0.65 : 0.28);
           hand.tPitch = Math.cos(elapsed * 0.85) * (isCirc ? 0.28 : 0.14);
-          hand.tPalmX = Math.sin(elapsed * 1.35) * state.activeGeo.halfW * 0.65;
-          hand.tPalmY = Math.sin(elapsed * 2.7) * state.activeGeo.halfH * 0.42;
+          hand.tPalmX = Math.sin(elapsed * 1.35) * geo.halfW * 0.65;
+          hand.tPalmY = Math.sin(elapsed * 2.7) * geo.halfH * 0.42;
           hand.tSpread = 0; hand.tDepth = 1.0; hand.tNoise = 1.0;
         } else {
           hand.tYaw = 0; hand.tPitch = 0; hand.tPalmX = 0; hand.tPalmY = 0;
@@ -3198,7 +3906,7 @@
           const hy = rayP0[1] + (rayP1[1] - rayP0[1]) * t;
           const inside = isCirc
             ? Math.hypot(hx, hy) < DISC_RADIUS * 1.45
-            : (Math.abs(hx) < state.activeGeo.halfW * 1.28 && Math.abs(hy) < state.activeGeo.halfH * 1.28);
+            : (Math.abs(hx) < geo.halfW * 1.28 && Math.abs(hy) < geo.halfH * 1.28);
           if (inside) {
             const pLerp = 1.0 - Math.exp(-dt * 15.0);
             ptr.smoothX += (hx - ptr.smoothX) * pLerp;
@@ -3220,42 +3928,136 @@
       lerp3(colorState.curHigh, colorState.tarHigh, cLerp);
       colorState.flash = Math.max(0, colorState.flash - dt * 1.45);
 
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniformMatrix4fv(loc.uModelView, false, mvMat);
-      gl.uniform1f(loc.uTime, elapsed);
-      gl.uniform1f(loc.uBass, bassD);
-      gl.uniform1f(loc.uMid, midD);
-      gl.uniform1f(loc.uHigh, highD);
-      gl.uniform1f(loc.uBeat, beatD);
-      gl.uniform1f(loc.uGestureSpread, hand.sSpread);
-      gl.uniform1f(loc.uGestureDepthScale, hand.sDepth);
-      gl.uniform1f(loc.uGestureNoiseScale, hand.sNoise);
-      gl.uniform3f(loc.uPalLow, colorState.curLow[0], colorState.curLow[1], colorState.curLow[2]);
-      gl.uniform3f(loc.uPalMid, colorState.curMid[0], colorState.curMid[1], colorState.curMid[2]);
-      gl.uniform3f(loc.uPalAcc, colorState.curAcc[0], colorState.curAcc[1], colorState.curAcc[2]);
-      gl.uniform3f(loc.uPalHigh, colorState.curHigh[0], colorState.curHigh[1], colorState.curHigh[2]);
-      gl.uniform1f(loc.uPalMix, colorState.curMix);
-      gl.uniform1f(loc.uColorFlash, colorState.flash);
+      restoreState.curMix += (restoreState.tarMix - restoreState.curMix) * Math.min(1, dt * 7.5);
+      restoreState.wave = Math.max(0, restoreState.wave - dt * 0.95);
 
+      let px = ptr.smoothX, py = ptr.smoothY, pStr = ptr.strength, pHand = 0.0;
       if ((hand.active || demoState.mode === 'follow') && hand.strength > 0.02) {
-        let lx = hand.sPalmX, ly = hand.sPalmY;
+        px = hand.sPalmX; py = hand.sPalmY;
         if (isCirc) {
           const cR = Math.cos(-state.discSpinZ), sR = Math.sin(-state.discSpinZ);
-          lx = hand.sPalmX * cR - hand.sPalmY * sR;
-          ly = hand.sPalmX * sR + hand.sPalmY * cR;
+          px = hand.sPalmX * cR - hand.sPalmY * sR;
+          py = hand.sPalmX * sR + hand.sPalmY * cR;
         }
-        gl.uniform3f(loc.uPointerPos, lx, ly, 0.0);
-        gl.uniform1f(loc.uPointerStrength, hand.strength);
-        gl.uniform1f(loc.uPointerIsHand, 1.0);
-      } else {
-        gl.uniform3f(loc.uPointerPos, ptr.smoothX, ptr.smoothY, 0.0);
-        gl.uniform1f(loc.uPointerStrength, ptr.strength);
-        gl.uniform1f(loc.uPointerIsHand, 0.0);
+        pStr = hand.strength;
+        pHand = 1.0;
       }
 
-      gl.drawArrays(gl.POINTS, 0, state.activeGeo.count);
+      const cfg = MODES[state.mode];
+      gl.depthMask(true);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      // ---- Pass 1: Displaced High-Res Static Fusion Relief Mesh ----
+      if (!isCirc && geo.origTex && params.imageFusion > 0.01) {
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthFunc(gl.LEQUAL);
+        gl.depthMask(true);
+        gl.useProgram(meshProg);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+        gl.disableVertexAttribArray(1);
+        gl.disableVertexAttribArray(2);
+        gl.disableVertexAttribArray(3);
+        gl.disableVertexAttribArray(4);
+        gl.disableVertexAttribArray(5);
+        gl.enableVertexAttribArray(0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, meshVBO);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshIBO);
+
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, geo.origTex);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, geo.restTex);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, geo.relTex);
+
+        gl.uniformMatrix4fv(mLoc.uModelView, false, mvMat);
+        gl.uniformMatrix4fv(mLoc.uProjection, false, projMat);
+        gl.uniform1f(mLoc.uHalfW, geo.halfW);
+        gl.uniform1f(mLoc.uHalfH, geo.halfH);
+        gl.uniform1f(mLoc.uArtStyle, cfg.styleId);
+        gl.uniform1f(mLoc.uImageFusion, params.imageFusion);
+        gl.uniform1f(mLoc.uMaskRadius, params.maskRadius);
+        gl.uniform1f(mLoc.uReliefDepth, params.reliefDepth);
+        gl.uniform1f(mLoc.uReliefLight, params.reliefLight);
+        gl.uniform1f(mLoc.uRestoreMix, restoreState.curMix);
+        gl.uniform1f(mLoc.uRestoreWave, restoreState.wave);
+        gl.uniform1f(mLoc.uNoiseStrength, params.noiseStrength);
+        gl.uniform1f(mLoc.uGestureNoiseScale, hand.sNoise);
+        gl.uniform1f(mLoc.uGestureSpread, hand.sSpread);
+        gl.uniform1f(mLoc.uBass, bassD);
+        gl.uniform1f(mLoc.uBeat, beatD);
+        gl.uniform3f(mLoc.uPointerPos, px, py, 0.0);
+        gl.uniform1f(mLoc.uPointerStrength, pStr);
+        gl.uniform1f(mLoc.uPointerIsHand, pHand);
+        gl.uniform1f(mLoc.uPointerRadius, params.pointerRadius);
+        gl.uniform1f(mLoc.uPointerForce, params.pointerForce);
+        gl.uniform3f(mLoc.uPalLow, colorState.curLow[0], colorState.curLow[1], colorState.curLow[2]);
+        gl.uniform3f(mLoc.uPalMid, colorState.curMid[0], colorState.curMid[1], colorState.curMid[2]);
+        gl.uniform3f(mLoc.uPalAcc, colorState.curAcc[0], colorState.curAcc[1], colorState.curAcc[2]);
+        gl.uniform3f(mLoc.uPalHigh, colorState.curHigh[0], colorState.curHigh[1], colorState.curHigh[2]);
+        gl.uniform1f(mLoc.uPalMix, colorState.curMix);
+        gl.uniform1f(mLoc.uColorFlash, colorState.flash);
+
+        gl.drawElements(gl.TRIANGLES, meshIndices.length, gl.UNSIGNED_SHORT, 0);
+      }
+
+      // ---- Pass 2: High-Density 3D Interactive Particles ----
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      gl.useProgram(ptsProg);
+      gl.blendFunc(gl.SRC_ALPHA, isCirc ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+
+      const stride = STRIDE_FLOATS * 4;
+      gl.bindBuffer(gl.ARRAY_BUFFER, geo.vbo);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 24);
+      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, stride, 36);
+      gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, stride, 52);
+      gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 2, gl.FLOAT, false, stride, 68);
+
+      gl.uniformMatrix4fv(pLoc.uModelView, false, mvMat);
+      gl.uniformMatrix4fv(pLoc.uProjection, false, projMat);
+      gl.uniform1f(pLoc.uTime, elapsed);
+      gl.uniform1f(pLoc.uPixelRatio, dpr);
+      gl.uniform1f(pLoc.uViewportHeight, viewH);
+      gl.uniform1f(pLoc.uArtStyle, cfg.styleId);
+      gl.uniform1f(pLoc.uImageFusion, isCirc ? 0.0 : params.imageFusion);
+      gl.uniform1f(pLoc.uPointSize, params.pointSize);
+      gl.uniform1f(pLoc.uMaskRadius, params.maskRadius);
+      gl.uniform1f(pLoc.uReliefDepth, params.reliefDepth);
+      gl.uniform1f(pLoc.uReliefLight, params.reliefLight);
+      gl.uniform1f(pLoc.uLayerDepth, params.layerDepth);
+      gl.uniform1f(pLoc.uLowerClarity, params.lowerClarity);
+      gl.uniform1f(pLoc.uNoiseStrength, params.noiseStrength);
+      gl.uniform1f(pLoc.uGlowStrength, params.glowStrength);
+      gl.uniform1f(pLoc.uRestoreMix, restoreState.curMix);
+      gl.uniform1f(pLoc.uRestoreWave, restoreState.wave);
+      gl.uniform1f(pLoc.uHalfW, geo.halfW);
+      gl.uniform1f(pLoc.uBass, bassD);
+      gl.uniform1f(pLoc.uMid, midD);
+      gl.uniform1f(pLoc.uHigh, highD);
+      gl.uniform1f(pLoc.uBeat, beatD);
+      gl.uniform3f(pLoc.uPointerPos, px, py, 0.0);
+      gl.uniform1f(pLoc.uPointerStrength, pStr);
+      gl.uniform1f(pLoc.uPointerIsHand, pHand);
+      gl.uniform1f(pLoc.uPointerRadius, params.pointerRadius);
+      gl.uniform1f(pLoc.uPointerForce, params.pointerForce);
+      gl.uniform1f(pLoc.uPointerStyle, params.pointerStyle);
+      gl.uniform1f(pLoc.uGestureSpread, hand.sSpread);
+      gl.uniform1f(pLoc.uGestureDepthScale, hand.sDepth);
+      gl.uniform1f(pLoc.uGestureNoiseScale, hand.sNoise);
+      gl.uniform3f(pLoc.uPalLow, colorState.curLow[0], colorState.curLow[1], colorState.curLow[2]);
+      gl.uniform3f(pLoc.uPalMid, colorState.curMid[0], colorState.curMid[1], colorState.curMid[2]);
+      gl.uniform3f(pLoc.uPalAcc, colorState.curAcc[0], colorState.curAcc[1], colorState.curAcc[2]);
+      gl.uniform3f(pLoc.uPalHigh, colorState.curHigh[0], colorState.curHigh[1], colorState.curHigh[2]);
+      gl.uniform1f(pLoc.uPalMix, colorState.curMix);
+      gl.uniform1f(pLoc.uColorFlash, colorState.flash);
+
+      gl.drawArrays(gl.POINTS, 0, geo.count);
     }
 
+    syncPromptBox();
     loadPreset('mural', true).then(() => {
       const prefetch = () => { loadImage(PRESETS.grotto.url).catch(() => {}); };
       if ('requestIdleCallback' in window) requestIdleCallback(prefetch, { timeout: 2000 });

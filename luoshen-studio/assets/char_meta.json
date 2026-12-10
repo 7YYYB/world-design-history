@@ -1,0 +1,26 @@
+{
+  "cameraman": {
+    "file": "assets/char_cameraman.png",
+    "width": 786,
+    "height": 888,
+    "aspect": 0.88514
+  },
+  "luoshen": {
+    "file": "assets/char_luoshen.png",
+    "width": 679,
+    "height": 886,
+    "aspect": 0.76637
+  },
+  "caozhi": {
+    "file": "assets/char_caozhi.png",
+    "width": 731,
+    "height": 889,
+    "aspect": 0.82227
+  },
+  "producer": {
+    "file": "assets/char_producer.png",
+    "width": 630,
+    "height": 890,
+    "aspect": 0.70787
+  }
+}

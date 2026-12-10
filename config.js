@@ -134,6 +134,30 @@ window.PORTFOLIO = {
       actionLabel: '展卷',
       cursorLabel: '展卷 ↗'
     },
+    {
+      id: 'luoshen-studio',
+      title: '洛神赋 · 暗室演播室',
+      meta: '3D Transmedia Stage / Three.js / 2026',
+      subtitle: '白描魏晋角色演播室构图与旋转《洛神赋图》古绢长卷环幕',
+      image: 'assets/frame-10-luoshen-studio.jpg?v=20261210b',
+      color: '#c9884a',
+      category: 'pro',
+      appUrl: 'luoshen-studio/index.html',
+      actionLabel: '进入',
+      cursorLabel: '进入 ↗'
+    },
+    {
+      id: 'luoshen-voyage',
+      title: '洛神赋 · 游观幻境',
+      meta: 'WebGL2 / 8-Act Continuous Scroll / 2026',
+      subtitle: '融合演播室白描、墨斑回廊、分层长卷、洛神四环、发光点阵与游丝暗阁的连续视效长卷',
+      image: 'assets/frame-11-luoshen-voyage.jpg?v=20261210c',
+      color: '#e2b352',
+      category: 'pro',
+      appUrl: 'luoshen-voyage/index.html',
+      actionLabel: '入画',
+      cursorLabel: '入画 ↗'
+    },
     { id: 'postcard', title: 'Postcard Contact', meta: 'Pro / Component', image: 'assets/frame-07.jpg', color: '#b49771', category: 'pro', effect: 'postcard' },
     { id: 'koi', title: 'Koi Pond', meta: 'Pro / Hero / Footer', image: 'assets/frame-08.jpg', color: '#6d8479', category: 'pro', effect: 'koi' },
     { id: 'graffiti', title: 'Graffiti Script Landing', meta: 'Pro / Landing page', image: 'assets/frame-09.jpg', color: '#a7af63', category: 'pro', effect: 'graffiti' },

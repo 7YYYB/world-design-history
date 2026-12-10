@@ -1,0 +1,569 @@
+import * as THREE from 'three';
+import { MediaRoomAct, SpottedTunnelAct, LayeredScrollAct, FourRingsAct } from './acts-1-to-4.js';
+import { DotscapeAct, PortalSanctuaryAct, StarrySilkLineAct, RollerFinaleAct } from './acts-5-to-8.js';
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => {
+  const t = clamp((x - a) / Math.max(1e-5, b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+// ============================================================================
+// 8 CONTINUOUS ACTS & OVERLAPPING SEAMLESS TRANSITION TIMELINE
+// Transition types: 0=inkBloom, 1=portalExpand, 2=cloudWave, 3=dotDissolve, 4=silkCurtain
+// ============================================================================
+const TIMELINE = [
+  { start: 0.000, end: 0.145, center: 0.055, tone: 'dark',  transOut: 1 }, // Act 0: Media Room -> portalExpand
+  { start: 0.110, end: 0.262, center: 0.185, tone: 'dark',  transOut: 0 }, // Act 1: Spotted Tunnel -> inkBloom
+  { start: 0.228, end: 0.456, center: 0.340, tone: 'light', transOut: 2 }, // Act 2: 12-Act 2.5D Scroll -> cloudWave
+  { start: 0.422, end: 0.576, center: 0.495, tone: 'dark',  transOut: 3 }, // Act 3: 4 Interlocking Rings -> dotDissolve
+  { start: 0.540, end: 0.702, center: 0.620, tone: 'dark',  transOut: 0 }, // Act 4: GPU Dotscape Matrix -> inkBloom
+  { start: 0.668, end: 0.822, center: 0.745, tone: 'dark',  transOut: 4 }, // Act 5: Portal Sanctuary & 56 Silk -> silkCurtain
+  { start: 0.788, end: 0.942, center: 0.865, tone: 'dark',  transOut: 2 }, // Act 6: Starry 3D Golden Line -> cloudWave
+  { start: 0.908, end: 1.000, center: 0.975, tone: 'light', transOut: 0 }, // Act 7: Physical Rosewood Roller Finale
+];
+
+// ============================================================================
+// DOM & AUDIO SETUP
+// ============================================================================
+const stageCanvas = document.getElementById('stage');
+const chalkCanvas = document.getElementById('chalkCanvas');
+const chalkCtx = chalkCanvas.getContext('2d');
+const cursorEl = document.getElementById('cursor');
+const preloader = document.getElementById('preloader');
+const loadArc = document.getElementById('loadArc');
+const enterBtn = document.getElementById('enterBtn');
+const scrollCue = document.getElementById('scrollCue');
+const rewindBtn = document.getElementById('rewindBtn');
+const hudTopSeal = document.getElementById('hudTopSeal');
+const autoBtn = document.getElementById('autoBtn');
+const autoIcon = document.getElementById('autoIcon');
+const soundBtn = document.getElementById('soundBtn');
+const wavePath = document.getElementById('wavePath');
+const bgAudio = document.getElementById('bgAudio');
+const actDotBtns = Array.from(document.querySelectorAll('.act-dot'));
+
+const ORIGINAL_TITLE = document.title;
+
+// ============================================================================
+// SINGLE UNIFIED WEBGL2 RENDERER + DUAL OFFSCREEN RENDER TARGETS
+// ============================================================================
+const renderer = new THREE.WebGLRenderer({
+  canvas: stageCanvas,
+  antialias: true,
+  alpha: false,
+  powerPreference: 'high-performance',
+});
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.autoClear = false;
+
+let vw = window.innerWidth;
+let vh = window.innerHeight;
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+const makeRT = (w, h) => new THREE.WebGLRenderTarget(w, h, {
+  minFilter: THREE.LinearFilter,
+  magFilter: THREE.LinearFilter,
+  format: THREE.RGBAFormat,
+  type: THREE.UnsignedByteType,
+  depthBuffer: true,
+});
+
+const rtA = makeRT(Math.max(2, Math.floor(vw * dpr)), Math.max(2, Math.floor(vh * dpr)));
+const rtB = makeRT(Math.max(2, Math.floor(vw * dpr)), Math.max(2, Math.floor(vh * dpr)));
+
+const texLoader = new THREE.TextureLoader();
+const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+// Instantiate All 8 Visual Worlds
+const mediaRoomAct = new MediaRoomAct(renderer, texLoader, maxAniso);
+const tunnelAct = new SpottedTunnelAct();
+const scrollAct = new LayeredScrollAct(texLoader, maxAniso);
+const ringsAct = new FourRingsAct(renderer, maxAniso);
+const dotscapeAct = new DotscapeAct();
+const sanctuaryAct = new PortalSanctuaryAct(texLoader, maxAniso);
+const silkLineAct = new StarrySilkLineAct(texLoader, maxAniso);
+const rollerAct = new RollerFinaleAct(texLoader);
+
+const ACTS = [
+  mediaRoomAct,
+  tunnelAct,
+  scrollAct,
+  ringsAct,
+  dotscapeAct,
+  sanctuaryAct,
+  silkLineAct,
+  rollerAct,
+];
+
+// ============================================================================
+// MASTER COMPOSITOR SHADER (5 Artistic Transitions + Ink-Bloom Entry + Grain)
+// ============================================================================
+const compScene = new THREE.Scene();
+const compCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+const compMat = new THREE.ShaderMaterial({
+  uniforms: {
+    tA: { value: rtA.texture },
+    tB: { value: rtB.texture },
+    uBlend: { value: 0.0 },
+    uTransType: { value: 0 },
+    uReveal: { value: 0.0 },
+    uTime: { value: 0.0 },
+    uRes: { value: new THREE.Vector2(vw * dpr, vh * dpr) },
+  },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tA, tB;
+    uniform float uBlend, uReveal, uTime;
+    uniform int uTransType;
+    uniform vec2 uRes;
+    varying vec2 vUv;
+
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+    float noise(vec2 p){
+      vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+    }
+    float fbm(vec2 p){
+      float v=0.0, a=0.5;
+      for(int i=0;i<4;i++){ v+=a*noise(p); p=p*2.04+vec2(11.3,5.7); a*=0.5; }
+      return v;
+    }
+
+    void main() {
+      vec3 col;
+      vec2 c = vUv - 0.5;
+      vec2 aspectC = vec2(c.x * (uRes.x / max(1.0, uRes.y)), c.y);
+
+      if (uBlend <= 0.001) {
+        col = texture2D(tA, vUv).rgb;
+      } else if (uBlend >= 0.999) {
+        col = texture2D(tB, vUv).rgb;
+      } else {
+        float b = uBlend;
+
+        if (uTransType == 0) {
+          // 0 · Sleep-Well Dual-Pass Organic Ink-Bloom Expansion
+          float dist = length(aspectC);
+          float n = (fbm(vUv * 5.2 + vec2(0.0, uTime * 0.06)) - 0.5) * 0.26;
+          float rad = b * 1.48;
+          float mask = smoothstep(rad + 0.06, rad - 0.06, dist + n);
+          float rim = smoothstep(0.10, 0.0, abs((dist + n) - rad)) * sin(b * 3.14159);
+          vec3 colA = texture2D(tA, vUv).rgb;
+          vec3 colB = texture2D(tB, vUv).rgb;
+          col = mix(colA, colB, mask);
+          col = mix(col, vec3(0.89, 0.70, 0.32), rim * 0.65);
+
+        } else if (uTransType == 1) {
+          // 1 · Concentric Portal Expand & Gentle Zoom-Through (Studio -> Tunnel)
+          float dist = length(aspectC);
+          float ang = atan(c.y, c.x);
+          float jag = sin(ang * 9.0 + uTime * 0.8) * 0.03 + cos(ang * 15.0 - b * 5.0) * 0.015;
+          float rad = pow(b, 1.15) * 1.45;
+          vec2 uvA = 0.5 + c * (1.0 - b * 0.28);
+          vec2 uvB = 0.5 + c * (1.18 - b * 0.18);
+          vec3 colA = texture2D(tA, clamp(uvA, 0.001, 0.999)).rgb;
+          vec3 colB = texture2D(tB, clamp(uvB, 0.001, 0.999)).rgb;
+          float m = smoothstep(rad + 0.07, rad - 0.05, dist + jag);
+          float rim = smoothstep(0.08, 0.0, abs((dist + jag) - rad)) * sin(b * 3.14159);
+          col = mix(colA, colB, m);
+          col = mix(col, vec3(0.95, 0.91, 0.82), rim * 0.72);
+
+        } else if (uTransType == 2) {
+          // 2 · Rising Six-Dynasties Organic Cloud Wave (Sleep Well Phone->Chapter Wave!)
+          float wave = sin(vUv.x * 7.5 + uTime * 0.7) * 0.055 + cos(vUv.x * 13.0 - b * 4.0) * 0.028;
+          float yLine = mix(-0.16, 1.18, b) + wave;
+          float m = smoothstep(yLine + 0.05, yLine - 0.05, vUv.y);
+          float rim = smoothstep(0.055, 0.0, abs(vUv.y - yLine)) * sin(b * 3.14159);
+          vec3 colA = texture2D(tA, vUv).rgb;
+          vec3 colB = texture2D(tB, vUv).rgb;
+          col = mix(colA, colB, m);
+          col = mix(col, vec3(0.89, 0.70, 0.32), rim * 0.55);
+
+        } else if (uTransType == 3) {
+          // 3 · Dot-Matrix Crystallization Dissolve (4 Rings -> Luminous Dotscape!)
+          float pitch = max(4.0, floor(uRes.y / 148.0));
+          vec2 cellUv = (floor(gl_FragCoord.xy / pitch) + 0.5) * pitch / uRes;
+          vec2 local = fract(gl_FragCoord.xy / pitch) - 0.5;
+          float d = length(local);
+          float k = clamp((0.64 - d) / 0.28, 0.0, 1.0);
+          float dotMask = 0.42 + 0.58 * k * k * (3.0 - 2.0 * k);
+
+          float pixelate = smoothstep(0.0, 0.55, b);
+          vec2 uvA = mix(vUv, cellUv, pixelate);
+          vec3 colA = texture2D(tA, uvA).rgb * mix(1.0, dotMask, pixelate);
+          vec3 colB = texture2D(tB, vUv).rgb;
+          float crossF = smoothstep(0.28, 0.92, b);
+          col = mix(colA, colB, crossF);
+
+        } else {
+          // 4 · Luminous Golden Silk Curtain Sweep (Right -> Left)
+          float n = (fbm(vec2(vUv.y * 6.5, vUv.x * 3.0 + uTime * 0.15)) - 0.5) * 0.18;
+          float edge = mix(1.18, -0.18, b) + n;
+          float m = smoothstep(edge - 0.06, edge + 0.06, vUv.x);
+          float streak = smoothstep(0.08, 0.0, abs(vUv.x - edge)) * sin(b * 3.14159);
+          vec3 colA = texture2D(tA, vUv).rgb;
+          vec3 colB = texture2D(tB, vUv).rgb;
+          col = mix(colA, colB, m);
+          col += vec3(0.96, 0.80, 0.40) * streak * 0.65;
+        }
+      }
+
+      // Opening Preloader -> Act 1 Dual-Pass Sleep-Well Ink-Bloom Reveal!
+      if (uReveal < 0.999) {
+        float dist = length(aspectC);
+        float n = (fbm(vUv * 5.0 + vec2(0.0, uTime * 0.05)) - 0.5) * 0.22;
+        float sil = smoothstep(uReveal * 2.15 - 0.08, uReveal * 2.15, dist + n);
+        float rev = smoothstep(max(0.0, uReveal - 0.10) * 2.30 - 0.08, max(0.0, uReveal - 0.10) * 2.30, dist + n);
+        vec3 indigoInk = vec3(0.047, 0.102, 0.200);
+        vec3 silkPaper = vec3(0.957, 0.922, 0.843);
+        col = mix(col, indigoInk, rev);
+        col = mix(col, silkPaper, sil);
+      }
+
+      // Subtle Sleep-Well Paper-Grain Luminosity Cohesion across ALL 8 Acts!
+      float grain = (hash(vUv * uRes * 0.65 + fract(uTime * 7.0) * 50.0) - 0.5) * 0.022;
+      col += grain;
+
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }
+  `,
+  depthTest: false,
+  depthWrite: false,
+});
+compScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), compMat));
+
+// ============================================================================
+// PRELOADER ASSET PROGRESS & ENTRY
+// ============================================================================
+const CIRCUM = 502.65;
+const corePromises = [
+  ...mediaRoomAct.loadPromises,
+  ...ringsAct.loadPromises,
+  ...sanctuaryAct.loadPromises,
+];
+let loadedCount = 0;
+let revealStarted = false;
+let revealProg = 0;
+
+Promise.all(corePromises.map((p) => p.finally(() => {
+  loadedCount++;
+  const ratio = loadedCount / Math.max(1, corePromises.length);
+  loadArc.style.strokeDashoffset = (CIRCUM * (1 - ratio)).toFixed(2);
+}))).then(() => {
+  loadArc.style.strokeDashoffset = '0';
+  enterBtn.hidden = false;
+});
+
+function enterExperience() {
+  if (revealStarted) return;
+  revealStarted = true;
+  preloader.classList.add('is-leaving');
+  document.body.classList.remove('is-locked');
+  setAudio(true);
+  setTimeout(() => { preloader.style.display = 'none'; }, 900);
+}
+
+enterBtn.addEventListener('click', enterExperience);
+
+// ============================================================================
+// AUDIO, AUTO-GLIDE & NAVIGATION CONTROLS
+// ============================================================================
+let audioOn = false;
+let targetVol = 0;
+let autoGlide = false;
+
+function setAudio(next) {
+  audioOn = Boolean(next);
+  soundBtn.setAttribute('aria-pressed', String(audioOn));
+  if (audioOn) {
+    bgAudio.play().catch(() => {});
+    targetVol = 0.42;
+  } else {
+    targetVol = 0;
+  }
+}
+
+function setAutoGlide(next) {
+  autoGlide = Boolean(next);
+  autoBtn.classList.toggle('is-active', autoGlide);
+  autoIcon.innerHTML = autoGlide
+    ? '<rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/>'
+    : '<polygon points="8,5 19,12 8,19" fill="currentColor"/>';
+}
+
+soundBtn.addEventListener('click', () => setAudio(!audioOn));
+autoBtn.addEventListener('click', () => setAutoGlide(!autoGlide));
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    document.title = '洛水烟起，卷尚半展 · QILULU';
+    if (audioOn) bgAudio.pause();
+  } else {
+    document.title = ORIGINAL_TITLE;
+    if (audioOn) bgAudio.play().catch(() => {});
+  }
+});
+
+function glideToProgress(p) {
+  setAutoGlide(false);
+  const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  window.scrollTo({ top: clamp(p, 0, 1) * maxS, behavior: 'smooth' });
+}
+
+actDotBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const idx = Number(btn.dataset.act);
+    if (TIMELINE[idx]) glideToProgress(TIMELINE[idx].center);
+  });
+});
+
+hudTopSeal.addEventListener('click', () => glideToProgress(0));
+rewindBtn.addEventListener('click', () => glideToProgress(0));
+
+window.addEventListener('wheel', () => { if (autoGlide) setAutoGlide(false); }, { passive: true });
+window.addEventListener('touchstart', () => { if (autoGlide) setAutoGlide(false); }, { passive: true });
+
+window.addEventListener('keydown', (e) => {
+  if (document.body.classList.contains('is-locked')) {
+    if ((e.code === 'Space' || e.code === 'Enter') && !enterBtn.hidden) {
+      e.preventDefault();
+      enterExperience();
+    }
+    return;
+  }
+  if (e.code === 'Space') {
+    e.preventDefault();
+    setAutoGlide(!autoGlide);
+  } else if (e.key >= '1' && e.key <= '8') {
+    glideToProgress(TIMELINE[Number(e.key) - 1].center);
+  } else if (e.key === '0' || e.key === 'Home') {
+    glideToProgress(0);
+  }
+});
+
+// ============================================================================
+// POINTER PARALLAX, RING HOVER INTERACTION & ACT 1 CHALK TRAIL
+// ============================================================================
+const ptrTarget = new THREE.Vector2(0, 0);
+const ptrSmooth = new THREE.Vector2(0, 0);
+let curX = -100, curY = -100, tgtX = -100, tgtY = -100;
+const trailPts = [];
+const TRAIL_LIFE = 600;
+let currentPrimaryAct = 0;
+
+window.addEventListener('pointermove', (e) => {
+  tgtX = e.clientX;
+  tgtY = e.clientY;
+  cursorEl.classList.add('is-visible');
+
+  const nx = (e.clientX / Math.max(1, vw)) * 2 - 1;
+  const ny = (e.clientY / Math.max(1, vh)) * 2 - 1;
+  ptrTarget.set(nx, ny);
+
+  // Interactive hover spin-flourish on Act 4 Four Rings!
+  if (currentPrimaryAct === 3) {
+    const hit = ringsAct.onPointerHover(nx, ny);
+    cursorEl.classList.toggle('is-active', hit);
+  } else {
+    cursorEl.classList.toggle('is-active', Boolean(e.target?.closest?.('button, a')));
+  }
+
+  // Dry-chalk trail in Act 1 Media Room
+  if (currentPrimaryAct === 0 && !document.body.classList.contains('is-locked')) {
+    const now = performance.now();
+    const prev = trailPts[trailPts.length - 1];
+    if (prev) {
+      const dist = Math.hypot(e.clientX - prev.x, e.clientY - prev.y);
+      if (dist < 2.2) return;
+      const steps = Math.min(4, Math.floor(dist / 16));
+      for (let s = 1; s < steps; s++) {
+        const f = s / steps;
+        trailPts.push({
+          x: lerp(prev.x, e.clientX, f) + (Math.random() - 0.5) * 1.4,
+          y: lerp(prev.y, e.clientY, f) + (Math.random() - 0.5) * 1.4,
+          t: now - (1 - f) * 12,
+          jit: (Math.random() - 0.5) * 2.2,
+        });
+      }
+    }
+    trailPts.push({ x: e.clientX, y: e.clientY, t: now, jit: (Math.random() - 0.5) * 2.2 });
+  }
+});
+
+function renderChalk(now) {
+  chalkCtx.clearRect(0, 0, vw, vh);
+  while (trailPts.length && now - trailPts[0].t > TRAIL_LIFE) trailPts.shift();
+  if (trailPts.length < 2) return;
+  chalkCtx.lineCap = 'round';
+  chalkCtx.lineJoin = 'round';
+  for (let i = 1; i < trailPts.length; i++) {
+    const p0 = trailPts[i - 1], p1 = trailPts[i];
+    const alpha = Math.pow(Math.max(0, 1 - (now - p1.t) / TRAIL_LIFE), 1.55);
+    if (alpha <= 0.01) continue;
+    chalkCtx.strokeStyle = `rgba(244, 235, 215, ${(alpha * 0.55).toFixed(3)})`;
+    chalkCtx.lineWidth = Math.max(0.8, alpha * 2.3);
+    chalkCtx.beginPath();
+    chalkCtx.moveTo(p0.x, p0.y);
+    chalkCtx.lineTo(p1.x, p1.y);
+    chalkCtx.stroke();
+
+    chalkCtx.strokeStyle = `rgba(226, 179, 82, ${(alpha * 0.25).toFixed(3)})`;
+    chalkCtx.lineWidth = Math.max(0.5, alpha * 1.0);
+    chalkCtx.beginPath();
+    chalkCtx.moveTo(p0.x + p0.jit, p0.y - p0.jit * 0.6);
+    chalkCtx.lineTo(p1.x + p1.jit, p1.y - p1.jit * 0.6);
+    chalkCtx.stroke();
+  }
+}
+
+// ============================================================================
+// RESIZE HANDLER
+// ============================================================================
+function onResize() {
+  vw = Math.max(1, window.innerWidth);
+  vh = Math.max(1, window.innerHeight);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(vw, vh, false);
+
+  const rtW = Math.max(2, Math.floor(vw * dpr));
+  const rtH = Math.max(2, Math.floor(vh * dpr));
+  rtA.setSize(rtW, rtH);
+  rtB.setSize(rtW, rtH);
+  compMat.uniforms.uRes.value.set(rtW, rtH);
+
+  chalkCanvas.width = rtW;
+  chalkCanvas.height = rtH;
+  chalkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  for (const act of ACTS) act.resize(vw, vh, dpr);
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+// ============================================================================
+// SILKY 60FPS MASTER RENDER LOOP (Exponential Damping on Native Scroll!)
+// ============================================================================
+let smoothP = 0;
+let lastTime = performance.now();
+
+function resolveTimeline(p) {
+  // Check if p sits inside an overlap zone between act i and act i+1
+  for (let i = 0; i < TIMELINE.length - 1; i++) {
+    const a = TIMELINE[i];
+    const b = TIMELINE[i + 1];
+    if (p >= b.start && p <= a.end) {
+      const blend = smoothstep(b.start, a.end, p);
+      return {
+        idxA: i,
+        localA: clamp((p - a.start) / Math.max(1e-5, a.end - a.start), 0, 1),
+        idxB: i + 1,
+        localB: clamp((p - b.start) / Math.max(1e-5, b.end - b.start), 0, 1),
+        blend,
+        transType: a.transOut,
+      };
+    }
+  }
+  // Single active act (zero double-render overhead!)
+  for (let i = 0; i < TIMELINE.length; i++) {
+    const a = TIMELINE[i];
+    if (p >= a.start && p <= a.end) {
+      return {
+        idxA: i,
+        localA: clamp((p - a.start) / Math.max(1e-5, a.end - a.start), 0, 1),
+        idxB: -1,
+        localB: 0,
+        blend: 0,
+        transType: 0,
+      };
+    }
+  }
+  return { idxA: 7, localA: 1, idxB: -1, localB: 0, blend: 0, transType: 0 };
+}
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) * 0.001);
+  lastTime = now;
+  const elapsed = now * 0.001;
+
+  // Auto-glide cruise via gentle native scroll advance
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+  if (autoGlide && !document.body.classList.contains('is-locked')) {
+    const nextY = window.scrollY + dt * 135;
+    if (nextY >= maxScroll - 2) {
+      window.scrollTo(0, maxScroll);
+      setAutoGlide(false);
+    } else {
+      window.scrollTo(0, nextY);
+    }
+  }
+
+  // Silky Lenis-grade damped virtual progress (zero wheel-fight stutter!)
+  const rawP = clamp(window.scrollY / maxScroll, 0, 1);
+  smoothP += (rawP - smoothP) * (1 - Math.exp(-dt * 5.2));
+  if (Math.abs(rawP - smoothP) < 0.00002) smoothP = rawP;
+
+  // Dual-pass opening ink-bloom reveal (~1.4s crisp bloom)
+  if (revealStarted && revealProg < 1) {
+    revealProg = Math.min(1, revealProg + dt * 0.85);
+  }
+
+  // Smooth pointer & custom cursor
+  ptrSmooth.lerp(ptrTarget, 1 - Math.exp(-dt * 4.8));
+  curX = lerp(curX, tgtX, 1 - Math.exp(-dt * 12));
+  curY = lerp(curY, tgtY, 1 - Math.exp(-dt * 12));
+  cursorEl.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+
+  // Resolve active Act(s) & seamless GPU transition blend
+  const state = resolveTimeline(smoothP);
+  const primary = (state.idxB >= 0 && state.blend > 0.5) ? state.idxB : state.idxA;
+
+  if (primary !== currentPrimaryAct) {
+    currentPrimaryAct = primary;
+    actDotBtns.forEach((btn, i) => btn.classList.toggle('is-active', i === primary));
+    document.body.dataset.tone = TIMELINE[primary].tone;
+  }
+
+  // Whisper scroll cue & finale rewind orb visibility
+  scrollCue.classList.toggle('is-hidden', smoothP > 0.015 || !revealStarted);
+  rewindBtn.classList.toggle('is-visible', smoothP > 0.96);
+
+  // Render Act A to rtA (ALWAYS active)
+  ACTS[state.idxA].render(renderer, rtA, dt, elapsed, state.localA, ptrSmooth);
+
+  // Render Act B to rtB ONLY inside transition overlap windows!
+  if (state.idxB >= 0 && state.blend > 0.001) {
+    ACTS[state.idxB].render(renderer, rtB, dt, elapsed, state.localB, ptrSmooth);
+  }
+
+  // Master Compositor Pass to Screen
+  renderer.setRenderTarget(null);
+  renderer.setViewport(0, 0, vw, vh);
+  compMat.uniforms.uBlend.value = state.blend;
+  compMat.uniforms.uTransType.value = state.transType;
+  compMat.uniforms.uReveal.value = revealProg;
+  compMat.uniforms.uTime.value = elapsed;
+  renderer.render(compScene, compCam);
+
+  // Dry-chalk trail (Act 1)
+  renderChalk(now);
+
+  // Smooth acoustic guqin volume & waveform icon
+  if (bgAudio) {
+    bgAudio.volume = clamp(lerp(bgAudio.volume, targetVol, 1 - Math.exp(-dt * 4.5)), 0, 1);
+    if (!audioOn && bgAudio.volume < 0.008 && !bgAudio.paused) bgAudio.pause();
+    const amp = audioOn ? 7.2 : 0.2;
+    const ph = elapsed * 4.5;
+    const y1 = (11 + Math.sin(ph) * amp).toFixed(1);
+    const y2 = (11 - Math.sin(ph + 1.2) * amp).toFixed(1);
+    wavePath.setAttribute('d', `M2 11 Q 6 ${y1}, 10 11 T 18 11 T 26 ${y2} T 34 11`);
+  }
+}
+
+requestAnimationFrame(animate);

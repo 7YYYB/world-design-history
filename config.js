@@ -122,6 +122,18 @@ window.PORTFOLIO = {
       actionLabel: 'OPEN',
       cursorLabel: 'OPEN ↗'
     },
+    {
+      id: 'luoshen-scroll',
+      title: '洛神赋图',
+      meta: '2.5D Handscroll / Three.js / 2026',
+      subtitle: '陈全胜版《洛神赋图》十二幕三层视差交互数字长卷',
+      image: 'assets/frame-09-luoshen.jpg?v=20261210a',
+      color: '#c9884a',
+      category: 'pro',
+      appUrl: 'luoshen-scroll/index.html',
+      actionLabel: '展卷',
+      cursorLabel: '展卷 ↗'
+    },
     { id: 'postcard', title: 'Postcard Contact', meta: 'Pro / Component', image: 'assets/frame-07.jpg', color: '#b49771', category: 'pro', effect: 'postcard' },
     { id: 'koi', title: 'Koi Pond', meta: 'Pro / Hero / Footer', image: 'assets/frame-08.jpg', color: '#6d8479', category: 'pro', effect: 'koi' },
     { id: 'graffiti', title: 'Graffiti Script Landing', meta: 'Pro / Landing page', image: 'assets/frame-09.jpg', color: '#a7af63', category: 'pro', effect: 'graffiti' },

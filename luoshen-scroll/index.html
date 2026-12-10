@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>洛神赋图 · 滚动叙事数字长卷</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%239b3525'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='%23f5ead6' font-family='serif'%3E%E6%B4%9B%3C/text%3E%3C/svg%3E"
+    />
+    <style>
+      @font-face {
+        font-family: 'FZQingKeBenYueSong';
+        src: url('./fonts/FZQingKeBenYueSong.ttf') format('truetype');
+        font-weight: 400 700;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'FZYouSong';
+        src: url('./fonts/FZYouSong.ttf') format('truetype');
+        font-weight: 300 600;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'FZZhaoMengFu';
+        src: url('./fonts/FZZhaoMengFu.ttf') format('truetype');
+        font-weight: 400;
+        font-display: swap;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-CrFDQH3B.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CedrnSrZ.css">
+  </head>
+  <body>
+    <!-- Fullscreen 2.5D Continuous Handscroll WebGL Canvas -->
+    <canvas id="canvas" aria-hidden="true"></canvas>
+
+    <!-- Minimalist Silk-Thread Preloader (Pure circle only) -->
+    <div id="preloader" aria-label="展卷载入中">
+      <div class="preloader__inner">
+        <canvas id="preloader-canvas" width="220" height="220"></canvas>
+      </div>
+    </div>
+
+    <!-- Opening Prologue Overlay (Blurs out naturally on first scroll) -->
+    <section id="prologue-overlay" aria-label="卷首">
+      <div class="prologue__frame">
+        <h1 class="prologue__title">洛神赋图</h1>
+        <p class="prologue__subtitle">建安词赋 · 六朝游丝 · 数智长卷</p>
+      </div>
+      <div class="prologue__cue" id="scroll-cue">
+        <span class="prologue__cue-line"></span>
+        <span class="prologue__cue-text">按空格匀速展卷 · 左右键自由漫游</span>
+      </div>
+    </section>
+
+    <!-- Dynamic Floating Classical Poetry Layer (No boxes, pure editorial ink in silk negative space) -->
+    <div id="poetry-stage" aria-live="polite">
+      <div class="poetry-card" id="poetry-card">
+        <div class="poetry-card__meta">
+          <span class="poetry-card__num" id="poetry-num">壹</span>
+          <span class="poetry-card__sep">·</span>
+          <span class="poetry-card__act" id="poetry-act">暮途驻马</span>
+        </div>
+        <p class="poetry-card__verse" id="poetry-verse"></p>
+        <p class="poetry-card__verse2" id="poetry-verse2"></p>
+      </div>
+    </div>
+
+    <!-- Closing Colophon Overlay -->
+    <section id="epilogue-overlay" aria-hidden="true">
+      <div class="epilogue__colophon">
+        <div class="epilogue__poem">
+          <span>余情悦其淑美兮</span>
+          <span>心振荡而不怡</span>
+          <span>背下陵高 · 足往神留</span>
+        </div>
+        <div class="epilogue__meta">
+          <span class="epilogue__credit">《洛神赋图》跨媒介叙事与多模态交互设计研究 · 数字长卷原型</span>
+        </div>
+        <button id="replay-btn" class="epilogue__replay" type="button">回卷重展</button>
+      </div>
+    </section>
+
+    <!-- Whisper-Thin Bottom Handscroll Navigation Rail (Right-to-Left Traditional Reading Order) -->
+    <nav id="scroll-rail" aria-label="长卷章回导航">
+      <div class="rail__track">
+        <div class="rail__progress" id="rail-progress"></div>
+        <div class="rail__stops" id="rail-stops"></div>
+      </div>
+      <button id="audio-toggle" class="rail__audio" type="button" aria-label="古琴声景开关" aria-pressed="false" title="古琴声景">
+        <span class="rail__audio-bars" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </span>
+        <span class="rail__audio-label" id="audio-label">琴音</span>
+      </button>
+    </nav>
+
+    <!-- Hidden-by-default Studio Control Panel (Press `H` to toggle) -->
+    <aside id="control-panel" class="ctrl-panel" aria-label="长卷调控面板" aria-hidden="true">
+      <header class="ctrl-panel__head">
+        <div class="ctrl-panel__title-wrap">
+          <span class="ctrl-panel__seal" aria-hidden="true">调</span>
+          <div>
+            <h2 class="ctrl-panel__title">长卷呈演调控</h2>
+            <p class="ctrl-panel__sub">按 <kbd>H</kbd> 随时显隐 · 参数自动记忆</p>
+          </div>
+        </div>
+        <button id="ctrl-close" class="ctrl-panel__close" type="button" aria-label="收起调控面板" title="收起 (H / Esc)">×</button>
+      </header>
+
+      <div class="ctrl-panel__body">
+        <!-- Section 1: Component Visibility -->
+        <section class="ctrl-sec">
+          <div class="ctrl-sec__head">
+            <h3 class="ctrl-sec__title">画面组件显隐</h3>
+            <div class="ctrl-sec__actions">
+              <button id="ctrl-preset-pure" class="ctrl-mini-btn" type="button">纯净全屏</button>
+              <button id="ctrl-preset-all" class="ctrl-mini-btn" type="button">全部显示</button>
+            </div>
+          </div>
+
+          <div class="ctrl-toggle-list">
+            <label class="ctrl-toggle">
+              <span class="ctrl-toggle__text">
+                <strong>幕次朱印标题</strong>
+                <small>如「柒 · 莲塘解佩」</small>
+              </span>
+              <input id="ctrl-show-act-meta" type="checkbox" />
+              <span class="ctrl-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="ctrl-toggle">
+              <span class="ctrl-toggle__text">
+                <strong>底部章回导览栏</strong>
+                <small>章回跳转与琴音胶囊条</small>
+              </span>
+              <input id="ctrl-show-bottom-rail" type="checkbox" />
+              <span class="ctrl-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="ctrl-toggle">
+              <span class="ctrl-toggle__text">
+                <strong>书法主诗句</strong>
+                <small>大号白字赵孟頫行书</small>
+              </span>
+              <input id="ctrl-show-verse-main" type="checkbox" checked />
+              <span class="ctrl-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="ctrl-toggle">
+              <span class="ctrl-toggle__text">
+                <strong>诗句次行附文</strong>
+                <small>补充赋文小字行书</small>
+              </span>
+              <input id="ctrl-show-verse-sub" type="checkbox" checked />
+              <span class="ctrl-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="ctrl-toggle">
+              <span class="ctrl-toggle__text">
+                <strong>卷首序幕与卷尾落款</strong>
+                <small>开头标题及结尾回卷落款</small>
+              </span>
+              <input id="ctrl-show-prologue" type="checkbox" checked />
+              <span class="ctrl-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="ctrl-toggle">
+              <span class="ctrl-toggle__text">
+                <strong>前景景物隔断</strong>
+                <small>古木、青鸟、流云、玉浪与墨崖</small>
+              </span>
+              <input id="ctrl-show-dividers" type="checkbox" checked />
+              <span class="ctrl-switch" aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Section 2: Scroll & Key Speed -->
+        <section class="ctrl-sec">
+          <div class="ctrl-sec__head">
+            <h3 class="ctrl-sec__title">展卷速度与操控</h3>
+          </div>
+
+          <div class="ctrl-field">
+            <div class="ctrl-field__label">
+              <span>按左键展卷耗时</span>
+              <strong id="val-key-duration">4.5 秒/幕</strong>
+            </div>
+            <input id="ctrl-key-duration" class="ctrl-range" type="range" min="1.0" max="12.0" step="0.1" value="4.5" />
+            <div class="ctrl-chips">
+              <button class="ctrl-chip" type="button" data-dur-preset="2.5">轻快 2.5s</button>
+              <button class="ctrl-chip" type="button" data-dur-preset="4.5">舒缓 4.5s</button>
+              <button class="ctrl-chip" type="button" data-dur-preset="7.5">极慢 7.5s</button>
+              <button class="ctrl-chip" type="button" data-dur-preset="10.0">漫游 10s</button>
+            </div>
+          </div>
+
+          <div class="ctrl-field">
+            <div class="ctrl-field__label">
+              <span>单次按键步幅</span>
+            </div>
+            <div class="ctrl-segment">
+              <button class="ctrl-seg-btn is-active" type="button" data-step-mode="act">一整幕</button>
+              <button class="ctrl-seg-btn" type="button" data-step-mode="half">半幕细览</button>
+              <button class="ctrl-seg-btn" type="button" data-step-mode="quarter">微步 1/4</button>
+            </div>
+          </div>
+
+          <div class="ctrl-field">
+            <div class="ctrl-field__label">
+              <span>滚轮展卷速度</span>
+              <strong id="val-wheel-speed">0.65x</strong>
+            </div>
+            <input id="ctrl-wheel-speed" class="ctrl-range" type="range" min="0.15" max="2.0" step="0.05" value="0.65" />
+          </div>
+
+          <div class="ctrl-field">
+            <div class="ctrl-field__label">
+              <span>滑行丝绸阻尼</span>
+              <strong id="val-damp-rate">3.8</strong>
+            </div>
+            <input id="ctrl-damp-rate" class="ctrl-range" type="range" min="1.6" max="9.0" step="0.2" value="3.8" />
+            <div class="ctrl-scale-note">
+              <span>更悠缓柔滑</span>
+              <span>更紧凑跟手</span>
+            </div>
+          </div>
+
+          <label class="ctrl-toggle ctrl-toggle--compact">
+            <span class="ctrl-toggle__text">
+              <strong>自动匀速徐展（空格启停）</strong>
+              <small>按空格随时开启/暂停，左右键或滚轮接管即停</small>
+            </span>
+            <input id="ctrl-auto-cruise" type="checkbox" />
+            <span class="ctrl-switch" aria-hidden="true"></span>
+          </label>
+
+          <div id="ctrl-cruise-duration-row" class="ctrl-field is-muted">
+            <div class="ctrl-field__label">
+              <span>自动展卷全卷时长</span>
+              <strong id="val-cruise-sec">1分18秒/全卷</strong>
+            </div>
+            <input id="ctrl-cruise-sec" class="ctrl-range" type="range" min="40" max="240" step="2" value="78" />
+            <div class="ctrl-chips ctrl-chips--3">
+              <button class="ctrl-chip" type="button" data-cruise-preset="56">明快 56s</button>
+              <button class="ctrl-chip" type="button" data-cruise-preset="78">适中 78s</button>
+              <button class="ctrl-chip" type="button" data-cruise-preset="115">慢赏 115s</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Color Brightness & Saturation -->
+        <section class="ctrl-sec">
+          <div class="ctrl-sec__head">
+            <h3 class="ctrl-sec__title">画面色彩与明亮度</h3>
+          </div>
+
+          <div class="ctrl-field">
+            <div class="ctrl-field__label">
+              <span>画面明亮度</span>
+              <strong id="val-brightness">113%</strong>
+            </div>
+            <input id="ctrl-brightness" class="ctrl-range" type="range" min="85" max="135" step="1" value="113" />
+          </div>
+
+          <div class="ctrl-field">
+            <div class="ctrl-field__label">
+              <span>色彩饱和度</span>
+              <strong id="val-saturation">124%</strong>
+            </div>
+            <input id="ctrl-saturation" class="ctrl-range" type="range" min="70" max="160" step="1" value="124" />
+          </div>
+        </section>
+
+        <!-- Section 3: Background Music Upload & Volume -->
+        <section class="ctrl-sec">
+          <div class="ctrl-sec__head">
+            <h3 class="ctrl-sec__title">背景音乐</h3>
+            <button id="ctrl-audio-play" class="ctrl-mini-btn" type="button">播放</button>
+          </div>
+
+          <div class="ctrl-audio-card">
+            <div class="ctrl-audio-track" id="ctrl-audio-name">默认古琴 · 洛水清音</div>
+            <div id="ctrl-audio-drop" class="ctrl-audio-drop">
+              <input id="ctrl-audio-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" hidden />
+              <div class="ctrl-audio-btns">
+                <button id="ctrl-audio-upload-btn" class="ctrl-primary-btn" type="button">上传本地音乐</button>
+                <button id="ctrl-audio-reset" class="ctrl-mini-btn" type="button" disabled>恢复古琴</button>
+              </div>
+              <p class="ctrl-audio-hint" id="ctrl-audio-hint">支持 MP3 / WAV / M4A / FLAC，或拖入此处（自动记忆）</p>
+            </div>
+          </div>
+
+          <div class="ctrl-field">
+            <div class="ctrl-field__label">
+              <span>背景音量</span>
+              <strong id="val-audio-volume">48%</strong>
+            </div>
+            <input id="ctrl-audio-volume" class="ctrl-range" type="range" min="0" max="100" step="1" value="48" />
+          </div>
+        </section>
+      </div>
+
+      <footer class="ctrl-panel__foot">
+        <span class="ctrl-live-status" id="ctrl-live-status">卷首 · 序幕 (0%)</span>
+        <button id="ctrl-reset-all" class="ctrl-mini-btn" type="button">恢复默认</button>
+      </footer>
+    </aside>
+
+    <!-- Virtual Scroll Height Track driving ScrollDirector -->
+    <main id="scroll-track" aria-hidden="true"></main>
+
+  </body>
+</html>

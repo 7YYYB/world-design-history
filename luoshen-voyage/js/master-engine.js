@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MediaRoomAct, SpottedTunnelAct, LayeredScrollAct, FourRingsAct } from './acts-1-to-4.js?v=20261211b';
-import { DotscapeAct, PortalSanctuaryAct, StarrySilkLineAct, RollerFinaleAct } from './acts-5-to-8.js?v=20261211b';
+import { DotscapeAct, PortalSanctuaryAct, StarrySilkLineAct, RollerFinaleAct } from './acts-5-to-8.js?v=20261211e';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;

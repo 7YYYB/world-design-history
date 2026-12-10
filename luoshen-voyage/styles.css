@@ -376,10 +376,34 @@ body[data-tone="light"] .hud-icon-btn.is-active {
   border-bottom: 1px solid var(--glass-border);
 }
 
+.pace-panel__head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .pace-panel__title {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.08em;
+}
+
+.pace-panel__badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  background: rgba(226, 179, 82, 0.16);
+  border: 1px solid rgba(226, 179, 82, 0.36);
+}
+
+body[data-tone="light"] .pace-panel__badge {
+  color: var(--cinnabar);
+  background: rgba(196, 58, 44, 0.10);
+  border-color: rgba(196, 58, 44, 0.30);
 }
 
 .pace-panel__close {

@@ -10,21 +10,29 @@ const smoothstep = (a, b, x) => {
 };
 
 // ============================================================================
-// 8 CONTINUOUS ACTS & CALIBRATED TIMELINE + CUSTOM GPU MORPH TRANSITIONS
+// 8 CONTINUOUS ACTS & CURATED 3-MINUTE (180s) CINEMATIC PACING TIMELINE
+// 轻重缓急：14s轻启 -> 12s疾穿 -> 48s舒展主卷 -> 16s悬环 -> 20s像素赠佩 -> 22s游丝慢品 -> 30s星海 -> 18s紫檀落卷 = 180s (3:00)
 // Transition types:
 //   0=inkBloom, 1=portalExpand, 2=cloudWave, 4=fastSilkCurtain,
 //   5=scrollToRing, 6=ringToPixel, 7=jadeZoomPortal
 // ============================================================================
 const TIMELINE = [
-  { name: '一 · 演播室环卷', start: 0.000, end: 0.088, center: 0.036, tone: 'dark',  transOut: 1, autoSpeed: 265 },
-  { name: '二 · 粒子漩涡',   start: 0.068, end: 0.160, center: 0.114, tone: 'dark',  transOut: 0, autoSpeed: 315 },
-  { name: '三 · 十二幕长卷', start: 0.138, end: 0.376, center: 0.256, tone: 'light', transOut: 5, autoSpeed: 235 },
-  { name: '四 · 洛神四环',   start: 0.352, end: 0.464, center: 0.408, tone: 'dark',  transOut: 6, autoSpeed: 225 },
-  { name: '五 · 像素叙事',   start: 0.440, end: 0.588, center: 0.514, tone: 'dark',  transOut: 7, autoSpeed: 220 },
-  { name: '六 · 游丝活画',   start: 0.562, end: 0.688, center: 0.625, tone: 'light', transOut: 4, autoSpeed: 205 },
-  { name: '七 · 星河长廊',   start: 0.662, end: 0.892, center: 0.777, tone: 'dark',  transOut: 2, autoSpeed: 235 },
-  { name: '八 · 紫檀卷轴',   start: 0.868, end: 1.000, center: 0.945, tone: 'light', transOut: 0, autoSpeed: 215 },
+  { name: '一 · 演播室环卷', start: 0.000, end: 0.088, center: 0.036, tone: 'dark',  transOut: 1, baseSec: 14 },
+  { name: '二 · 粒子漩涡',   start: 0.068, end: 0.160, center: 0.114, tone: 'dark',  transOut: 0, baseSec: 12 },
+  { name: '三 · 十二幕长卷', start: 0.138, end: 0.376, center: 0.256, tone: 'light', transOut: 5, baseSec: 48 },
+  { name: '四 · 洛神四环',   start: 0.352, end: 0.464, center: 0.408, tone: 'dark',  transOut: 6, baseSec: 16 },
+  { name: '五 · 像素叙事',   start: 0.440, end: 0.588, center: 0.514, tone: 'dark',  transOut: 7, baseSec: 20 },
+  { name: '六 · 游丝活画',   start: 0.562, end: 0.688, center: 0.625, tone: 'light', transOut: 4, baseSec: 22 },
+  { name: '七 · 星河长廊',   start: 0.662, end: 0.892, center: 0.777, tone: 'dark',  transOut: 2, baseSec: 30 },
+  { name: '八 · 紫檀卷轴',   start: 0.868, end: 1.000, center: 0.945, tone: 'light', transOut: 0, baseSec: 18 },
 ];
+
+// Exact contiguous primary-act intervals matching resolveTimeline() handoffs (sum = 1.000)
+const ACT_BOUNDS = TIMELINE.map((act, i) => {
+  const pStart = i === 0 ? 0.0 : 0.5 * (TIMELINE[i].start + TIMELINE[i - 1].end);
+  const pEnd = i === TIMELINE.length - 1 ? 1.0 : 0.5 * (TIMELINE[i + 1].start + TIMELINE[i].end);
+  return { pStart, pEnd, span: pEnd - pStart };
+});
 
 // ============================================================================
 // DOM & AUDIO SETUP
@@ -48,6 +56,7 @@ const actDotBtns = Array.from(document.querySelectorAll('.act-dot'));
 const paceBtn = document.getElementById('paceBtn');
 const pacePanel = document.getElementById('pacePanel');
 const paceClose = document.getElementById('paceClose');
+const paceTotalBadge = document.getElementById('paceTotalBadge');
 const paceSlidersEl = document.getElementById('paceSliders');
 const easeStopToggle = document.getElementById('easeStopToggle');
 const easeStopHint = document.getElementById('easeStopHint');
@@ -373,6 +382,7 @@ enterBtn.addEventListener('click', enterExperience);
 let audioOn = false;
 let targetVol = 0;
 let autoGlide = false;
+let autoP = 0;
 
 function setAudio(next) {
   audioOn = Boolean(next);
@@ -386,7 +396,18 @@ function setAudio(next) {
 }
 
 function setAutoGlide(next) {
-  autoGlide = Boolean(next);
+  const enable = Boolean(next);
+  if (enable) {
+    const maxS = Math.max(1, document.documentElement.scrollHeight - vh);
+    if (window.scrollY >= maxS - 6) {
+      window.scrollTo(0, 0);
+      smoothP = 0;
+      autoP = 0;
+    } else {
+      autoP = clamp(window.scrollY / maxS, 0, 1);
+    }
+  }
+  autoGlide = enable;
   autoBtn.classList.toggle('is-active', autoGlide);
   autoIcon.innerHTML = autoGlide
     ? '<rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/>'
@@ -397,14 +418,71 @@ soundBtn.addEventListener('click', () => setAudio(!audioOn));
 autoBtn.addEventListener('click', () => setAutoGlide(!autoGlide));
 
 // ============================================================================
-// PERSISTENT PER-ACT SPEED & EASE-STOP CONTROLLER (localStorage)
+// PERSISTENT PER-ACT SPEED & EASE-STOP CONTROLLER (3:00 Curated Default!)
 // ============================================================================
-const PACING_STORAGE_KEY = 'luoshen_voyage_pacing_v1';
+const PACING_STORAGE_KEY = 'luoshen_voyage_pacing_v2';
 const DEFAULT_SPEEDS = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
 let pacingConfig = {
   speeds: [...DEFAULT_SPEEDS],
   easeStop: false,
 };
+
+function findPrimaryActForProgress(p) {
+  for (let i = 0; i < ACT_BOUNDS.length; i++) {
+    if (p <= ACT_BOUNDS[i].pEnd || i === ACT_BOUNDS.length - 1) return i;
+  }
+  return ACT_BOUNDS.length - 1;
+}
+
+function getAutoDpPerSec(p) {
+  const idx = findPrimaryActForProgress(p);
+  const mult = pacingConfig.speeds[idx] ?? 1.0;
+  const targetSec = TIMELINE[idx].baseSec / Math.max(0.1, mult);
+  let dpPerSec = ACT_BOUNDS[idx].span / Math.max(0.5, targetSec);
+  if (pacingConfig.easeStop) {
+    const actCfg = TIMELINE[idx];
+    const localActP = clamp((p - actCfg.start) / Math.max(1e-5, actCfg.end - actCfg.start), 0, 1);
+    const centerDip = Math.exp(-Math.pow((localActP - 0.5) / 0.18, 2.0));
+    dpPerSec *= (1.0 - 0.52 * centerDip);
+  }
+  return dpPerSec;
+}
+
+function estimateActSec(idx) {
+  const mult = pacingConfig.speeds[idx] ?? 1.0;
+  if (!pacingConfig.easeStop) return TIMELINE[idx].baseSec / Math.max(0.1, mult);
+  const b = ACT_BOUNDS[idx];
+  const steps = 24;
+  const dp = b.span / steps;
+  let sum = 0;
+  for (let k = 0; k < steps; k++) {
+    const p = b.pStart + (k + 0.5) * dp;
+    sum += dp / Math.max(1e-6, getAutoDpPerSec(p));
+  }
+  return sum;
+}
+
+function formatDurationMMSS(totalSec) {
+  const rounded = Math.max(1, Math.round(totalSec));
+  const m = Math.floor(rounded / 60);
+  const s = rounded % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function refreshPaceReadouts() {
+  let totalSec = 0;
+  const inputs = paceSlidersEl ? paceSlidersEl.querySelectorAll('.pace-slider') : [];
+  inputs.forEach((inp, idx) => {
+    const val = pacingConfig.speeds[idx];
+    const sec = estimateActSec(idx);
+    totalSec += sec;
+    const valSpan = inp.parentElement.querySelector('.pace-row__val');
+    if (valSpan) valSpan.textContent = `${Math.round(sec)}s · ${val.toFixed(2)}×`;
+  });
+  if (paceTotalBadge) {
+    paceTotalBadge.textContent = `总长 ${formatDurationMMSS(totalSec)}`;
+  }
+}
 
 function loadPacingConfig() {
   try {
@@ -428,11 +506,9 @@ function applyPacingToUI() {
   scrollAct.easeStop = pacingConfig.easeStop;
   const inputs = paceSlidersEl ? paceSlidersEl.querySelectorAll('.pace-slider') : [];
   inputs.forEach((inp, idx) => {
-    const val = pacingConfig.speeds[idx];
-    inp.value = val.toFixed(2);
-    const valSpan = inp.parentElement.querySelector('.pace-row__val');
-    if (valSpan) valSpan.textContent = `${val.toFixed(2)}×`;
+    inp.value = pacingConfig.speeds[idx].toFixed(2);
   });
+  refreshPaceReadouts();
 }
 
 let toastTimer = null;
@@ -478,7 +554,7 @@ if (paceSlidersEl) {
     slider.addEventListener('input', () => {
       const v = clamp(Number(slider.value) || 1.0, 0.3, 2.8);
       pacingConfig.speeds[idx] = v;
-      valSpan.textContent = `${v.toFixed(2)}×`;
+      refreshPaceReadouts();
     });
     row.querySelector('.pace-row__name').addEventListener('click', () => {
       glideToProgress(TIMELINE[idx].center);
@@ -495,6 +571,7 @@ if (easeStopToggle) {
     pacingConfig.easeStop = Boolean(easeStopToggle.checked);
     scrollAct.easeStop = pacingConfig.easeStop;
     easeStopHint.textContent = pacingConfig.easeStop ? '当前：各幕节点轻缓停呼吸' : '当前：严格匀速连播';
+    refreshPaceReadouts();
   });
 }
 if (paceBtn) paceBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePacePanel(); });
@@ -510,7 +587,7 @@ if (paceResetBtn) {
   paceResetBtn.addEventListener('click', () => {
     pacingConfig = { speeds: [...DEFAULT_SPEEDS], easeStop: false };
     applyPacingToUI();
-    savePacingConfig('已恢复默认速度并保存');
+    savePacingConfig('已恢复 3:00 默认节奏并保存');
   });
 }
 
@@ -717,29 +794,19 @@ function animate(now) {
   lastTime = now;
   const elapsed = now * 0.001;
 
-  // Auto-glide cruise with user-customizable per-act speeds & optional ease-stop breathing!
+  // Resolution-independent floating-point Auto-Glide (Exact 3:00 default across 60Hz/144Hz & any projector DPI!)
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
   if (autoGlide && !document.body.classList.contains('is-locked')) {
-    const actCfg = TIMELINE[currentPrimaryAct] || TIMELINE[0];
-    const mult = pacingConfig.speeds[currentPrimaryAct] ?? 1.0;
-    let curSpeed = actCfg.autoSpeed * mult;
-    if (pacingConfig.easeStop) {
-      // Gentle cinematic breath slowdown around each act's focal center (never halts!)
-      const localActP = clamp((smoothP - actCfg.start) / Math.max(1e-5, actCfg.end - actCfg.start), 0, 1);
-      const centerDip = Math.exp(-Math.pow((localActP - 0.5) / 0.18, 2.0));
-      curSpeed *= (1.0 - 0.52 * centerDip);
-    }
-    const nextY = window.scrollY + dt * curSpeed;
-    if (nextY >= maxScroll - 2) {
-      window.scrollTo(0, maxScroll);
+    const dpPerSec = getAutoDpPerSec(autoP);
+    autoP = Math.min(1, autoP + dt * dpPerSec);
+    window.scrollTo(0, autoP * maxScroll);
+    if (autoP >= 1) {
       setAutoGlide(false);
-    } else {
-      window.scrollTo(0, nextY);
     }
   }
 
-  // Silky Lenis-grade damped virtual progress (crisper linear tracking during auto-glide -> zero sluggish drift!)
-  const rawP = clamp(window.scrollY / maxScroll, 0, 1);
+  // Silky Lenis-grade damped virtual progress (full float64 precision during auto-glide -> zero pixel-rounding stutter on 144Hz!)
+  const rawP = autoGlide ? autoP : clamp(window.scrollY / maxScroll, 0, 1);
   const dampRate = autoGlide ? 16.0 : 5.8;
   smoothP += (rawP - smoothP) * (1 - Math.exp(-dt * dampRate));
   if (Math.abs(rawP - smoothP) < 0.000015) smoothP = rawP;

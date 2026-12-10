@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#081124" />
   <title>洛神赋图 · 沉浸视效长卷 / QILULU</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23C43A2C'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23F4EBD7' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23E2B352'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=20261211d" />
+  <link rel="stylesheet" href="styles.css?v=20261211f" />
   <script type="importmap">
     {
       "imports": {
@@ -96,7 +96,7 @@
         <circle cx="11" cy="17" r="2.2" fill="currentColor" />
       </svg>
     </button>
-    <button id="autoBtn" class="hud-icon-btn glass-chip" type="button" aria-label="自动展卷 (Space)" title="自动播放 (Space)">
+    <button id="autoBtn" class="hud-icon-btn glass-chip" type="button" aria-label="自动展卷 · 3分钟完整版 (Space)" title="自动展卷 · 3分钟完整版 (Space)">
       <svg id="autoIcon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
         <polygon points="8,5 19,12 8,19" fill="currentColor" />
       </svg>
@@ -113,7 +113,10 @@
   <!-- ====================================================================== -->
   <aside id="pacePanel" class="pace-panel" aria-label="各幕速度与缓停控制面板" aria-hidden="true">
     <div class="pace-panel__head">
-      <span class="pace-panel__title">展卷节奏调控</span>
+      <div class="pace-panel__head-left">
+        <span class="pace-panel__title">展卷节奏调控</span>
+        <span id="paceTotalBadge" class="pace-panel__badge">3:00</span>
+      </div>
       <button id="paceClose" class="pace-panel__close" type="button" aria-label="关闭面板">×</button>
     </div>
 
@@ -148,6 +151,6 @@
     </svg>
   </button>
 
-  <script type="module" src="js/master-engine.js?v=20261211e"></script>
+  <script type="module" src="js/master-engine.js?v=20261211f"></script>
 </body>
 </html>

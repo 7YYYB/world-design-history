@@ -497,8 +497,14 @@ if (easeStopToggle) {
     easeStopHint.textContent = pacingConfig.easeStop ? '当前：各幕节点轻缓停呼吸' : '当前：严格匀速连播';
   });
 }
-if (paceBtn) paceBtn.addEventListener('click', () => togglePacePanel());
+if (paceBtn) paceBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePacePanel(); });
 if (paceClose) paceClose.addEventListener('click', () => togglePacePanel(false));
+document.addEventListener('pointerdown', (e) => {
+  if (!pacePanel || !pacePanel.classList.contains('is-open')) return;
+  if (!pacePanel.contains(e.target) && e.target !== paceBtn && !paceBtn.contains(e.target)) {
+    togglePacePanel(false);
+  }
+});
 if (paceSaveBtn) paceSaveBtn.addEventListener('click', () => savePacingConfig());
 if (paceResetBtn) {
   paceResetBtn.addEventListener('click', () => {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createSpottedGraphicTexture, createSilkWeaveMaps, createStudioEnv } from './procedural-textures.js';
+import { createSilkWeaveMaps, createStudioEnv } from './procedural-textures.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -370,152 +370,382 @@ export class MediaRoomAct {
 }
 
 // ============================================================================
-// ACT 2 · 墨斑同心回廊 (Original Sleep-Well Concentric Tunnel Homage!)
+// ACT 2 · 烟水星尘 · 精致微粒游丝漩涡回廊 (26,000 Ultra-Fine Mineral Dust Vortex!)
 // ============================================================================
 export class SpottedTunnelAct {
   constructor() {
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 140);
-
-    const texIndigo = createSpottedGraphicTexture({ bg: '#0C1A33', spotA: '#F4EBD7', spotB: '#12438A', speckle: '#E2B352', density: 85, seed: 201 });
-    const texSilk = createSpottedGraphicTexture({ bg: '#F4EBD7', spotA: '#12438A', spotB: '#0C1A33', speckle: '#C43A2C', density: 75, seed: 209 });
-    const texCobalt = createSpottedGraphicTexture({ bg: '#103674', spotA: '#F4EBD7', spotB: '#081226', speckle: '#E2B352', density: 80, seed: 215 });
-
-    [texIndigo, texSilk, texCobalt].forEach((t) => t.repeat.set(3, 1));
-
-    const mats = [
-      new THREE.MeshBasicMaterial({ map: texIndigo, side: THREE.DoubleSide }),
-      new THREE.MeshBasicMaterial({ map: texSilk, side: THREE.DoubleSide }),
-      new THREE.MeshBasicMaterial({ map: texCobalt, side: THREE.DoubleSide }),
-    ];
-    const rimGold = new THREE.MeshBasicMaterial({ color: 0xe2b352, side: THREE.DoubleSide });
-    const rimCin = new THREE.MeshBasicMaterial({ color: 0xc43a2c, side: THREE.DoubleSide });
+    this.camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 160);
 
     this.tunnelGroup = new THREE.Group();
     this.scene.add(this.tunnelGroup);
-    this.rings = [];
 
-    // 30 organic jagged-edged concentric tunnel portals receding into Z
-    const ringCount = 30;
-    for (let i = 0; i < ringCount; i++) {
-      const z = -i * 2.4;
-      const shape = new THREE.Shape();
-      const outerR = 6.2;
-      const innerR = 2.65 + Math.sin(i * 0.7) * 0.25;
-      const segs = 48;
-      for (let s = 0; s <= segs; s++) {
-        const a = (s / segs) * Math.PI * 2;
-        const x = Math.cos(a) * outerR;
-        const y = Math.sin(a) * outerR;
-        if (s === 0) shape.moveTo(x, y);
-        else shape.lineTo(x, y);
+    // Deterministic RNG for museum-grade balanced distribution
+    let seed = 42026;
+    const rng = () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+
+    // Six-Dynasties Mineral Pigment & Raw-Silk Dust Palette (Zero harsh neon RGB!)
+    const palette = [
+      new THREE.Color('#F6EFE0'), // warm raw silk ivory
+      new THREE.Color('#E4BE6A'), // burnished antique gold dust
+      new THREE.Color('#6FC4B8'), // misty celadon / malachite
+      new THREE.Color('#5085C8'), // deep river azurite
+      new THREE.Color('#D4825A'), // whisper cinnabar-amber ember
+    ];
+    const weights = [0.40, 0.34, 0.16, 0.08, 0.02];
+
+    const pickColor = () => {
+      const r = rng();
+      let acc = 0;
+      for (let k = 0; k < weights.length; k++) {
+        acc += weights[k];
+        if (r <= acc) return palette[k];
       }
-      const hole = new THREE.Path();
-      for (let s = 0; s <= segs; s++) {
-        const a = (s / segs) * Math.PI * 2;
-        const jag = 1.0 + 0.085 * Math.sin(a * 7 + i * 1.3) + 0.045 * Math.cos(a * 13 - i * 0.9);
-        const x = Math.cos(a) * innerR * jag;
-        const y = Math.sin(a) * innerR * jag;
-        if (s === 0) hole.moveTo(x, y);
-        else hole.lineTo(x, y);
-      }
-      shape.holes.push(hole);
+      return palette[0];
+    };
 
-      const geom = new THREE.ShapeGeometry(shape, 1);
-      // Normalize UVs cleanly
-      const pos = geom.attributes.position;
-      const uv = geom.attributes.uv;
-      for (let k = 0; k < pos.count; k++) {
-        uv.setXY(k, (pos.getX(k) / outerR) * 0.5 + 0.5, (pos.getY(k) / outerR) * 0.5 + 0.5);
-      }
+    const LENGTH = 78.0;
 
-      const grp = new THREE.Group();
-      grp.position.set(Math.sin(i * 0.28) * 0.75, Math.cos(i * 0.24) * 0.5, z);
-      const face = new THREE.Mesh(geom, mats[i % 3]);
-      grp.add(face);
+    // 1. LAYER A: 28,000 Ultra-Fine Mineral-Pigment Particles Braided into 9 Luminous Spiral Vortex Streams
+    const SHELL_COUNT = 28000;
+    const pos = new Float32Array(SHELL_COUNT * 3);
+    const col = new Float32Array(SHELL_COUNT * 3);
+    const aMeta = new Float32Array(SHELL_COUNT * 4); // [angle, radius, size, phase]
+    const ARMS = 9;
 
-      // Graphic outline torus rim (Sleep Well inverted-hull crispness!)
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(innerR * 1.02, 0.042, 8, 56), i % 4 === 0 ? rimCin : rimGold);
-      rim.position.z = 0.04;
-      grp.add(rim);
+    for (let i = 0; i < SHELL_COUNT; i++) {
+      const u = rng(); // 0 (front) -> 1 (deep horizon)
+      const z = 4.0 - u * LENGTH;
+      const arm = i % ARMS;
 
-      this.tunnelGroup.add(grp);
-      this.rings.push({ grp, baseZ: z, idx: i });
+      // 90% concentrated tightly along 9 braided logarithmic spiral vortex rivers + 10% ambient starlight mist
+      const isStream = rng() < 0.90;
+      const spiralBase = (arm / ARMS) * Math.PI * 2 + u * Math.PI * 8.4;
+      // Tight Gaussian centerline clustering so the 9 swirling particle currents read unmistakably!
+      const gauss = (rng() + rng() + rng() - 1.5) / 1.5; // [-1, 1] peaked at 0
+      const spread = isStream ? gauss * 0.17 : (rng() - 0.5) * Math.PI * 2;
+      const ang = spiralBase + spread;
+
+      // Multi-layered concentric vortex funnel shells filling the viewport with delicate spiral depth
+      const layerOffset = (arm % 3) * 0.52;
+      const radialSpread = isStream ? (rng() - 0.5) * 0.30 : rng() * 2.8;
+      const baseR = isStream
+        ? (1.65 + layerOffset + radialSpread)
+        : (1.25 + radialSpread);
+      const funnelTaper = 1.0 - u * 0.14;
+      const rad = baseR * funnelTaper * (1.0 + 0.10 * Math.sin(u * Math.PI * 6.0 + arm));
+
+      pos[i * 3] = Math.cos(ang) * rad;
+      pos[i * 3 + 1] = Math.sin(ang) * rad;
+      pos[i * 3 + 2] = z;
+
+      const c = pickColor();
+      const bright = isStream ? (0.90 + rng() * 0.35) : (0.52 + rng() * 0.38);
+      col[i * 3] = c.r * bright;
+      col[i * 3 + 1] = c.g * bright;
+      col[i * 3 + 2] = c.b * bright;
+
+      // Razor-fine dust grain sizing (micro mineral powder + rare star pinpoint)
+      aMeta[i * 4] = ang;
+      aMeta[i * 4 + 1] = rad;
+      aMeta[i * 4 + 2] = isStream ? (0.82 + Math.pow(rng(), 2.8) * 1.65) : (0.65 + rng() * 0.90);
+      aMeta[i * 4 + 3] = rng() * Math.PI * 2;
     }
 
-    // Glowing Silk Sun Portal at the far end of the tunnel
-    this.endPortal = new THREE.Mesh(
-      new THREE.CircleGeometry(3.8, 48),
-      new THREE.MeshBasicMaterial({ color: 0xf4ebd7 })
-    );
-    this.endPortal.position.set(0, 0, -ringCount * 2.4 - 1.5);
-    this.tunnelGroup.add(this.endPortal);
+    const shellGeo = new THREE.BufferGeometry();
+    shellGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    shellGeo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+    shellGeo.setAttribute('aMeta', new THREE.BufferAttribute(aMeta, 4));
 
-    // 44 Spiraling Floating Jade Bi Discs & Gold/Cinnabar Petals (Homage to Sleep Well's flying objects!)
-    this.artifacts = [];
-    const jadeGeo = new THREE.TorusGeometry(0.24, 0.085, 10, 24);
-    const jadeOutlineGeo = new THREE.TorusGeometry(0.24, 0.11, 10, 24);
-    const jadeMat = new THREE.MeshBasicMaterial({ color: 0xf4ebd7 });
-    const jadeGoldMat = new THREE.MeshBasicMaterial({ color: 0xe2b352 });
-    const jadeCinMat = new THREE.MeshBasicMaterial({ color: 0xc43a2c });
-    const hullMat = new THREE.MeshBasicMaterial({ color: 0x070e1e, side: THREE.BackSide });
+    this.particleMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+        uCamZ: { value: 3.0 },
+        uLocalP: { value: 0 },
+      },
+      vertexShader: `
+        attribute vec3 aColor;
+        attribute vec4 aMeta; // angle, radius, size, phase
+        uniform float uTime, uPixelRatio, uCamZ, uLocalP;
+        varying vec3 vColor;
+        varying float vAlpha;
 
-    for (let i = 0; i < 44; i++) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(jadeGeo, i % 5 === 0 ? jadeCinMat : (i % 2 === 0 ? jadeMat : jadeGoldMat));
-      const hull = new THREE.Mesh(jadeOutlineGeo, hullMat);
-      g.add(body, hull);
-      this.tunnelGroup.add(g);
-      this.artifacts.push({
-        grp: g,
-        angle: (i / 44) * Math.PI * 10,
-        radius: 0.7 + (i % 7) * 0.24,
-        zOff: (i / 44) * 66,
-        spin: 0.9 + (i % 4) * 0.45,
-        scale: 0.65 + (i % 5) * 0.16,
+        void main() {
+          float z = position.z;
+          // Silky continuous vortex rotation + gentle fluid wave shear along Z
+          float swirlSpeed = 0.24 + (aMeta.z * 0.025);
+          float wave = sin(z * 0.16 - uTime * 0.95 + aMeta.w * 0.5) * 0.18;
+          float ang = aMeta.x + uTime * swirlSpeed + wave;
+          float r = aMeta.y + cos(z * 0.22 + uTime * 0.72 + aMeta.w) * 0.11;
+
+          float spineX = sin(-z * 0.095) * 0.82;
+          float spineY = cos(-z * 0.082) * 0.52;
+
+          vec3 p = vec3(
+            spineX + cos(ang) * r,
+            spineY + sin(ang) * r,
+            z
+          );
+
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          float dist = max(0.4, -mv.z);
+
+          // Ultra-fine dust scale tightly capped so foreground stays silky fine (never chunky polka dots!)
+          float twinkle = 0.78 + 0.22 * sin(uTime * 2.2 + aMeta.w * 3.5);
+          float ptSize = aMeta.z * (29.0 / dist) * uPixelRatio * twinkle;
+          gl_PointSize = clamp(ptSize, 1.15, 5.2 * uPixelRatio);
+
+          // Luminous spiral ribbon visibility while keeping center smooth and non-clipping
+          float nearFade = smoothstep(1.0, 4.4, dist);
+          float farFade = 1.0 - smoothstep(26.0, 62.0, dist);
+          float depthAtten = mix(0.95, 0.55, smoothstep(12.0, 42.0, dist));
+          vAlpha = nearFade * farFade * depthAtten * (0.72 + 0.28 * twinkle);
+          vColor = aColor;
+
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vAlpha;
+
+        void main() {
+          vec2 c = gl_PointCoord - 0.5;
+          float r2 = dot(c, c);
+          if (r2 > 0.25) discard;
+          // Crisp silk-powder pinpoint + delicate glowing mist aura
+          float core = exp(-r2 * 18.0);
+          float halo = exp(-r2 * 7.2) * 0.42;
+          float alpha = (core + halo) * vAlpha;
+          if (alpha < 0.006) discard;
+          vec3 col = vColor * (0.95 + core * 0.55);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.tunnelGroup.add(new THREE.Points(shellGeo, this.particleMat));
+
+    // 2. LAYER B: 6,000 Ultra-Fine Drifting Silk & Gold Dust Motes Streaming Along the Vortex Core
+    const DUST_COUNT = 6000;
+    const dPos = new Float32Array(DUST_COUNT * 3);
+    const dCol = new Float32Array(DUST_COUNT * 3);
+    const dSeed = new Float32Array(DUST_COUNT * 3); // [phase, size, speed]
+    for (let i = 0; i < DUST_COUNT; i++) {
+      const u = rng();
+      const ang = (i % 6) * (Math.PI / 3) + u * Math.PI * 5.0 + (rng() - 0.5) * 0.85;
+      const rad = 0.42 + Math.pow(rng(), 0.78) * 1.95;
+      dPos[i * 3] = Math.cos(ang) * rad;
+      dPos[i * 3 + 1] = Math.sin(ang) * rad;
+      dPos[i * 3 + 2] = 4.0 - u * LENGTH;
+
+      const c = i % 3 === 0 ? palette[1] : (i % 3 === 1 ? palette[0] : palette[2]);
+      dCol[i * 3] = c.r;
+      dCol[i * 3 + 1] = c.g;
+      dCol[i * 3 + 2] = c.b;
+
+      dSeed[i * 3] = rng() * Math.PI * 2;
+      dSeed[i * 3 + 1] = 0.52 + Math.pow(rng(), 2.2) * 0.95;
+      dSeed[i * 3 + 2] = 0.9 + rng() * 1.6;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+    dustGeo.setAttribute('aColor', new THREE.BufferAttribute(dCol, 3));
+    dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(dSeed, 3));
+
+    this.dustMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      },
+      vertexShader: `
+        attribute vec3 aColor, aSeed;
+        uniform float uTime, uPixelRatio;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          // Gentle continuous spiral drift toward viewer
+          float zRaw = position.z + mod(uTime * aSeed.z * 1.35, 78.0);
+          float z = zRaw > 4.0 ? zRaw - 78.0 : zRaw;
+          float spineX = sin(-z * 0.095) * 0.82;
+          float spineY = cos(-z * 0.082) * 0.52;
+          float rot = uTime * 0.30 + z * 0.04;
+          float cs = cos(rot), sn = sin(rot);
+          vec2 xy = vec2(position.x * cs - position.y * sn, position.x * sn + position.y * cs);
+          float ph = aSeed.x + uTime * 0.65;
+          vec3 p = vec3(
+            spineX + xy.x + cos(ph) * 0.10,
+            spineY + xy.y + sin(ph * 1.1) * 0.10,
+            z
+          );
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          float dist = max(0.4, -mv.z);
+          gl_PointSize = clamp(aSeed.y * (19.0 / dist) * uPixelRatio, 0.75, 3.8 * uPixelRatio);
+          vAlpha = smoothstep(1.2, 4.2, dist) * (1.0 - smoothstep(18.0, 50.0, dist)) * (0.24 + 0.24 * sin(uTime * 2.8 + aSeed.x * 5.0));
+          vColor = aColor;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor; varying float vAlpha;
+        void main() {
+          vec2 c = gl_PointCoord - 0.5;
+          float r2 = dot(c, c);
+          if (r2 > 0.25) discard;
+          float g = exp(-r2 * 22.0);
+          gl_FragColor = vec4(vColor * 1.08, g * vAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.tunnelGroup.add(new THREE.Points(dustGeo, this.dustMat));
+
+    // 3. LAYER C: 18 Whisper-Fine Translucent Helical Silk Filaments Weaving Along the Particle Currents
+    this.filamentMats = [];
+    const FILAMENTS = 18;
+    for (let f = 0; f < FILAMENTS; f++) {
+      const pts = [];
+      const baseAng = (f / FILAMENTS) * Math.PI * 2;
+      const rad = 1.85 + (f % 3) * 0.44;
+      const twist = (f % 2 === 0 ? 1 : -1) * (3.2 + (f % 3) * 0.55);
+      const segs = 128;
+      const uArr = new Float32Array(segs + 1);
+      for (let s = 0; s <= segs; s++) {
+        const u = s / segs;
+        const z = 4.0 - u * LENGTH;
+        const ang = baseAng + u * Math.PI * twist;
+        const r = rad * (1.0 - u * 0.16) * (1.0 + 0.08 * Math.sin(u * Math.PI * 5.0 + f));
+        pts.push(new THREE.Vector3(
+          Math.sin(-z * 0.095) * 0.82 + Math.cos(ang) * r,
+          Math.cos(-z * 0.082) * 0.52 + Math.sin(ang) * r,
+          z
+        ));
+        uArr[s] = u;
+      }
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+      lineGeo.setAttribute('aU', new THREE.BufferAttribute(uArr, 1));
+      const isGold = f % 3 !== 2;
+      const fMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uPhase: { value: f * 0.85 },
+          uCol: { value: new THREE.Color(isGold ? '#E4BE6A' : '#6FC4B8') },
+        },
+        vertexShader: `
+          attribute float aU;
+          varying float vU;
+          varying float vDist;
+          void main() {
+            vU = aU;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vDist = max(0.5, -mv.z);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime, uPhase;
+          uniform vec3 uCol;
+          varying float vU, vDist;
+          void main() {
+            float pulse = pow(0.5 + 0.5 * sin(vU * 26.0 - uTime * 2.1 + uPhase), 5.0);
+            float fade = smoothstep(2.0, 6.5, vDist) * (1.0 - smoothstep(26.0, 58.0, vDist));
+            float alpha = (0.07 + pulse * 0.30) * fade;
+            if (alpha < 0.006) discard;
+            gl_FragColor = vec4(uCol * (0.92 + pulse * 0.60), alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
       });
+      this.tunnelGroup.add(new THREE.Line(lineGeo, fMat));
+      this.filamentMats.push(fMat);
     }
+
+    // 4. LAYER D: Silky Volumetric Vortex Eye Halo at Horizon (Smooth Concentric Ring, Zero Blown-Out White Blob!)
+    this.portalMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uExpand: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: `
+        uniform float uTime, uExpand;
+        varying vec2 vUv;
+        void main() {
+          vec2 c = vUv - 0.5;
+          float d = length(c) * 2.0;
+          if (d > 1.0) discard;
+          float ang = atan(c.y, c.x);
+
+          // Delicate swirling silk-mist ring around a deep serene vortex eye
+          float swirl = 0.5 + 0.5 * sin(ang * 3.0 - d * 10.0 + uTime * 1.2);
+          float ringR = mix(0.28, 0.52, uExpand);
+          float haloRing = exp(-pow((d - ringR) * 5.2, 2.0)) * (0.34 + 0.16 * swirl);
+          float outerMist = exp(-d * d * 4.5) * 0.20;
+          // Warm silk core only opens gently in final approach into Act 3's warm scroll
+          float warmCore = smoothstep(0.32 + uExpand * 0.35, 0.0, d) * (0.08 + uExpand * 0.62);
+
+          vec3 celadon = vec3(0.34, 0.68, 0.66);
+          vec3 antiqueGold = vec3(0.89, 0.72, 0.38);
+          vec3 rawSilk = vec3(0.95, 0.90, 0.80);
+
+          vec3 col = celadon * outerMist + mix(celadon, antiqueGold, 0.58 + 0.32 * swirl) * haloRing + rawSilk * warmCore;
+          float alpha = clamp(outerMist + haloRing + warmCore, 0.0, 0.88);
+          if (alpha < 0.008) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+    });
+    this.endPortal = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 13.5), this.portalMat);
+    this.endPortal.position.set(Math.sin(74 * 0.095) * 0.82, Math.cos(74 * 0.082) * 0.52, -74.0);
+    this.tunnelGroup.add(this.endPortal);
   }
 
-  resize(w, h) {
+  resize(w, h, dpr = 1) {
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
+    const pr = Math.min(dpr, 2);
+    this.particleMat.uniforms.uPixelRatio.value = pr;
+    this.dustMat.uniforms.uPixelRatio.value = pr;
   }
 
   render(renderer, targetRT, dt, elapsed, localP, ptr) {
-    const travelZ = lerp(3.2, -56.0, localP);
-    const curveX = Math.sin(-travelZ * 0.115) * 0.68;
-    const curveY = Math.cos(-travelZ * 0.10) * 0.42;
+    const travelZ = lerp(3.4, -58.0, localP);
+    const curveX = Math.sin(-travelZ * 0.095) * 0.82;
+    const curveY = Math.cos(-travelZ * 0.082) * 0.52;
 
-    this.camera.position.set(curveX + ptr.x * 0.62, curveY - ptr.y * 0.45, travelZ);
+    this.camera.position.set(curveX + ptr.x * 0.55, curveY - ptr.y * 0.38, travelZ);
     this.camera.lookAt(
-      Math.sin(-(travelZ - 8) * 0.115) * 0.72 + ptr.x * 0.25,
-      Math.cos(-(travelZ - 8) * 0.10) * 0.45 - ptr.y * 0.18,
-      travelZ - 12
+      Math.sin(-(travelZ - 9.0) * 0.095) * 0.82 + ptr.x * 0.20,
+      Math.cos(-(travelZ - 9.0) * 0.082) * 0.52 - ptr.y * 0.14,
+      travelZ - 13.0
     );
-    this.camera.rotation.z = Math.sin(localP * Math.PI * 2.0 + elapsed * 0.35) * 0.16 + ptr.x * 0.06;
+    this.camera.rotation.z = Math.sin(localP * Math.PI * 1.6 + elapsed * 0.25) * 0.14 + ptr.x * 0.05;
 
-    for (const r of this.rings) {
-      r.grp.rotation.z = elapsed * (r.idx % 2 === 0 ? 0.12 : -0.10) + r.idx * 0.18;
-    }
+    this.particleMat.uniforms.uTime.value = elapsed;
+    this.particleMat.uniforms.uCamZ.value = travelZ;
+    this.particleMat.uniforms.uLocalP.value = localP;
+    this.dustMat.uniforms.uTime.value = elapsed;
+    for (const fm of this.filamentMats) fm.uniforms.uTime.value = elapsed;
 
-    // Continuous spiraling artifacts streaming out of the tunnel toward viewer
-    for (const a of this.artifacts) {
-      const z = -((a.zOff - elapsed * 5.2 + 660) % 66);
-      const ang = a.angle + elapsed * 0.55;
-      a.grp.position.set(
-        Math.cos(ang) * a.radius + Math.sin(-z * 0.115) * 0.65,
-        Math.sin(ang) * a.radius + Math.cos(-z * 0.10) * 0.40,
-        z
-      );
-      a.grp.rotation.set(elapsed * a.spin, elapsed * a.spin * 0.8, ang);
-      a.grp.scale.setScalar(a.scale);
-    }
-
-    this.endPortal.scale.setScalar(1 + smoothstep(0.72, 1.0, localP) * 2.4);
+    const expand = smoothstep(0.68, 1.0, localP);
+    this.portalMat.uniforms.uTime.value = elapsed;
+    this.portalMat.uniforms.uExpand.value = expand;
+    this.endPortal.scale.setScalar(1.0 + expand * 2.1);
 
     renderer.setRenderTarget(targetRT);
-    renderer.setClearColor(0x0c1a33, 1);
+    renderer.setClearColor(0x060d1f, 1);
     renderer.clear(true, true, true);
     renderer.render(this.scene, this.camera);
   }

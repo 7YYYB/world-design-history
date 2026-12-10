@@ -372,32 +372,108 @@ export class PortalSanctuaryAct {
     this.lightCone.position.set(0, 0.35, -1.6);
     this.scene.add(this.lightCone);
 
-    // 4. Floating Ethereal Luoshen + 56 Real OpenCV Gossamer Gold Contours Canvas Texture!
-    this.silkCanvas = document.createElement('canvas');
-    this.silkCanvas.width = 768;
-    this.silkCanvas.height = 1024;
-    this.silkCtx = this.silkCanvas.getContext('2d');
-    this.silkTex = new THREE.CanvasTexture(this.silkCanvas);
-    this.silkTex.colorSpace = THREE.SRGBColorSpace;
-    this.silkPaths = [];
+    // 4. Floating Ethereal Luoshen (Static GPU Texture) + 56 Real OpenCV Gossamer Paths as 1 Pure-GPU Anti-Aliased Ribbon Mesh!
+    // ZERO per-frame Canvas2D shadowBlur, ZERO CPU->GPU texture uploads -> Locked 60/120fps silky silk drawing!
+    this.luoshenGroup = new THREE.Group();
+    this.luoshenGroup.position.set(0, -0.25, -0.4);
+    this.scene.add(this.luoshenGroup);
 
-    this.luoshenImg = new Image();
-    this.luoshenImg.crossOrigin = 'anonymous';
-    this.luoshenImg.src = './assets/sanctuary/mid_luoshen_direct.webp';
+    const luoshenTex = texLoader.load('./assets/sanctuary/mid_luoshen_direct.webp');
+    luoshenTex.colorSpace = THREE.SRGBColorSpace;
+    luoshenTex.anisotropy = maxAniso;
+    this.luoshenMat = new THREE.MeshBasicMaterial({
+      map: luoshenTex,
+      transparent: true,
+      opacity: 0.94,
+      depthWrite: false,
+    });
+    const PLANE_W = 3.85;
+    const PLANE_H = 5.15;
+    this.luoshenPlane = new THREE.Mesh(new THREE.PlaneGeometry(PLANE_W, PLANE_H), this.luoshenMat);
+    this.luoshenGroup.add(this.luoshenPlane);
+
+    this.silkRibbonMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uSilkK: { value: 0 },
+      },
+      vertexShader: `
+        attribute float aU;
+        attribute float aAcross;
+        attribute float aPathId;
+        attribute vec2 aNormPos;
+        varying float vU;
+        varying float vAcross;
+        varying float vPathId;
+        varying vec2 vNormPos;
+        void main() {
+          vU = aU;
+          vAcross = aAcross;
+          vPathId = aPathId;
+          vNormPos = aNormPos;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime, uSilkK;
+        varying float vU, vAcross, vPathId;
+        varying vec2 vNormPos;
+
+        void main() {
+          // Gently keep glowing contour lines off Luoshen's serene face/eyes oval
+          vec2 faceD = (vNormPos - vec2(0.486, 0.165)) / vec2(0.068, 0.064);
+          float faceKeepClear = smoothstep(0.72, 1.32, length(faceD));
+          if (faceKeepClear < 0.02) discard;
+
+          // Smooth progressive scroll drawing along each of the 56 Gu Kaizhi silk contours
+          float stagger = mod(vPathId, 9.0) * 0.028;
+          float drawLimit = clamp(uSilkK * 1.44 - stagger, 0.12, 1.04);
+          float reveal = 1.0 - smoothstep(drawLimit - 0.06, drawLimit, vU);
+          if (reveal < 0.01) discard;
+
+          // Traveling luminous silk filament pulse (春蚕吐丝)
+          float spd = 0.24 + mod(vPathId, 5.0) * 0.036;
+          float head = mod(uTime * spd + vPathId * 0.17, 1.38) - 0.16;
+          float distToHead = head - vU;
+          float trail = smoothstep(0.36, 0.0, distToHead) * smoothstep(-0.04, 0.02, distToHead);
+          float pulse = sin(clamp(1.0 - distToHead / 0.36, 0.0, 1.0) * 3.14159) * step(0.0, distToHead) * step(distToHead, 0.36);
+
+          // Anti-aliased silky cross-section: fine antique-gold core + warm gossamer halo
+          float absA = abs(vAcross);
+          float core = exp(-(absA * absA) * 16.0);
+          float aura = exp(-(absA * absA) * 3.6) * 0.50;
+
+          vec3 baseGold = vec3(0.90, 0.70, 0.32);
+          vec3 hotCore = vec3(1.00, 0.95, 0.78);
+          vec3 col = mix(baseGold, hotCore, clamp(core * 0.58 + pulse * 0.72, 0.0, 1.0));
+
+          float intensity = (0.30 + 0.80 * pulse) * core + (0.16 + 0.48 * trail) * aura;
+          float endFade = smoothstep(0.0, 0.04, vU) * smoothstep(1.0, 0.96, vU);
+          float alpha = clamp(intensity * reveal * endFade * faceKeepClear, 0.0, 1.0);
+          if (alpha < 0.01) discard;
+
+          gl_FragColor = vec4(col * (0.94 + pulse * 0.42), alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
 
     this.loadPromises.push(
       fetch('./assets/sanctuary/luoshen_silk_paths.json')
         .then((r) => r.json())
-        .then((d) => { this.silkPaths = d.paths || []; })
+        .then((d) => {
+          const paths = d.paths || [];
+          const ribbonMesh = this._buildGPUSilkRibbons(paths, PLANE_W, PLANE_H);
+          if (ribbonMesh) {
+            ribbonMesh.position.z = 0.03;
+            this.luoshenGroup.add(ribbonMesh);
+          }
+        })
         .catch(() => {})
     );
-
-    this.luoshenPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.85, 5.15),
-      new THREE.MeshBasicMaterial({ map: this.silkTex, transparent: true, depthWrite: false })
-    );
-    this.luoshenPlane.position.set(0, -0.25, -0.4);
-    this.scene.add(this.luoshenPlane);
 
     // 5. Suspended Floating Jade Bi Pendant + 3-Frame Wild Geese
     this.jadeMesh = new THREE.Mesh(
@@ -421,62 +497,78 @@ export class PortalSanctuaryAct {
     }
   }
 
-  _updateSilkTexture(elapsed, localP) {
-    const ctx = this.silkCtx;
-    const w = this.silkCanvas.width;
-    const h = this.silkCanvas.height;
-    ctx.clearRect(0, 0, w, h);
+  _buildGPUSilkRibbons(paths, planeW, planeH) {
+    const positions = [];
+    const uList = [];
+    const acrossList = [];
+    const pathIdList = [];
+    const normPosList = [];
+    const indices = [];
+    const halfWidth = 0.0175;
+    let vertOffset = 0;
 
-    const silkK = smoothstep(0.12, 0.82, localP);
-    if (this.luoshenImg.complete && this.luoshenImg.naturalWidth) {
-      ctx.save();
-      ctx.globalAlpha = 0.92 - silkK * 0.34;
-      ctx.drawImage(this.luoshenImg, 0, 0, w, h);
-      ctx.restore();
-    }
+    for (let pIdx = 0; pIdx < paths.length; pIdx++) {
+      const pts = paths[pIdx];
+      const n = pts.length;
+      if (n < 4) continue;
 
-    if (this.silkPaths.length > 0) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.shadowColor = 'rgba(243, 213, 141, 0.85)';
-      ctx.shadowBlur = 12;
+      // Convert normalized [0..1] image coords to Luoshen local plane space
+      const worldPts = pts.map(([nx, ny]) => [
+        (nx - 0.5) * planeW,
+        (0.5 - ny) * planeH,
+      ]);
 
-      for (let i = 0; i < this.silkPaths.length; i++) {
-        const pts = this.silkPaths[i];
-        const n = pts.length;
-        if (n < 6) continue;
-        const drawMax = Math.floor(clamp((silkK * 1.45 - (i % 9) * 0.03), 0.12, 1.0) * (n - 1));
-        if (drawMax < 2) continue;
-
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0] * w, pts[0][1] * h);
-        for (let k = 1; k < drawMax; k++) {
-          const xk = pts[k][0] * w, yk = pts[k][1] * h;
-          const xn = pts[k + 1][0] * w, yn = pts[k + 1][1] * h;
-          ctx.quadraticCurveTo(xk, yk, (xk + xn) * 0.5, (yk + yn) * 0.5);
+      let lastTx = 1;
+      let lastTy = 0;
+      for (let i = 0; i < n; i++) {
+        const [x, y] = worldPts[i];
+        const [origNx, origNy] = pts[i];
+        const prev = worldPts[Math.max(0, i - 1)];
+        const next = worldPts[Math.min(n - 1, i + 1)];
+        let tx = next[0] - prev[0];
+        let ty = next[1] - prev[1];
+        const len = Math.hypot(tx, ty);
+        if (len < 1e-4) {
+          tx = lastTx;
+          ty = lastTy;
+        } else {
+          tx /= len;
+          ty /= len;
+          lastTx = tx;
+          lastTy = ty;
         }
-        ctx.strokeStyle = 'rgba(226, 179, 82, 0.52)';
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
+        // Normal perpendicular to curve
+        const nx = -ty;
+        const ny = tx;
+        const u = i / (n - 1);
 
-        // Luminous traveling gossamer spark
-        const head = ((elapsed * (0.26 + (i % 5) * 0.04) + i * 0.17) % 1.35) - 0.15;
-        const i0 = Math.max(0, Math.floor((head - 0.35) * drawMax));
-        const i1 = Math.min(drawMax - 1, Math.ceil(head * drawMax));
-        if (i1 > i0 + 1) {
-          ctx.beginPath();
-          ctx.moveTo(pts[i0][0] * w, pts[i0][1] * h);
-          for (let k = i0 + 1; k <= i1; k++) ctx.lineTo(pts[k][0] * w, pts[k][1] * h);
-          ctx.strokeStyle = 'rgba(255, 248, 224, 0.95)';
-          ctx.lineWidth = 2.6;
-          ctx.stroke();
+        positions.push(x - nx * halfWidth, y - ny * halfWidth, 0);
+        positions.push(x + nx * halfWidth, y + ny * halfWidth, 0);
+        uList.push(u, u);
+        acrossList.push(-1.0, 1.0);
+        pathIdList.push(pIdx, pIdx);
+        normPosList.push(origNx, origNy, origNx, origNy);
+
+        if (i < n - 1) {
+          const a = vertOffset + i * 2;
+          const b = a + 1;
+          const c = a + 2;
+          const d = a + 3;
+          indices.push(a, b, c, b, d, c);
         }
       }
-      ctx.restore();
+      vertOffset += n * 2;
     }
-    this.silkTex.needsUpdate = true;
+
+    if (indices.length === 0) return null;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('aU', new THREE.Float32BufferAttribute(uList, 1));
+    geo.setAttribute('aAcross', new THREE.Float32BufferAttribute(acrossList, 1));
+    geo.setAttribute('aPathId', new THREE.Float32BufferAttribute(pathIdList, 1));
+    geo.setAttribute('aNormPos', new THREE.Float32BufferAttribute(normPosList, 2));
+    geo.setIndex(indices);
+    return new THREE.Mesh(geo, this.silkRibbonMat);
   }
 
   resize(w, h) {
@@ -485,7 +577,10 @@ export class PortalSanctuaryAct {
   }
 
   render(renderer, targetRT, dt, elapsed, localP, ptr) {
-    this._updateSilkTexture(elapsed, localP);
+    const silkK = smoothstep(0.05, 0.68, localP);
+    this.luoshenMat.opacity = 0.94 - silkK * 0.24;
+    this.silkRibbonMat.uniforms.uTime.value = elapsed;
+    this.silkRibbonMat.uniforms.uSilkK.value = silkK;
 
     this.coneMat.uniforms.uTime.value = elapsed;
     this.coneMat.uniforms.uIntensity.value = 0.72 + Math.sin(localP * Math.PI) * 0.45;
@@ -497,7 +592,7 @@ export class PortalSanctuaryAct {
     );
     this.camera.lookAt(0, 0.05, -1.2);
 
-    this.luoshenPlane.position.y = -0.22 + Math.sin(elapsed * 1.1) * 0.14;
+    this.luoshenGroup.position.y = -0.22 + Math.sin(elapsed * 1.1) * 0.14;
     this.jadeMesh.position.y = -0.2 + Math.sin(elapsed * 1.45 + 1.2) * 0.22;
     this.jadeMesh.rotation.z = Math.sin(elapsed * 0.65) * 0.14;
 

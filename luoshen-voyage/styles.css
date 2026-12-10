@@ -53,7 +53,7 @@ body.is-locked {
 .scroll-spacer {
   position: relative;
   width: 1px;
-  height: 2600vh;
+  height: 3400vh;
   pointer-events: none;
 }
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { MediaRoomAct, SpottedTunnelAct, LayeredScrollAct, FourRingsAct } from './acts-1-to-4.js?v=20261210d';
-import { DotscapeAct, PortalSanctuaryAct, StarrySilkLineAct, RollerFinaleAct } from './acts-5-to-8.js?v=20261210d';
+import { MediaRoomAct, SpottedTunnelAct, LayeredScrollAct, FourRingsAct } from './acts-1-to-4.js?v=20261211a';
+import { DotscapeAct, PortalSanctuaryAct, StarrySilkLineAct, RollerFinaleAct } from './acts-5-to-8.js?v=20261211a';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -10,18 +10,20 @@ const smoothstep = (a, b, x) => {
 };
 
 // ============================================================================
-// 8 CONTINUOUS ACTS & OVERLAPPING SEAMLESS TRANSITION TIMELINE
-// Transition types: 0=inkBloom, 1=portalExpand, 2=cloudWave, 3=dotDissolve, 4=silkCurtain
+// 8 CONTINUOUS ACTS & CALIBRATED TIMELINE + CUSTOM GPU MORPH TRANSITIONS
+// Transition types:
+//   0=inkBloom, 1=portalExpand, 2=cloudWave, 4=fastSilkCurtain,
+//   5=scrollToRing, 6=ringToPixel, 7=jadeZoomPortal
 // ============================================================================
 const TIMELINE = [
-  { start: 0.000, end: 0.145, center: 0.055, tone: 'dark',  transOut: 1 }, // Act 0: Media Room -> portalExpand
-  { start: 0.110, end: 0.262, center: 0.185, tone: 'dark',  transOut: 0 }, // Act 1: Spotted Tunnel -> inkBloom
-  { start: 0.228, end: 0.456, center: 0.340, tone: 'light', transOut: 2 }, // Act 2: 12-Act 2.5D Scroll -> cloudWave
-  { start: 0.422, end: 0.576, center: 0.495, tone: 'dark',  transOut: 3 }, // Act 3: 4 Interlocking Rings -> dotDissolve
-  { start: 0.540, end: 0.702, center: 0.620, tone: 'dark',  transOut: 0 }, // Act 4: GPU Dotscape Matrix -> inkBloom
-  { start: 0.668, end: 0.822, center: 0.745, tone: 'dark',  transOut: 4 }, // Act 5: Portal Sanctuary & 56 Silk -> silkCurtain
-  { start: 0.788, end: 0.942, center: 0.865, tone: 'dark',  transOut: 2 }, // Act 6: Starry 3D Golden Line -> cloudWave
-  { start: 0.908, end: 1.000, center: 0.975, tone: 'light', transOut: 0 }, // Act 7: Physical Rosewood Roller Finale
+  { start: 0.000, end: 0.088, center: 0.036, tone: 'dark',  transOut: 1, autoSpeed: 265 }, // Act 0: Media Room (brisk!) -> portalExpand
+  { start: 0.068, end: 0.160, center: 0.114, tone: 'dark',  transOut: 0, autoSpeed: 315 }, // Act 1: 34k Particle Vortex (fast!) -> inkBloom
+  { start: 0.138, end: 0.376, center: 0.256, tone: 'light', transOut: 5, autoSpeed: 235 }, // Act 2: 12-Act 2.5D Scroll (uniform!) -> scrollToRing
+  { start: 0.352, end: 0.464, center: 0.408, tone: 'dark',  transOut: 6, autoSpeed: 225 }, // Act 3: 4 Interlocking Rings -> ringToPixel
+  { start: 0.440, end: 0.588, center: 0.514, tone: 'dark',  transOut: 7, autoSpeed: 220 }, // Act 4: Narrative Pixel World + Jade Zoom -> jadeZoomPortal
+  { start: 0.562, end: 0.688, center: 0.625, tone: 'light', transOut: 4, autoSpeed: 205 }, // Act 5: Fig 10 2D Living Tableau + 70 GPU Silk -> fastSilkCurtain
+  { start: 0.662, end: 0.892, center: 0.777, tone: 'dark',  transOut: 2, autoSpeed: 235 }, // Act 6: Extended 10-Panel Golden Silk Line -> cloudWave
+  { start: 0.868, end: 1.000, center: 0.945, tone: 'light', transOut: 0, autoSpeed: 215 }, // Act 7: Right-to-Left Full Character Scroll Unroll
 ];
 
 // ============================================================================
@@ -85,7 +87,7 @@ const ringsAct = new FourRingsAct(renderer, maxAniso);
 const dotscapeAct = new DotscapeAct();
 const sanctuaryAct = new PortalSanctuaryAct(texLoader, maxAniso);
 const silkLineAct = new StarrySilkLineAct(texLoader, maxAniso);
-const rollerAct = new RollerFinaleAct(texLoader);
+const rollerAct = new RollerFinaleAct(texLoader, maxAniso);
 
 const ACTS = [
   mediaRoomAct,
@@ -199,16 +201,81 @@ const compMat = new THREE.ShaderMaterial({
           float crossF = smoothstep(0.28, 0.92, b);
           col = mix(colA, colB, crossF);
 
-        } else {
-          // 4 · Luminous Golden Silk Curtain Sweep (Right -> Left)
-          float n = (fbm(vec2(vUv.y * 6.5, vUv.x * 3.0 + uTime * 0.15)) - 0.5) * 0.18;
-          float edge = mix(1.18, -0.18, b) + n;
-          float m = smoothstep(edge - 0.06, edge + 0.06, vUv.x);
-          float streak = smoothstep(0.08, 0.0, abs(vUv.x - edge)) * sin(b * 3.14159);
+        } else if (uTransType == 4) {
+          // 4 · Fast Analytic Luminous Golden Silk Curtain Sweep (Right -> Left, Zero FBM Jank!)
+          float wave = sin(vUv.y * 11.0 + uTime * 1.4) * 0.055 + cos(vUv.y * 19.0 - b * 6.0) * 0.025;
+          float edge = mix(1.16, -0.16, b) + wave;
+          float m = smoothstep(edge - 0.055, edge + 0.055, vUv.x);
+          float streak = smoothstep(0.075, 0.0, abs(vUv.x - edge)) * sin(b * 3.14159);
           vec3 colA = texture2D(tA, vUv).rgb;
           vec3 colB = texture2D(tB, vUv).rgb;
           col = mix(colA, colB, m);
-          col += vec3(0.96, 0.80, 0.40) * streak * 0.65;
+          col += vec3(0.95, 0.78, 0.38) * streak * 0.55;
+
+        } else if (uTransType == 5) {
+          // 5 · Flat Handscroll Curls & Wraps Into Act 4's Painted Ring (Act 3 -> Act 4!)
+          float r = length(aspectC);
+          float ang = atan(aspectC.y, aspectC.x);
+          float ringR = mix(0.88, 0.31, smoothstep(0.0, 0.85, b));
+          float bandHalf = mix(0.55, 0.115, smoothstep(0.0, 0.82, b));
+
+          // Seamless mirrored polar mapping eliminates any 12:00 seam line!
+          float triAng = 1.0 - abs(fract((ang / 6.2831853) + 0.5 + b * 0.34) * 2.0 - 1.0);
+          vec2 polarUv = vec2(clamp(triAng, 0.01, 0.99), clamp(0.5 + (r - ringR) / max(0.08, bandHalf * 2.0), 0.01, 0.99));
+          float warpK = smoothstep(0.04, 0.72, b);
+          vec2 uvA = mix(vUv, polarUv, warpK);
+          vec3 colA = texture2D(tA, clamp(uvA, 0.001, 0.999)).rgb;
+          vec3 colB = texture2D(tB, vUv).rgb;
+
+          // Isolate the curling silk band against Act 4's emerging indigo ring space
+          float inBand = 1.0 - smoothstep(bandHalf * 0.85, bandHalf * 1.28, abs(r - ringR));
+          float bandMask = mix(1.0, inBand, smoothstep(0.08, 0.55, b));
+          float goldRim = smoothstep(0.032, 0.0, abs(abs(r - ringR) - bandHalf)) * sin(b * 3.14159);
+
+          vec3 curled = mix(colB, colA, bandMask * (1.0 - smoothstep(0.58, 0.96, b)));
+          col = curled + vec3(0.92, 0.74, 0.34) * goldRim * 0.65;
+
+        } else if (uTransType == 6) {
+          // 6 · Painted Ring Uncurls Outward & Crystallizes Into Pixel World (Act 4 -> Act 5!)
+          float r = length(aspectC);
+          float ang = atan(aspectC.y, aspectC.x);
+          float ringR = mix(0.31, 0.96, smoothstep(0.0, 0.82, b));
+          float bandHalf = mix(0.14, 0.62, smoothstep(0.0, 0.82, b));
+
+          // Seamless mirrored uncurl mapping eliminates any radial seam!
+          float triAng2 = 1.0 - abs(fract((ang / 6.2831853) + 0.5 - b * 0.30) * 2.0 - 1.0);
+          vec2 uncurlUv = vec2(clamp(triAng2, 0.01, 0.99), clamp(0.5 + (r - ringR) / max(0.12, bandHalf * 2.0), 0.01, 0.99));
+          vec2 uvA = mix(vUv, uncurlUv, smoothstep(0.0, 0.60, b) * (1.0 - smoothstep(0.65, 1.0, b)));
+
+          // Dot-matrix crystallization mask aligning directly with Act 5's pixel grid
+          float pitch = max(4.0, floor(uRes.y / 126.0));
+          vec2 cellUv = (floor(gl_FragCoord.xy / pitch) + 0.5) * pitch / uRes;
+          vec2 local = fract(gl_FragCoord.xy / pitch) - 0.5;
+          float k = clamp((0.64 - length(local)) / 0.28, 0.0, 1.0);
+          float dotMask = mix(0.42, 1.0, k * k * (3.0 - 2.0 * k));
+
+          float pix = smoothstep(0.12, 0.62, b);
+          vec3 colA = texture2D(tA, clamp(mix(uvA, cellUv, pix * 0.65), 0.001, 0.999)).rgb * mix(1.0, dotMask, pix);
+          vec3 colB = texture2D(tB, vUv).rgb;
+
+          float expandMask = smoothstep(ringR + 0.14, ringR - 0.12, r);
+          float crossF = clamp(mix(expandMask * smoothstep(0.10, 0.72, b), 1.0, smoothstep(0.62, 0.95, b)), 0.0, 1.0);
+          float goldRim = smoothstep(0.045, 0.0, abs(r - ringR)) * sin(b * 3.14159);
+          col = mix(colA, colB, crossF) + vec3(0.55, 0.92, 0.78) * goldRim * 0.55;
+
+        } else {
+          // 7 · Luminous Pixel Jade Bi Zoom-Through Portal (Act 5 -> Act 6 Fig 10 Painting!)
+          float dist = length(aspectC);
+          float rad = pow(b, 1.08) * 1.48;
+          vec2 uvA = 0.5 + c * (1.0 - b * 0.42);
+          vec2 uvB = 0.5 + c * (1.14 - b * 0.14);
+          vec3 colA = texture2D(tA, clamp(uvA, 0.001, 0.999)).rgb;
+          vec3 colB = texture2D(tB, clamp(uvB, 0.001, 0.999)).rgb;
+
+          float m = smoothstep(rad + 0.09, rad - 0.08, dist);
+          float jadeRim = smoothstep(0.11, 0.0, abs(dist - rad)) * sin(b * 3.14159);
+          col = mix(colA, colB, m);
+          col += mix(vec3(0.45, 0.90, 0.76), vec3(0.96, 0.86, 0.58), b) * jadeRim * 0.68;
         }
       }
 
@@ -242,18 +309,40 @@ compScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), compMat));
 const CIRCUM = 502.65;
 const corePromises = [
   ...mediaRoomAct.loadPromises,
+  ...scrollAct.loadPromises,
   ...ringsAct.loadPromises,
   ...sanctuaryAct.loadPromises,
+  ...silkLineAct.loadPromises,
+  ...rollerAct.loadPromises,
 ];
 let loadedCount = 0;
 let revealStarted = false;
 let revealProg = 0;
+
+function warmupAllActsGPU() {
+  // Compile EVERY shader & upload EVERY decoded texture (incl. all 10 Act-7 plates!) to GPU VRAM upfront
+  // -> Completely eliminates first-frame hitches/stutters on transitions (especially Act 6 -> Act 7)!
+  const warmRT = makeRT(256, 144);
+  const zeroPtr = new THREE.Vector2(0, 0);
+  for (let i = 0; i < ACTS.length; i++) {
+    try {
+      renderer.compile(ACTS[i].scene, ACTS[i].camera);
+      const samples = (i === 2 || i === 6) ? [0.05, 0.35, 0.65, 0.95] : [0.25];
+      for (const sp of samples) {
+        ACTS[i].render(renderer, warmRT, 0.016, 0.1, sp, zeroPtr);
+      }
+    } catch (_) {}
+  }
+  renderer.setRenderTarget(null);
+  warmRT.dispose();
+}
 
 Promise.all(corePromises.map((p) => p.finally(() => {
   loadedCount++;
   const ratio = loadedCount / Math.max(1, corePromises.length);
   loadArc.style.strokeDashoffset = (CIRCUM * (1 - ratio)).toFixed(2);
 }))).then(() => {
+  warmupAllActsGPU();
   loadArc.style.strokeDashoffset = '0';
   enterBtn.hidden = false;
 });
@@ -492,10 +581,11 @@ function animate(now) {
   lastTime = now;
   const elapsed = now * 0.001;
 
-  // Auto-glide cruise via gentle native scroll advance
+  // Auto-glide cruise with per-act calibrated constant pacing (snappy Act 1/2, steady uniform Act 3 & Act 8!)
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
   if (autoGlide && !document.body.classList.contains('is-locked')) {
-    const nextY = window.scrollY + dt * 135;
+    const curSpeed = (TIMELINE[currentPrimaryAct] && TIMELINE[currentPrimaryAct].autoSpeed) || 225;
+    const nextY = window.scrollY + dt * curSpeed;
     if (nextY >= maxScroll - 2) {
       window.scrollTo(0, maxScroll);
       setAutoGlide(false);
@@ -504,10 +594,11 @@ function animate(now) {
     }
   }
 
-  // Silky Lenis-grade damped virtual progress (zero wheel-fight stutter!)
+  // Silky Lenis-grade damped virtual progress (crisper linear tracking during auto-glide -> zero sluggish drift!)
   const rawP = clamp(window.scrollY / maxScroll, 0, 1);
-  smoothP += (rawP - smoothP) * (1 - Math.exp(-dt * 5.2));
-  if (Math.abs(rawP - smoothP) < 0.00002) smoothP = rawP;
+  const dampRate = autoGlide ? 16.0 : 5.8;
+  smoothP += (rawP - smoothP) * (1 - Math.exp(-dt * dampRate));
+  if (Math.abs(rawP - smoothP) < 0.000015) smoothP = rawP;
 
   // Dual-pass opening ink-bloom reveal (~1.4s crisp bloom)
   if (revealStarted && revealProg < 1) {

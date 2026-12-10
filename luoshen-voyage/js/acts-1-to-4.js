@@ -721,7 +721,8 @@ export class SpottedTunnelAct {
   }
 
   render(renderer, targetRT, dt, elapsed, localP, ptr) {
-    const travelZ = lerp(3.4, -58.0, localP);
+    // Brisk exhilarating glide through the 34k micro-particle silk vortex
+    const travelZ = lerp(3.8, -64.0, localP);
     const curveX = Math.sin(-travelZ * 0.095) * 0.82;
     const curveY = Math.cos(-travelZ * 0.082) * 0.52;
 
@@ -739,7 +740,7 @@ export class SpottedTunnelAct {
     this.dustMat.uniforms.uTime.value = elapsed;
     for (const fm of this.filamentMats) fm.uniforms.uTime.value = elapsed;
 
-    const expand = smoothstep(0.68, 1.0, localP);
+    const expand = smoothstep(0.72, 1.0, localP);
     this.portalMat.uniforms.uTime.value = elapsed;
     this.portalMat.uniforms.uExpand.value = expand;
     this.endPortal.scale.setScalar(1.0 + expand * 2.1);
@@ -784,6 +785,7 @@ export class LayeredScrollAct {
   constructor(texLoader, maxAniso) {
     this.texLoader = texLoader;
     this.maxAniso = maxAniso;
+    this.loadPromises = [];
     this.loaded = false;
 
     this.scene = new THREE.Scene();
@@ -848,8 +850,17 @@ export class LayeredScrollAct {
     this._buildMeshes();
   }
 
-  _loadTex(url) {
-    const t = this.texLoader.load(url);
+  _loadTex(url, trackPromise = false) {
+    let resolveFn;
+    if (trackPromise) {
+      this.loadPromises.push(new Promise((res) => { resolveFn = res; }));
+    }
+    const t = this.texLoader.load(
+      url,
+      () => { if (resolveFn) resolveFn(); },
+      undefined,
+      () => { if (resolveFn) resolveFn(); }
+    );
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = this.maxAniso;
     return t;
@@ -857,8 +868,9 @@ export class LayeredScrollAct {
 
   _buildMeshes() {
     SCROLL_ACTS.forEach((a, idx) => {
+      const track = idx < 3; // Preload opening scenes cleanly; rest load immediately in parallel
       const bgMat = new THREE.ShaderMaterial({
-        uniforms: { uMap: { value: this._loadTex(`../luoshen-scroll/art/v3/${a.id}_bg.webp`) }, uTime: { value: 0 }, uSeed: { value: idx * 3.17 } },
+        uniforms: { uMap: { value: this._loadTex(`../luoshen-scroll/art/v3/${a.id}_bg.webp`, track) }, uTime: { value: 0 }, uSeed: { value: idx * 3.17 } },
         vertexShader: this.bgVS,
         fragmentShader: this.bgFS,
         transparent: true,
@@ -921,16 +933,18 @@ export class LayeredScrollAct {
   }
 
   render(renderer, targetRT, dt, elapsed, localP, ptr) {
-    // Interpolate camera right -> left cleanly across all 12 decomposed acts!
-    const fIdx = clamp(localP, 0, 1) * (SCROLL_ACTS.length - 1);
+    // Hold cleanly at Scene 1 during Act 2->3 entry overlap (localP < 0.095),
+    // pan at STRICT CONSTANT LINEAR VELOCITY across all 12 scenes (ZERO ease-stop!),
+    // and finish Scene 12 cleanly by localP = 0.895 BEFORE curling into Act 4's Ring!
+    const uScroll = clamp((localP - 0.095) / 0.800, 0, 1);
+    const fIdx = uScroll * (SCROLL_ACTS.length - 1);
     const i0 = Math.floor(fIdx);
     const i1 = Math.min(SCROLL_ACTS.length - 1, i0 + 1);
-    const frac = fIdx - i0;
-    const s = frac * frac * (3 - 2 * frac);
+    const s = fIdx - i0; // Strictly linear! ZERO smoothstep mid-scroll pauses!
 
     const a0 = SCROLL_ACTS[i0];
     const a1 = SCROLL_ACTS[i1];
-    const camX = lerp(a0.x, a1.x, s);
+    const camX = lerp(82.5, -82.5, uScroll); // Pure uniform horizontal velocity!
     const camY = lerp(a0.y, a1.y, s);
     const camZ = lerp(a0.camZ, a1.camZ, s) + Math.max(0, 1.65 - this.camera.aspect) * 2.1;
 
@@ -1123,19 +1137,21 @@ export class FourRingsAct {
   }
 
   render(renderer, targetRT, dt, elapsed, localP, ptr) {
-    const enter = smoothstep(0.0, 0.20, localP);
-    const exitZoom = smoothstep(0.80, 1.0, localP);
+    // Centered sculptural ring entrance & exit so Scroll->Ring and Ring->Pixel morphs align seamlessly!
+    const enter = smoothstep(0.0, 0.24, localP);
+    const exit = smoothstep(0.76, 1.0, localP);
 
     this.camera.position.set(
       0.06 + ptr.x * 0.45,
-      -0.06 - ptr.y * 0.30,
-      lerp(8.6, 5.2, exitZoom) + Math.max(0, 1.45 - this.camera.aspect) * 2.4
+      -0.04 - ptr.y * 0.28,
+      lerp(8.2, 5.4, exit) + Math.max(0, 1.45 - this.camera.aspect) * 2.4
     );
-    this.camera.lookAt(0.06, -0.06, 0);
+    this.camera.lookAt(0.06, -0.04, 0);
 
-    this.sculpture.position.y = lerp(-1.8, 0.0, enter) + Math.sin(elapsed * 0.7) * 0.06;
-    this.sculpture.scale.setScalar(lerp(0.68, 1.02, enter));
-    this.sculpture.rotation.y = localP * Math.PI * 1.85 + Math.sin(elapsed * 0.4) * 0.12 + ptr.x * 0.25;
+    // Stay centered vertically so the curling handscroll connects directly into the circular silk rings
+    this.sculpture.position.y = Math.sin(elapsed * 0.7) * 0.055;
+    this.sculpture.scale.setScalar(lerp(0.84, 1.02, enter) * lerp(1.0, 1.18, exit));
+    this.sculpture.rotation.y = localP * Math.PI * 1.9 + Math.sin(elapsed * 0.4) * 0.12 + ptr.x * 0.25;
     this.sculpture.rotation.x = Math.sin(elapsed * 0.35) * 0.08 - ptr.y * 0.16;
 
     this.bgRings.rotation.z = elapsed * 0.08;

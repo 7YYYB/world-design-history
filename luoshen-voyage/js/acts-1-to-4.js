@@ -787,6 +787,7 @@ export class LayeredScrollAct {
     this.maxAniso = maxAniso;
     this.loadPromises = [];
     this.loaded = false;
+    this.easeStop = false;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 120);
@@ -911,6 +912,16 @@ export class LayeredScrollAct {
       this.actRigs.push({ spec: a, bgMat, midMesh, midMat, fgMesh });
     });
 
+    // Subtle rotating archaic sun flames on Act 3 Scene 1 (s01) so Fig 1 arrival is alive!
+    const flameTex = this._loadTex('../luoshen-scroll/art/v4/s01_sun_flames.webp', true);
+    this.s01Flames = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4, 4.4),
+      new THREE.MeshBasicMaterial({ map: flameTex, transparent: true, opacity: 0.72, depthWrite: false })
+    );
+    this.s01Flames.position.set(82.5, 2.38, -2.9);
+    this.s01Flames.renderOrder = 10;
+    this.scene.add(this.s01Flames);
+
     SCROLL_DIVIDERS.forEach((d, idx) => {
       const mat = new THREE.MeshBasicMaterial({
         map: this._loadTex(d.url),
@@ -933,20 +944,46 @@ export class LayeredScrollAct {
   }
 
   render(renderer, targetRT, dt, elapsed, localP, ptr) {
-    // Hold cleanly at Scene 1 during Act 2->3 entry overlap (localP < 0.095),
-    // pan at STRICT CONSTANT LINEAR VELOCITY across all 12 scenes (ZERO ease-stop!),
-    // and finish Scene 12 cleanly by localP = 0.895 BEFORE curling into Act 4's Ring!
-    const uScroll = clamp((localP - 0.095) / 0.800, 0, 1);
-    const fIdx = uScroll * (SCROLL_ACTS.length - 1);
+    // Gentle continuous movement during Act 2->3 ink-bloom arrival (NEVER frozen still, fixes Fig 1!),
+    // seamless transition into steady uniform scroll across all 12 acts, and gentle drift into Act 4!
+    let camX, fIdx;
+    if (localP < 0.095) {
+      const k = clamp(localP / 0.095, 0, 1);
+      camX = lerp(85.8, 82.5, k); // Slow graceful arrival drift right through the ink-bloom reveal!
+      fIdx = 0;
+    } else if (localP > 0.895) {
+      const k = clamp((localP - 0.895) / 0.105, 0, 1);
+      camX = lerp(-82.5, -85.4, k); // Gentle continuous carry into Scroll->Ring curl!
+      fIdx = SCROLL_ACTS.length - 1;
+    } else {
+      const uScroll = clamp((localP - 0.095) / 0.800, 0, 1);
+      fIdx = uScroll * (SCROLL_ACTS.length - 1);
+      if (this.easeStop) {
+        // Optional gentle scenic breath when user enables ease-stop in Speed Controller
+        const i0Tmp = Math.floor(fIdx);
+        const fr = fIdx - i0Tmp;
+        const sm = lerp(fr, fr * fr * (3 - 2 * fr), 0.62);
+        const uEased = (i0Tmp + sm) / (SCROLL_ACTS.length - 1);
+        camX = lerp(82.5, -82.5, uEased);
+      } else {
+        camX = lerp(82.5, -82.5, uScroll); // Strict constant uniform velocity!
+      }
+    }
+
     const i0 = Math.floor(fIdx);
     const i1 = Math.min(SCROLL_ACTS.length - 1, i0 + 1);
-    const s = fIdx - i0; // Strictly linear! ZERO smoothstep mid-scroll pauses!
+    const fr = fIdx - i0;
+    const s = this.easeStop ? lerp(fr, fr * fr * (3 - 2 * fr), 0.62) : fr;
 
     const a0 = SCROLL_ACTS[i0];
     const a1 = SCROLL_ACTS[i1];
-    const camX = lerp(82.5, -82.5, uScroll); // Pure uniform horizontal velocity!
     const camY = lerp(a0.y, a1.y, s);
     const camZ = lerp(a0.camZ, a1.camZ, s) + Math.max(0, 1.65 - this.camera.aspect) * 2.1;
+
+    if (this.s01Flames) {
+      this.s01Flames.visible = Math.abs(camX - 82.5) < 22;
+      this.s01Flames.rotation.z = elapsed * 0.16;
+    }
 
     this.curTint.set(
       lerp(a0.tint[0], a1.tint[0], s),

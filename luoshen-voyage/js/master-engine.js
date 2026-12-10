@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { MediaRoomAct, SpottedTunnelAct, LayeredScrollAct, FourRingsAct } from './acts-1-to-4.js?v=20261211a';
-import { DotscapeAct, PortalSanctuaryAct, StarrySilkLineAct, RollerFinaleAct } from './acts-5-to-8.js?v=20261211a';
+import { MediaRoomAct, SpottedTunnelAct, LayeredScrollAct, FourRingsAct } from './acts-1-to-4.js?v=20261211b';
+import { DotscapeAct, PortalSanctuaryAct, StarrySilkLineAct, RollerFinaleAct } from './acts-5-to-8.js?v=20261211b';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -16,14 +16,14 @@ const smoothstep = (a, b, x) => {
 //   5=scrollToRing, 6=ringToPixel, 7=jadeZoomPortal
 // ============================================================================
 const TIMELINE = [
-  { start: 0.000, end: 0.088, center: 0.036, tone: 'dark',  transOut: 1, autoSpeed: 265 }, // Act 0: Media Room (brisk!) -> portalExpand
-  { start: 0.068, end: 0.160, center: 0.114, tone: 'dark',  transOut: 0, autoSpeed: 315 }, // Act 1: 34k Particle Vortex (fast!) -> inkBloom
-  { start: 0.138, end: 0.376, center: 0.256, tone: 'light', transOut: 5, autoSpeed: 235 }, // Act 2: 12-Act 2.5D Scroll (uniform!) -> scrollToRing
-  { start: 0.352, end: 0.464, center: 0.408, tone: 'dark',  transOut: 6, autoSpeed: 225 }, // Act 3: 4 Interlocking Rings -> ringToPixel
-  { start: 0.440, end: 0.588, center: 0.514, tone: 'dark',  transOut: 7, autoSpeed: 220 }, // Act 4: Narrative Pixel World + Jade Zoom -> jadeZoomPortal
-  { start: 0.562, end: 0.688, center: 0.625, tone: 'light', transOut: 4, autoSpeed: 205 }, // Act 5: Fig 10 2D Living Tableau + 70 GPU Silk -> fastSilkCurtain
-  { start: 0.662, end: 0.892, center: 0.777, tone: 'dark',  transOut: 2, autoSpeed: 235 }, // Act 6: Extended 10-Panel Golden Silk Line -> cloudWave
-  { start: 0.868, end: 1.000, center: 0.945, tone: 'light', transOut: 0, autoSpeed: 215 }, // Act 7: Right-to-Left Full Character Scroll Unroll
+  { name: '一 · 演播室环卷', start: 0.000, end: 0.088, center: 0.036, tone: 'dark',  transOut: 1, autoSpeed: 265 },
+  { name: '二 · 粒子漩涡',   start: 0.068, end: 0.160, center: 0.114, tone: 'dark',  transOut: 0, autoSpeed: 315 },
+  { name: '三 · 十二幕长卷', start: 0.138, end: 0.376, center: 0.256, tone: 'light', transOut: 5, autoSpeed: 235 },
+  { name: '四 · 洛神四环',   start: 0.352, end: 0.464, center: 0.408, tone: 'dark',  transOut: 6, autoSpeed: 225 },
+  { name: '五 · 像素叙事',   start: 0.440, end: 0.588, center: 0.514, tone: 'dark',  transOut: 7, autoSpeed: 220 },
+  { name: '六 · 游丝活画',   start: 0.562, end: 0.688, center: 0.625, tone: 'light', transOut: 4, autoSpeed: 205 },
+  { name: '七 · 星河长廊',   start: 0.662, end: 0.892, center: 0.777, tone: 'dark',  transOut: 2, autoSpeed: 235 },
+  { name: '八 · 紫檀卷轴',   start: 0.868, end: 1.000, center: 0.945, tone: 'light', transOut: 0, autoSpeed: 215 },
 ];
 
 // ============================================================================
@@ -45,6 +45,15 @@ const soundBtn = document.getElementById('soundBtn');
 const wavePath = document.getElementById('wavePath');
 const bgAudio = document.getElementById('bgAudio');
 const actDotBtns = Array.from(document.querySelectorAll('.act-dot'));
+const paceBtn = document.getElementById('paceBtn');
+const pacePanel = document.getElementById('pacePanel');
+const paceClose = document.getElementById('paceClose');
+const paceSlidersEl = document.getElementById('paceSliders');
+const easeStopToggle = document.getElementById('easeStopToggle');
+const easeStopHint = document.getElementById('easeStopHint');
+const paceSaveBtn = document.getElementById('paceSave');
+const paceResetBtn = document.getElementById('paceReset');
+const paceToast = document.getElementById('paceToast');
 
 const ORIGINAL_TITLE = document.title;
 
@@ -387,6 +396,118 @@ function setAutoGlide(next) {
 soundBtn.addEventListener('click', () => setAudio(!audioOn));
 autoBtn.addEventListener('click', () => setAutoGlide(!autoGlide));
 
+// ============================================================================
+// PERSISTENT PER-ACT SPEED & EASE-STOP CONTROLLER (localStorage)
+// ============================================================================
+const PACING_STORAGE_KEY = 'luoshen_voyage_pacing_v1';
+const DEFAULT_SPEEDS = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
+let pacingConfig = {
+  speeds: [...DEFAULT_SPEEDS],
+  easeStop: false,
+};
+
+function loadPacingConfig() {
+  try {
+    const raw = localStorage.getItem(PACING_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.speeds) && parsed.speeds.length === TIMELINE.length) {
+      pacingConfig.speeds = parsed.speeds.map((v) => clamp(Number(v) || 1.0, 0.3, 2.8));
+    }
+    if (typeof parsed.easeStop === 'boolean') {
+      pacingConfig.easeStop = parsed.easeStop;
+    }
+  } catch (_) {}
+}
+
+function applyPacingToUI() {
+  if (easeStopToggle) {
+    easeStopToggle.checked = pacingConfig.easeStop;
+    easeStopHint.textContent = pacingConfig.easeStop ? '当前：各幕节点轻缓停呼吸' : '当前：严格匀速连播';
+  }
+  scrollAct.easeStop = pacingConfig.easeStop;
+  const inputs = paceSlidersEl ? paceSlidersEl.querySelectorAll('.pace-slider') : [];
+  inputs.forEach((inp, idx) => {
+    const val = pacingConfig.speeds[idx];
+    inp.value = val.toFixed(2);
+    const valSpan = inp.parentElement.querySelector('.pace-row__val');
+    if (valSpan) valSpan.textContent = `${val.toFixed(2)}×`;
+  });
+}
+
+let toastTimer = null;
+function showPaceToast(msg) {
+  if (!paceToast) return;
+  paceToast.textContent = msg;
+  paceToast.classList.add('is-shown');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => paceToast.classList.remove('is-shown'), 2200);
+}
+
+function savePacingConfig(msg = '已保存，下次打开自动沿用') {
+  try {
+    localStorage.setItem(PACING_STORAGE_KEY, JSON.stringify(pacingConfig));
+    showPaceToast(msg);
+  } catch (_) {
+    showPaceToast('本地存储不可用，本次会话仍生效');
+  }
+}
+
+function togglePacePanel(force) {
+  if (!pacePanel) return;
+  const open = typeof force === 'boolean' ? force : !pacePanel.classList.contains('is-open');
+  pacePanel.classList.toggle('is-open', open);
+  pacePanel.setAttribute('aria-hidden', String(!open));
+  paceBtn.classList.toggle('is-active', open);
+  paceBtn.setAttribute('aria-expanded', String(open));
+}
+
+if (paceSlidersEl) {
+  TIMELINE.forEach((act, idx) => {
+    const row = document.createElement('div');
+    row.className = 'pace-row';
+    row.innerHTML = `
+      <div class="pace-row__meta">
+        <button type="button" class="pace-row__name" data-jump="${idx}" title="点击跳转预览">${act.name}</button>
+        <span class="pace-row__val">1.00×</span>
+      </div>
+      <input class="pace-slider" type="range" min="0.30" max="2.80" step="0.05" value="1.00" data-act="${idx}" aria-label="${act.name} 速度" />
+    `;
+    const slider = row.querySelector('.pace-slider');
+    const valSpan = row.querySelector('.pace-row__val');
+    slider.addEventListener('input', () => {
+      const v = clamp(Number(slider.value) || 1.0, 0.3, 2.8);
+      pacingConfig.speeds[idx] = v;
+      valSpan.textContent = `${v.toFixed(2)}×`;
+    });
+    row.querySelector('.pace-row__name').addEventListener('click', () => {
+      glideToProgress(TIMELINE[idx].center);
+    });
+    paceSlidersEl.appendChild(row);
+  });
+}
+
+loadPacingConfig();
+applyPacingToUI();
+
+if (easeStopToggle) {
+  easeStopToggle.addEventListener('change', () => {
+    pacingConfig.easeStop = Boolean(easeStopToggle.checked);
+    scrollAct.easeStop = pacingConfig.easeStop;
+    easeStopHint.textContent = pacingConfig.easeStop ? '当前：各幕节点轻缓停呼吸' : '当前：严格匀速连播';
+  });
+}
+if (paceBtn) paceBtn.addEventListener('click', () => togglePacePanel());
+if (paceClose) paceClose.addEventListener('click', () => togglePacePanel(false));
+if (paceSaveBtn) paceSaveBtn.addEventListener('click', () => savePacingConfig());
+if (paceResetBtn) {
+  paceResetBtn.addEventListener('click', () => {
+    pacingConfig = { speeds: [...DEFAULT_SPEEDS], easeStop: false };
+    applyPacingToUI();
+    savePacingConfig('已恢复默认速度并保存');
+  });
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     document.title = '洛水烟起，卷尚半展 · QILULU';
@@ -422,6 +543,15 @@ window.addEventListener('keydown', (e) => {
       e.preventDefault();
       enterExperience();
     }
+    return;
+  }
+  if (e.code === 'KeyH') {
+    e.preventDefault();
+    togglePacePanel();
+    return;
+  }
+  if (e.code === 'Escape' && pacePanel && pacePanel.classList.contains('is-open')) {
+    togglePacePanel(false);
     return;
   }
   if (e.code === 'Space') {
@@ -581,10 +711,18 @@ function animate(now) {
   lastTime = now;
   const elapsed = now * 0.001;
 
-  // Auto-glide cruise with per-act calibrated constant pacing (snappy Act 1/2, steady uniform Act 3 & Act 8!)
+  // Auto-glide cruise with user-customizable per-act speeds & optional ease-stop breathing!
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
   if (autoGlide && !document.body.classList.contains('is-locked')) {
-    const curSpeed = (TIMELINE[currentPrimaryAct] && TIMELINE[currentPrimaryAct].autoSpeed) || 225;
+    const actCfg = TIMELINE[currentPrimaryAct] || TIMELINE[0];
+    const mult = pacingConfig.speeds[currentPrimaryAct] ?? 1.0;
+    let curSpeed = actCfg.autoSpeed * mult;
+    if (pacingConfig.easeStop) {
+      // Gentle cinematic breath slowdown around each act's focal center (never halts!)
+      const localActP = clamp((smoothP - actCfg.start) / Math.max(1e-5, actCfg.end - actCfg.start), 0, 1);
+      const centerDip = Math.exp(-Math.pow((localActP - 0.5) / 0.18, 2.0));
+      curSpeed *= (1.0 - 0.52 * centerDip);
+    }
     const nextY = window.scrollY + dt * curSpeed;
     if (nextY >= maxScroll - 2) {
       window.scrollTo(0, maxScroll);

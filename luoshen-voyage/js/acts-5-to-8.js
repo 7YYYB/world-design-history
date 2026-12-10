@@ -224,28 +224,31 @@ export class PortalSanctuaryAct {
     this.stageGroup = new THREE.Group();
     this.scene.add(this.stageGroup);
 
-    // 1. Clean Fixed Background (Fig 10 / s07_bg_clean) with subtle animated river-ripple & lotus sway!
+    // 1. Clean Fixed Background (Fig 10 / s07_bg_clean) with subtle animated river-ripple & contrast focus!
     const bgTex = loadTexPromise(texLoader, './assets/tableau/s07_bg_clean.webp', maxAniso, this.loadPromises);
     this.bgMat = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: bgTex }, uTime: { value: 0 } },
+      uniforms: { uMap: { value: bgTex }, uTime: { value: 0 }, uSilkK: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `
         uniform sampler2D uMap;
-        uniform float uTime;
+        uniform float uTime, uSilkK;
         varying vec2 vUv;
         void main() {
           vec2 uv = vUv;
-          // Gentle horizontal river shimmer exclusively over the golden lotus pond (left/upper-mid water)
           float pondMask = smoothstep(0.38, 0.55, uv.y) * smoothstep(0.92, 0.72, uv.y) * smoothstep(0.68, 0.42, uv.x);
           uv.x += sin(uv.y * 42.0 - uTime * 1.15 + uv.x * 10.0) * 0.0014 * pondMask;
-          // Subtle right-side cloud mist breath
           float cloudMask = smoothstep(0.55, 0.85, uv.x) * smoothstep(0.30, 0.70, uv.y);
           uv.y += cos(uv.x * 16.0 - uTime * 0.65) * 0.0011 * cloudMask;
 
           vec3 col = texture2D(uMap, clamp(uv, 0.001, 0.999)).rgb;
-          // Subtle sunlit water sparkle on pond ripples
           float glint = pow(max(0.0, sin(uv.x * 58.0 + uTime * 1.4) * cos(uv.y * 46.0 - uTime * 0.9)), 8.0) * pondMask;
           col += vec3(0.98, 0.90, 0.66) * glint * 0.14;
+
+          // As the high-archaic silk lines awaken on all 5 figures, softly deepen the background veil
+          // so the gleaming gold/vermilion gossamer tracery POPs dramatically off the characters!
+          float figFocus = length((vUv - vec2(0.56, 0.48)) * vec2(1.15, 0.95));
+          float dim = mix(1.0, mix(0.84, 0.68, smoothstep(0.18, 0.68, figFocus)), uSilkK);
+          col *= dim;
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -374,10 +377,11 @@ export class PortalSanctuaryAct {
     this.fgMesh.renderOrder = 20;
     this.stageGroup.add(this.fgMesh);
 
-    // 6. HERO FEATURE: Pure-GPU 「高古游丝描」 Crawling Across ALL 5 Characters!
-    // Uses the EXACT same displaceMid / displaceFg vertex math so glowing silk threads
-    // remain 100% locked to breathing robes, flowing shawls, and sleeves at locked 60fps!
-    const makeSilkMat = (isMid) => new THREE.ShaderMaterial({
+    // 6. HERO FEATURE: Dual-Pass Ink-Locked Pure-GPU 「高古游丝描」 Crawling Across ALL 5 Characters!
+    // Pass A (NormalBlending): Crisp burnished antique-gold + cinnabar ink contour hugging exact brushwork.
+    // Pass B (AdditiveBlending): Brilliant racing golden-pearl "春蚕吐丝" light filaments + luminous bloom aura!
+    // Placed at z + 0.001 relative to figure meshes -> ZERO perspective parallax drift!
+    const makeSilkMat = (isMid, isGlowPass) => new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uSilkK: { value: 0 },
@@ -400,43 +404,70 @@ export class PortalSanctuaryAct {
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position + disp, 1.0);
         }
       `,
-      fragmentShader: `
+      fragmentShader: isGlowPass ? `
         uniform float uTime, uSilkK;
         varying float vU, vAcross, vPathId;
 
         void main() {
-          // Progressive scroll reveal along each Gu Kaizhi high-archaic silk stroke
-          float stagger = mod(vPathId, 11.0) * 0.024;
-          float drawLimit = clamp(uSilkK * 1.42 - stagger, 0.14, 1.05);
+          float stagger = mod(vPathId, 11.0) * 0.020;
+          float drawLimit = clamp(uSilkK * 1.45 - stagger, 0.16, 1.06);
           float reveal = 1.0 - smoothstep(drawLimit - 0.08, drawLimit, vU);
           if (reveal < 0.01) discard;
 
-          // Continuous silkworm filament light pulse crawling along every garment fold (春蚕吐丝!)
-          float spd = 0.28 + mod(vPathId, 7.0) * 0.035;
-          float head = mod(uTime * spd + vPathId * 0.19, 1.42) - 0.18;
-          float dHead = head - vU;
-          float trail = smoothstep(0.42, 0.0, dHead) * smoothstep(-0.04, 0.02, dHead);
-          float pulse = sin(clamp(1.0 - dHead / 0.42, 0.0, 1.0) * 3.14159) * step(0.0, dHead) * step(dHead, 0.42);
+          // Twin racing luminous silkworm light heads along every contour fold!
+          float spd = 0.34 + mod(vPathId, 6.0) * 0.042;
+          float h1 = mod(uTime * spd + vPathId * 0.21, 1.32) - 0.14;
+          float h2 = mod(uTime * spd * 0.78 + vPathId * 0.37 + 0.65, 1.32) - 0.14;
+          float d1 = h1 - vU;
+          float d2 = h2 - vU;
+          float p1 = pow(clamp(1.0 - d1 / 0.38, 0.0, 1.0), 1.7) * step(0.0, d1) * step(d1, 0.38);
+          float p2 = pow(clamp(1.0 - d2 / 0.34, 0.0, 1.0), 1.9) * step(0.0, d2) * step(d2, 0.34) * 0.75;
+          float pulse = clamp(p1 + p2, 0.0, 1.25);
 
-          // High-visibility burnished gold & antique amber high-archaic silk stroke (clearly visible over light silk!)
           float absA = abs(vAcross);
           float core = exp(-(absA * absA) * 14.0);
-          float rim = exp(-(absA * absA) * 4.5);
-          float aura = exp(-(absA * absA) * 2.4) * 0.55;
+          float bloom = exp(-(absA * absA) * 2.6) * 0.62;
 
-          // Rich dark burnished amber edge frames the gleaming liquid-gold filament core for crisp museum contrast!
-          vec3 deepAmber = vec3(0.62, 0.34, 0.05);
-          vec3 liquidGold = vec3(0.95, 0.72, 0.22);
-          vec3 jadeAccent = vec3(0.16, 0.64, 0.54);
-          vec3 strokeBase = mix(liquidGold, jadeAccent, step(0.78, fract(vPathId * 0.37)) * 0.45);
-          vec3 hotHead = vec3(1.00, 0.96, 0.78);
+          vec3 goldHalo = vec3(1.00, 0.78, 0.26);
+          vec3 jadeSpark = vec3(0.42, 0.96, 0.80);
+          vec3 pearlHead = vec3(1.00, 0.98, 0.88);
+          vec3 tint = mix(goldHalo, jadeSpark, step(0.82, fract(vPathId * 0.43)) * 0.55);
+          vec3 col = mix(tint, pearlHead, clamp(core * 0.65 + pulse * 0.45, 0.0, 1.0));
 
-          vec3 col = mix(deepAmber, strokeBase, clamp(rim * 0.85, 0.0, 1.0));
-          col = mix(col, hotHead, clamp(core * 0.45 + pulse * 0.82, 0.0, 1.0));
+          float endFade = smoothstep(0.0, 0.035, vU) * smoothstep(1.0, 0.965, vU);
+          float glow = (core * (0.35 + 1.15 * pulse) + bloom * (0.18 + 0.82 * pulse)) * reveal * endFade;
+          if (glow < 0.01) discard;
 
-          float intensity = (0.56 + 0.92 * pulse) * core + (0.42 + 0.55 * trail) * aura;
-          float endFade = smoothstep(0.0, 0.04, vU) * smoothstep(1.0, 0.96, vU);
-          float alpha = clamp(intensity * reveal * endFade, 0.0, 0.96);
+          gl_FragColor = vec4(col * glow * 1.15, clamp(glow, 0.0, 1.0));
+        }
+      ` : `
+        uniform float uTime, uSilkK;
+        varying float vU, vAcross, vPathId;
+
+        void main() {
+          float stagger = mod(vPathId, 11.0) * 0.020;
+          float drawLimit = clamp(uSilkK * 1.45 - stagger, 0.16, 1.06);
+          float reveal = 1.0 - smoothstep(drawLimit - 0.08, drawLimit, vU);
+          if (reveal < 0.01) discard;
+
+          float spd = 0.34 + mod(vPathId, 6.0) * 0.042;
+          float h1 = mod(uTime * spd + vPathId * 0.21, 1.32) - 0.14;
+          float d1 = h1 - vU;
+          float pulse = clamp(1.0 - d1 / 0.38, 0.0, 1.0) * step(0.0, d1) * step(d1, 0.38);
+
+          // Crisp lacquer-gold & dark bronze calligraphy border so linework pops sharply over bright silk!
+          float absA = abs(vAcross);
+          float outerInk = exp(-(absA * absA) * 5.2);
+          float goldCore = exp(-(absA * absA) * 16.0);
+
+          vec3 bronzeInk = vec3(0.46, 0.22, 0.04);
+          vec3 antiqueGold = vec3(0.95, 0.72, 0.20);
+          vec3 hotIvory = vec3(1.00, 0.96, 0.80);
+          vec3 col = mix(bronzeInk, antiqueGold, clamp(goldCore * 1.15, 0.0, 1.0));
+          col = mix(col, hotIvory, pulse * goldCore * 0.75);
+
+          float endFade = smoothstep(0.0, 0.035, vU) * smoothstep(1.0, 0.965, vU);
+          float alpha = clamp((outerInk * 0.68 + goldCore * (0.45 + 0.50 * pulse)) * reveal * endFade, 0.0, 0.96);
           if (alpha < 0.01) discard;
 
           gl_FragColor = vec4(col, alpha);
@@ -444,45 +475,48 @@ export class PortalSanctuaryAct {
       `,
       transparent: true,
       depthWrite: false,
-      blending: THREE.NormalBlending,
+      blending: isGlowPass ? THREE.AdditiveBlending : THREE.NormalBlending,
       side: THREE.DoubleSide,
     });
 
-    this.midSilkMat = makeSilkMat(true);
-    this.fgSilkMat = makeSilkMat(false);
+    this.midSilkBaseMat = makeSilkMat(true, false);
+    this.midSilkGlowMat = makeSilkMat(true, true);
+    this.fgSilkBaseMat = makeSilkMat(false, false);
+    this.fgSilkGlowMat = makeSilkMat(false, true);
 
     this.loadPromises.push(
-      fetch('./assets/tableau/tableau_silk_paths.json')
+      fetch('./assets/tableau/tableau_silk_paths.json?v=20261211b')
         .then((r) => r.json())
         .then((d) => {
           const all = d.paths || [];
           const midPaths = all.filter((x) => x.layer === 'mid').map((x) => x.pts);
           const fgPaths = all.filter((x) => x.layer === 'fg').map((x) => x.pts);
 
-          const midRibbon = this._buildGPUSilkRibbons(midPaths, this.W, this.H, this.midSilkMat, 0.032);
-          if (midRibbon) {
-            midRibbon.position.set(0, 0, 0.17);
-            midRibbon.renderOrder = 15;
-            this.stageGroup.add(midRibbon);
+          // Place silk meshes at z + 0.001 relative to figure meshes -> ZERO perspective parallax offset!
+          const midBase = this._buildGPUSilkRibbons(midPaths, this.W, this.H, this.midSilkBaseMat, 0.032);
+          const midGlow = this._buildGPUSilkRibbons(midPaths, this.W, this.H, this.midSilkGlowMat, 0.072);
+          if (midBase && midGlow) {
+            midBase.position.set(0, 0, 0.141); midBase.renderOrder = 14;
+            midGlow.position.set(0, 0, 0.142); midGlow.renderOrder = 15;
+            this.stageGroup.add(midBase, midGlow);
           }
 
-          const fgRibbon = this._buildGPUSilkRibbons(fgPaths, this.W, this.H, this.fgSilkMat, 0.032);
-          if (fgRibbon) {
-            fgRibbon.position.set(0, 0, 0.37);
-            fgRibbon.renderOrder = 25;
-            this.stageGroup.add(fgRibbon);
+          const fgBase = this._buildGPUSilkRibbons(fgPaths, this.W, this.H, this.fgSilkBaseMat, 0.034);
+          const fgGlow = this._buildGPUSilkRibbons(fgPaths, this.W, this.H, this.fgSilkGlowMat, 0.074);
+          if (fgBase && fgGlow) {
+            fgBase.position.set(0, 0, 0.341); fgBase.renderOrder = 24;
+            fgGlow.position.set(0, 0, 0.342); fgGlow.renderOrder = 25;
+            this.stageGroup.add(fgBase, fgGlow);
           }
         })
         .catch(() => {})
     );
 
-    // 7. Delicate Luminous Jade-Gold Gossamer Filament Linking Cao Zhi's Hand to Luoshen's Raised Jade!
-    const arcPts = [];
-    const pStart = new THREE.Vector3((0.553 - 0.5) * this.W, (0.5 - 0.495) * this.H, 0.40);
-    const pCtrl = new THREE.Vector3((0.602 - 0.5) * this.W, (0.5 - 0.310) * this.H, 0.42);
-    const pEnd = new THREE.Vector3((0.659 - 0.5) * this.W, (0.5 - 0.228) * this.H, 0.22);
+    // 7. Graceful Glowing Jade-Gold Energy Arc Linking Cao Zhi's Hand to Luoshen's Raised Jade
+    const pStart = new THREE.Vector3((0.553 - 0.5) * this.W, (0.5 - 0.495) * this.H, 0.345);
+    const pCtrl = new THREE.Vector3((0.608 - 0.5) * this.W, (0.5 - 0.330) * this.H, 0.28);
+    const pEnd = new THREE.Vector3((0.659 - 0.5) * this.W, (0.5 - 0.228) * this.H, 0.145);
     const arcCurve = new THREE.QuadraticBezierCurve3(pStart, pCtrl, pEnd);
-    for (let i = 0; i <= 48; i++) arcPts.push(arcCurve.getPoint(i / 48));
     this.jadeArcMat = new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 }, uSilkK: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
@@ -490,20 +524,20 @@ export class PortalSanctuaryAct {
         uniform float uTime, uSilkK;
         varying vec2 vUv;
         void main() {
-          float rev = 1.0 - smoothstep(uSilkK * 1.15 - 0.06, uSilkK * 1.15, vUv.x);
-          float pulse = pow(0.5 + 0.5 * sin(vUv.x * 16.0 - uTime * 3.2), 3.0);
-          float crossA = exp(-pow((vUv.y - 0.5) * 3.8, 2.0));
-          vec3 col = mix(vec3(0.32, 0.84, 0.72), vec3(1.0, 0.93, 0.70), pulse);
-          float al = (0.28 + 0.65 * pulse) * crossA * rev * smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
+          float rev = 1.0 - smoothstep(uSilkK * 1.18 - 0.08, uSilkK * 1.18, vUv.x);
+          float pulse = pow(0.5 + 0.5 * sin(vUv.x * 14.0 - uTime * 3.4), 2.5);
+          float crossA = exp(-pow((vUv.y - 0.5) * 3.4, 2.0));
+          vec3 col = mix(vec3(0.18, 0.72, 0.58), vec3(1.0, 0.90, 0.56), pulse);
+          float al = (0.38 + 0.62 * pulse) * crossA * rev * smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
           if (al < 0.01) discard;
-          gl_FragColor = vec4(col, al);
+          gl_FragColor = vec4(col, al * 0.82);
         }
       `,
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
     });
-    const arcMesh = new THREE.Mesh(new THREE.TubeGeometry(arcCurve, 56, 0.026, 6, false), this.jadeArcMat);
+    const arcMesh = new THREE.Mesh(new THREE.TubeGeometry(arcCurve, 56, 0.038, 6, false), this.jadeArcMat);
     arcMesh.renderOrder = 28;
     this.stageGroup.add(arcMesh);
 
@@ -671,12 +705,17 @@ export class PortalSanctuaryAct {
       c.mesh.rotation.z = Math.sin(elapsed * 0.55 + c.ph) * 0.045;
     }
 
-    // Pure-GPU High-Archaic Silk Lines crawling across ALL 5 characters (0 stutter!)
-    const silkK = smoothstep(0.05, 0.72, localP);
-    this.midSilkMat.uniforms.uTime.value = elapsed;
-    this.midSilkMat.uniforms.uSilkK.value = silkK;
-    this.fgSilkMat.uniforms.uTime.value = elapsed;
-    this.fgSilkMat.uniforms.uSilkK.value = silkK;
+    // Dual-Pass Ink-Locked Pure-GPU High-Archaic Silk Lines crawling across ALL 5 characters (0 stutter!)
+    const silkK = smoothstep(0.04, 0.68, localP);
+    this.bgMat.uniforms.uSilkK.value = silkK;
+    this.midSilkBaseMat.uniforms.uTime.value = elapsed;
+    this.midSilkBaseMat.uniforms.uSilkK.value = silkK;
+    this.midSilkGlowMat.uniforms.uTime.value = elapsed;
+    this.midSilkGlowMat.uniforms.uSilkK.value = silkK;
+    this.fgSilkBaseMat.uniforms.uTime.value = elapsed;
+    this.fgSilkBaseMat.uniforms.uSilkK.value = silkK;
+    this.fgSilkGlowMat.uniforms.uTime.value = elapsed;
+    this.fgSilkGlowMat.uniforms.uSilkK.value = silkK;
     this.jadeArcMat.uniforms.uTime.value = elapsed;
     this.jadeArcMat.uniforms.uSilkK.value = silkK;
 
@@ -778,7 +817,105 @@ export class StarrySilkLineAct {
       this.plates.push({ mesh, mat, basePos, t, phase: i * 1.25 });
     }
 
-    // 3. Starry Indigo Cosmos Motes spanning the full extended gallery
+    // 3. Multi-Scale, Varying-Opacity Floating《洛神赋图》Constellation in the Deep Cosmos (40 Paintings!)
+    this.cosmosCards = [];
+    const cosmosFS = `
+      uniform sampler2D uMap;
+      uniform float uOpacity;
+      uniform float uDepthTint;
+      varying vec2 vUv;
+      void main() {
+        vec3 rgb = texture2D(uMap, vUv).rgb;
+        // Soft atmospheric indigo integration for deeper paintings + subtle gold hairline border
+        rgb = mix(rgb, rgb * vec3(0.68, 0.76, 0.94), uDepthTint);
+        float edge = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+        float rim = smoothstep(0.022, 0.008, edge);
+        rgb = mix(rgb, vec3(0.84, 0.68, 0.34), rim * 0.45);
+        float softEdge = smoothstep(0.0, 0.025, edge);
+        gl_FragColor = vec4(rgb, uOpacity * softEdge);
+      }
+    `;
+
+    // Deterministic RNG for rich balanced composition across all 3 depth strata
+    let cSeed = 882026;
+    const cRng = () => {
+      cSeed = (cSeed + 0x6D2B79F5) | 0;
+      let t = Math.imul(cSeed ^ (cSeed >>> 15), 1 | cSeed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+
+    this.loadPromises.push(
+      fetch('./assets/cosmos/manifest.json?v=20261211b')
+        .then((r) => r.json())
+        .then((items) => {
+          if (!Array.isArray(items) || !items.length) return;
+          const subPromises = [];
+          const cardTexs = items.map((it) => ({
+            tex: loadTexPromise(texLoader, `./assets/cosmos/${it.file}`, maxAniso, subPromises),
+            aspect: it.aspect || 1.6,
+          }));
+
+          const TOTAL_BG_CARDS = 40;
+          for (let i = 0; i < TOTAL_BG_CARDS; i++) {
+            const src = cardTexs[i % cardTexs.length];
+            const tier = i % 3; // 0: far grand mural, 1: mid medium scroll, 2: near-bg intimate card
+            const x = -10.0 + (i / (TOTAL_BG_CARDS - 1)) * 114.0 + (cRng() - 0.5) * 3.4;
+            const yBand = (i % 2 === 0 ? 1 : -1) * (1.2 + cRng() * 3.9);
+            const y = yBand + (cRng() - 0.5) * 1.4;
+            const z = tier === 0
+              ? (-13.5 + cRng() * 3.0)
+              : (tier === 1 ? (-8.8 + cRng() * 2.6) : (-5.2 + cRng() * 2.0));
+
+            // Varied sizes (large distant murals, medium scrolls, small jewel detail plates!)
+            const baseW = tier === 0
+              ? (6.2 + cRng() * 2.8)
+              : (tier === 1 ? (3.5 + cRng() * 1.9) : (2.1 + cRng() * 1.2));
+            const w = src.aspect < 1.0 ? baseW * 0.68 : baseW;
+            const h = w / src.aspect;
+
+            // Varied opacities (deeper = mistier & softer; closer = clearer yet still subordinate to hero plates!)
+            const opacity = tier === 0
+              ? (0.14 + cRng() * 0.12)
+              : (tier === 1 ? (0.24 + cRng() * 0.18) : (0.36 + cRng() * 0.22));
+            const depthTint = tier === 0 ? 0.58 : (tier === 1 ? 0.34 : 0.14);
+
+            const mat = new THREE.ShaderMaterial({
+              uniforms: {
+                uMap: { value: src.tex },
+                uTime: { value: 0 },
+                uSeed: { value: i * 1.37 },
+                uOpacity: { value: opacity },
+                uDepthTint: { value: depthTint },
+              },
+              vertexShader: plateVS,
+              fragmentShader: cosmosFS,
+              transparent: true,
+              depthWrite: false,
+              side: THREE.DoubleSide,
+            });
+
+            const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 8, 6), mat);
+            const basePos = new THREE.Vector3(x, y, z);
+            mesh.position.copy(basePos);
+            mesh.rotation.z = (cRng() - 0.5) * 0.08;
+            mesh.renderOrder = tier;
+            this.world.add(mesh);
+            this.cosmosCards.push({
+              mesh,
+              mat,
+              basePos,
+              baseOpacity: opacity,
+              phase: cRng() * 6.28,
+              driftSpeed: 0.45 + cRng() * 0.45,
+            });
+          }
+          return Promise.all(subPromises);
+        })
+        .catch(() => {})
+    );
+
+    // 4. Starry Indigo Cosmos Motes spanning the full extended gallery
     const starCount = 720;
     const sp = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
@@ -825,6 +962,19 @@ export class StarrySilkLineAct {
       pl.mesh.rotation.x = -ptr.y * 0.07;
     }
 
+    for (const c of this.cosmosCards) {
+      const distX = Math.abs(camX - c.basePos.x);
+      c.mesh.visible = distX < 38.0;
+      if (!c.mesh.visible) continue;
+      c.mat.uniforms.uTime.value = elapsed;
+      // Gentle breathing opacity + floating parallax drift across depth
+      const breathe = 0.86 + 0.14 * Math.sin(elapsed * c.driftSpeed + c.phase);
+      const distFade = 1.0 - smoothstep(22.0, 38.0, distX);
+      c.mat.uniforms.uOpacity.value = c.baseOpacity * breathe * distFade;
+      c.mesh.position.y = c.basePos.y + Math.sin(elapsed * c.driftSpeed + c.phase) * 0.22;
+      c.mesh.rotation.y = clamp((camX - c.basePos.x) * 0.018, -0.22, 0.22) + ptr.x * 0.05;
+    }
+
     renderer.setRenderTarget(targetRT);
     renderer.setClearColor(0x060e20, 1);
     renderer.clear(true, true, true);
@@ -865,13 +1015,18 @@ export class RollerFinaleAct {
           float px = abs(vUv.x - 0.5);
           float py = abs(vUv.y - 0.5);
 
-          // Wide museum handscroll window matching exact ~4.15:1 character scroll proportions (zero stretch!)
-          vec2 boxMin = vec2(0.05, 0.265);
-          vec2 boxMax = vec2(0.95, 0.735);
+          // Exact 1:1 Aspect-Locked Scroll Framing (ZERO stretch/squeeze on 4:3, 16:9, 21:9, or 32:9 screens!)
+          // Our panoramic character scroll texture is 3600x480 -> natural full aspect ratio = 7.50:1!
+          float mountMargin = 0.088;
+          float boxH = 0.50;
+          float maxBoxW = min(0.90, (0.96 * 7.50 * boxH * (1.0 - 2.0 * mountMargin)) / max(0.5, uAspect));
+          float boxW = max(0.45, maxBoxW);
+          vec2 boxMin = vec2(0.5 - boxW * 0.5, 0.5 - boxH * 0.5);
+          vec2 boxMax = vec2(0.5 + boxW * 0.5, 0.5 + boxH * 0.5);
 
           if (vUv.x < boxMin.x || vUv.x > boxMax.x || vUv.y < boxMin.y || vUv.y > boxMax.y) {
-            float border = smoothstep(0.0035, 0.0, abs(max(px - 0.466, py - 0.256)));
-            vec3 outCol = mix(paper, vec3(0.07, 0.26, 0.54), border * 0.22);
+            float border = smoothstep(0.0032, 0.0, abs(max(px - (boxW * 0.5 + 0.016), py - (boxH * 0.5 + 0.020))));
+            vec3 outCol = mix(paper, vec3(0.07, 0.26, 0.54), border * 0.20);
             gl_FragColor = vec4(outCol, 1.0);
             return;
           }
@@ -879,19 +1034,22 @@ export class RollerFinaleAct {
           vec2 uv = (vUv - boxMin) / (boxMax - boxMin);
           float p = clamp(uPhase, 0.0, 1.0);
 
+          // Compute exact 1:1 undistorted horizontal texture window matching the viewport's inner pixel aspect!
+          float innerScreenAspect = (boxW * uAspect) / (boxH * (1.0 - 2.0 * mountMargin));
+          float uSpan = clamp(innerScreenAspect / 7.50, 0.22, 0.96);
+          float uRight = 0.985;
+          float uLeft = max(0.015, uRight - uSpan);
+
           // Traditional Chinese Handscroll: UNROLLS AT STRICT CONSTANT SPEED FROM RIGHT TO LEFT!
-          // p=0 -> roller at far right (0.972), scroll rolled up.
-          // p=1 -> roller reaches far left (0.024), 100% of character painting completely unfurled!
-          float radius = mix(0.046, 0.024, p);
+          float radius = mix(0.044, 0.022, p);
           float axisX = mix(0.972, 0.024, p);
           float leftEdge = axisX - radius;
           float rightEdge = axisX + radius;
-          float mountMargin = 0.090;
           bool inKnob = (uv.y < mountMargin || uv.y > 1.0 - mountMargin);
 
-          // Stationary silk painting on the desk (u in [0.325, 0.965] -> gives leftmost Luoshen clean silk margin!)
+          // True 1:1 aspect-locked stationary silk painting on the desk (zero distortion!)
           float innerY = clamp((uv.y - mountMargin) / (1.0 - 2.0 * mountMargin), 0.001, 0.999);
-          float artU = clamp(mix(0.325, 0.965, uv.x), 0.001, 0.999);
+          float artU = clamp(mix(uLeft, uRight, uv.x), 0.001, 0.999);
 
           vec3 col;
 
@@ -923,7 +1081,7 @@ export class RollerFinaleAct {
               col = mix(rosewood, jadeCap, tip * 0.88) * (0.44 + 0.78 * light) + vec3(0.28, 0.23, 0.18) * spec;
             } else {
               float arc = (1.570796 - theta) * radius;
-              float wrapU = clamp(mix(0.325, 0.965, rightEdge - arc * 0.68), 0.001, 0.999);
+              float wrapU = clamp(mix(uLeft, uRight, rightEdge - arc * 0.68), 0.001, 0.999);
               vec3 painted = texture2D(tArt, vec2(wrapU, innerY)).rgb;
               float backBlend = smoothstep(0.35, -0.45, dx);
               vec3 silkBack = vec3(0.86, 0.79, 0.65) + sin(theta * 6.0 - p * 34.0) * 0.020;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { MediaRoomAct, SpottedTunnelAct, LayeredScrollAct, FourRingsAct } from './acts-1-to-4.js?v=20261211b';
-import { DotscapeAct, PortalSanctuaryAct, StarrySilkLineAct, RollerFinaleAct } from './acts-5-to-8.js?v=20261211e';
+import { MediaRoomAct, SpottedTunnelAct, LayeredScrollAct, FourRingsAct } from './acts-1-to-4.js?v=20261211g';
+import { DotscapeAct, PortalSanctuaryAct, StarrySilkLineAct, RollerFinaleAct } from './acts-5-to-8.js?v=20261211g';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -10,21 +10,37 @@ const smoothstep = (a, b, x) => {
 };
 
 // ============================================================================
-// 8 CONTINUOUS ACTS & CURATED 3-MINUTE (180s) CINEMATIC PACING TIMELINE
-// 轻重缓急：14s轻启 -> 12s疾穿 -> 48s舒展主卷 -> 16s悬环 -> 20s像素赠佩 -> 22s游丝慢品 -> 30s星海 -> 18s紫檀落卷 = 180s (3:00)
+// 8 CONTINUOUS ACTS & USER-CURATED 2:14 (134s) CINEMATIC PACING TIMELINE
+// Default (easeStop ON, 1.00x): 7s -> 6s -> 60s -> 8s -> 12s -> 11s -> 23s -> 8s = 2:14
 // Transition types:
 //   0=inkBloom, 1=portalExpand, 2=cloudWave, 4=fastSilkCurtain,
 //   5=scrollToRing, 6=ringToPixel, 7=jadeZoomPortal
 // ============================================================================
 const TIMELINE = [
-  { name: '一 · 演播室环卷', start: 0.000, end: 0.088, center: 0.036, tone: 'dark',  transOut: 1, baseSec: 14 },
-  { name: '二 · 粒子漩涡',   start: 0.068, end: 0.160, center: 0.114, tone: 'dark',  transOut: 0, baseSec: 12 },
-  { name: '三 · 十二幕长卷', start: 0.138, end: 0.376, center: 0.256, tone: 'light', transOut: 5, baseSec: 48 },
-  { name: '四 · 洛神四环',   start: 0.352, end: 0.464, center: 0.408, tone: 'dark',  transOut: 6, baseSec: 16 },
-  { name: '五 · 像素叙事',   start: 0.440, end: 0.588, center: 0.514, tone: 'dark',  transOut: 7, baseSec: 20 },
-  { name: '六 · 游丝活画',   start: 0.562, end: 0.688, center: 0.625, tone: 'light', transOut: 4, baseSec: 22 },
-  { name: '七 · 星河长廊',   start: 0.662, end: 0.892, center: 0.777, tone: 'dark',  transOut: 2, baseSec: 30 },
-  { name: '八 · 紫檀卷轴',   start: 0.868, end: 1.000, center: 0.945, tone: 'light', transOut: 0, baseSec: 18 },
+  { name: '一 · 演播室环卷', start: 0.000, end: 0.088, center: 0.036, tone: 'dark',  transOut: 1, baseSec: 5.00 },
+  { name: '二 · 粒子漩涡',   start: 0.068, end: 0.160, center: 0.114, tone: 'dark',  transOut: 0, baseSec: 4.29 },
+  { name: '三 · 十二幕长卷', start: 0.138, end: 0.376, center: 0.256, tone: 'light', transOut: 5, baseSec: 47.00 },
+  { name: '四 · 洛神四环',   start: 0.352, end: 0.464, center: 0.408, tone: 'dark',  transOut: 6, baseSec: 5.71 },
+  { name: '五 · 像素叙事',   start: 0.440, end: 0.588, center: 0.514, tone: 'dark',  transOut: 7, baseSec: 9.09 },
+  { name: '六 · 游丝活画',   start: 0.562, end: 0.688, center: 0.625, tone: 'dark',  transOut: 4, baseSec: 7.86 },
+  { name: '七 · 星河长廊',   start: 0.662, end: 0.896, center: 0.777, tone: 'dark',  transOut: 2, baseSec: 17.65 },
+  { name: '八 · 紫檀卷轴',   start: 0.858, end: 1.000, center: 0.945, tone: 'light', transOut: 0, baseSec: 6.08 },
+];
+
+// Curated Calligraphic Verses for Act 3's 12 Handscroll Scenes (Pure Calligraphy, Zero Red Seals)
+const SCROLL_POETRY = [
+  { verse: '日既西倾，车殆马烦', verse2: '余从京域，言归东藩，背伊阙，越轘辕', pos: 'top-left' },
+  { verse: '容与乎阳林，流眄乎洛川', verse2: '尔乃税驾乎蘅皋，秣驷乎芝田', pos: 'bottom-left' },
+  { verse: '睹一丽人，于岩之畔', verse2: '精移神骇，忽焉思散，俯则未察，仰以殊观', pos: 'top-right' },
+  { verse: '仿佛兮若轻云之蔽月', verse2: '飘飖兮若流风之回雪，翩若惊鸿，婉若游龙', pos: 'vertical-left' },
+  { verse: '凌波微步，罗袜生尘', verse2: '动无常则，若危若安；进止难期，若往若还', pos: 'vertical-left' },
+  { verse: '托微波而通辞', verse2: '无良媒以接欢兮，愿诚素之先达', pos: 'top-left' },
+  { verse: '解玉佩以要之', verse2: '抗琼珶以和予兮，指潜渊而为期', pos: 'top-left' },
+  { verse: '神光离合，乍阴乍阳', verse2: '竦轻躯以鹤立，若将飞而未翔', pos: 'bottom-right' },
+  { verse: '戏清流，翔神渚', verse2: '采明珠，拾翠羽；从南湘之二妃，携汉滨之游女', pos: 'vertical-left' },
+  { verse: '六龙俨其齐首，载云车之容裔', verse2: '屏翳收风，川后静波，冯夷鸣鼓', pos: 'vertical-left' },
+  { verse: '浮长川而忘反，思绵绵而增慕', verse2: '夜耿耿而不寐，沾繁霜而至曙', pos: 'bottom-right' },
+  { verse: '背下陵高，足往神留', verse2: '遗情想像，顾望怀愁', pos: 'vertical-right' },
 ];
 
 // Exact contiguous primary-act intervals matching resolveTimeline() handoffs (sum = 1.000)
@@ -63,6 +79,9 @@ const easeStopHint = document.getElementById('easeStopHint');
 const paceSaveBtn = document.getElementById('paceSave');
 const paceResetBtn = document.getElementById('paceReset');
 const paceToast = document.getElementById('paceToast');
+const scrollPoetryCard = document.getElementById('scrollPoetryCard');
+const scrollPoetryMain = document.getElementById('scrollPoetryMain');
+const scrollPoetrySub = document.getElementById('scrollPoetrySub');
 
 const ORIGINAL_TITLE = document.title;
 
@@ -193,15 +212,20 @@ const compMat = new THREE.ShaderMaterial({
           col = mix(col, vec3(0.95, 0.91, 0.82), rim * 0.72);
 
         } else if (uTransType == 2) {
-          // 2 · Rising Six-Dynasties Organic Cloud Wave (Sleep Well Phone->Chapter Wave!)
-          float wave = sin(vUv.x * 7.5 + uTime * 0.7) * 0.055 + cos(vUv.x * 13.0 - b * 4.0) * 0.028;
-          float yLine = mix(-0.16, 1.18, b) + wave;
-          float m = smoothstep(yLine + 0.05, yLine - 0.05, vUv.y);
-          float rim = smoothstep(0.055, 0.0, abs(vUv.y - yLine)) * sin(b * 3.14159);
-          vec3 colA = texture2D(tA, vUv).rgb;
-          vec3 colB = texture2D(tB, vUv).rgb;
-          col = mix(colA, colB, m);
-          col = mix(col, vec3(0.89, 0.70, 0.32), rim * 0.55);
+          // 2 · Silky Feathered Six-Dynasties Cloud-Mist Lift (Act 7 Starfield -> Act 8 Rosewood Scroll!)
+          float eB = smoothstep(0.0, 1.0, b);
+          float wave = sin(vUv.x * 5.8 + uTime * 0.55) * 0.048 + cos(vUv.x * 10.5 - eB * 3.0) * 0.022;
+          float yLine = mix(-0.24, 1.24, eB) + wave;
+          float m = smoothstep(yLine + 0.18, yLine - 0.16, vUv.y);
+          float mistGlow = smoothstep(0.24, 0.0, abs(vUv.y - yLine)) * sin(eB * 3.14159);
+          // Subtle soft upward arrival float for Act 8 silk paper so entry feels weightless & fluid!
+          vec2 uvA = vec2(vUv.x, clamp(vUv.y + eB * 0.025, 0.001, 0.999));
+          vec2 uvB = vec2(vUv.x, clamp(vUv.y - (1.0 - eB) * 0.040, 0.001, 0.999));
+          vec3 colA = texture2D(tA, uvA).rgb;
+          vec3 colB = texture2D(tB, uvB).rgb;
+          float crossSoft = smoothstep(0.18, 0.94, eB) * 0.28;
+          col = mix(colA, colB, clamp(max(m, crossSoft), 0.0, 1.0));
+          col = mix(col, vec3(0.95, 0.87, 0.68), mistGlow * 0.42);
 
         } else if (uTransType == 3) {
           // 3 · Dot-Matrix Crystallization Dissolve (4 Rings -> Luminous Dotscape!)
@@ -345,7 +369,7 @@ function warmupAllActsGPU() {
   for (let i = 0; i < ACTS.length; i++) {
     try {
       renderer.compile(ACTS[i].scene, ACTS[i].camera);
-      const samples = (i === 2 || i === 6) ? [0.05, 0.35, 0.65, 0.95] : [0.25];
+      const samples = (i === 2 || i === 6) ? [0.05, 0.35, 0.65, 0.95] : (i === 7 ? [0.0, 0.35, 0.75] : [0.25]);
       for (const sp of samples) {
         ACTS[i].render(renderer, warmRT, 0.016, 0.1, sp, zeroPtr);
       }
@@ -418,13 +442,13 @@ soundBtn.addEventListener('click', () => setAudio(!audioOn));
 autoBtn.addEventListener('click', () => setAutoGlide(!autoGlide));
 
 // ============================================================================
-// PERSISTENT PER-ACT SPEED & EASE-STOP CONTROLLER (3:00 Curated Default!)
+// PERSISTENT PER-ACT SPEED & EASE-STOP CONTROLLER (2:14 Curated Default!)
 // ============================================================================
-const PACING_STORAGE_KEY = 'luoshen_voyage_pacing_v2';
+const PACING_STORAGE_KEY = 'luoshen_voyage_pacing_v3';
 const DEFAULT_SPEEDS = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
 let pacingConfig = {
   speeds: [...DEFAULT_SPEEDS],
-  easeStop: false,
+  easeStop: true,
 };
 
 function findPrimaryActForProgress(p) {
@@ -434,8 +458,7 @@ function findPrimaryActForProgress(p) {
   return ACT_BOUNDS.length - 1;
 }
 
-function getAutoDpPerSec(p) {
-  const idx = findPrimaryActForProgress(p);
+function getActRawDpPerSec(idx, p) {
   const mult = pacingConfig.speeds[idx] ?? 1.0;
   const targetSec = TIMELINE[idx].baseSec / Math.max(0.1, mult);
   let dpPerSec = ACT_BOUNDS[idx].span / Math.max(0.5, targetSec);
@@ -448,11 +471,24 @@ function getAutoDpPerSec(p) {
   return dpPerSec;
 }
 
+function getAutoDpPerSec(p) {
+  const idx = findPrimaryActForProgress(p);
+  let v = getActRawDpPerSec(idx, p);
+  // Smooth velocity cross-blend across act boundaries (+/-0.012) -> ZERO abrupt speed jumps entering Act 8 or any act!
+  const hw = 0.012;
+  if (idx > 0 && p - ACT_BOUNDS[idx].pStart < hw) {
+    const t = smoothstep(-hw, hw, p - ACT_BOUNDS[idx].pStart);
+    v = lerp(getActRawDpPerSec(idx - 1, p), v, t);
+  } else if (idx < ACT_BOUNDS.length - 1 && ACT_BOUNDS[idx].pEnd - p < hw) {
+    const t = smoothstep(-hw, hw, p - ACT_BOUNDS[idx].pEnd);
+    v = lerp(v, getActRawDpPerSec(idx + 1, p), t);
+  }
+  return v;
+}
+
 function estimateActSec(idx) {
-  const mult = pacingConfig.speeds[idx] ?? 1.0;
-  if (!pacingConfig.easeStop) return TIMELINE[idx].baseSec / Math.max(0.1, mult);
   const b = ACT_BOUNDS[idx];
-  const steps = 24;
+  const steps = 40;
   const dp = b.span / steps;
   let sum = 0;
   for (let k = 0; k < steps; k++) {
@@ -585,9 +621,9 @@ document.addEventListener('pointerdown', (e) => {
 if (paceSaveBtn) paceSaveBtn.addEventListener('click', () => savePacingConfig());
 if (paceResetBtn) {
   paceResetBtn.addEventListener('click', () => {
-    pacingConfig = { speeds: [...DEFAULT_SPEEDS], easeStop: false };
+    pacingConfig = { speeds: [...DEFAULT_SPEEDS], easeStop: true };
     applyPacingToUI();
-    savePacingConfig('已恢复 3:00 默认节奏并保存');
+    savePacingConfig('已恢复 2:14 默认节奏并保存');
   });
 }
 
@@ -788,6 +824,57 @@ function resolveTimeline(p) {
   return { idxA: 7, localA: 1, idxB: -1, localB: 0, blend: 0, transType: 0 };
 }
 
+let activePoetryIdx = -1;
+function updateScrollPoetry(state) {
+  if (!scrollPoetryCard || !revealStarted) return;
+  let act3Vis = 0;
+  let act3Local = 0;
+  if (state.idxA === 2) {
+    act3Vis = 1 - state.blend;
+    act3Local = state.localA;
+  } else if (state.idxB === 2) {
+    act3Vis = state.blend;
+    act3Local = state.localB;
+  }
+  // Hide cleanly outside Act 3 or during transitions
+  if (act3Vis < 0.04 || act3Local > 0.905) {
+    scrollPoetryCard.style.opacity = '0';
+    scrollPoetryCard.style.visibility = 'hidden';
+    return;
+  }
+
+  const fIdx = typeof scrollAct.activeSceneFloat === 'number'
+    ? scrollAct.activeSceneFloat
+    : clamp((act3Local - 0.095) / 0.800, 0, 1) * (SCROLL_POETRY.length - 1);
+  const nearest = clamp(Math.round(fIdx), 0, SCROLL_POETRY.length - 1);
+  const dist = Math.abs(fIdx - nearest);
+
+  // Smooth ink-mist appear & dissolve around each scene's focal center (JS smoothstep requires lo < hi!)
+  const sceneAlpha = 1.0 - smoothstep(0.16, 0.46, dist);
+  const edgeFade = smoothstep(0.04, 0.11, act3Local) * (1.0 - smoothstep(0.855, 0.915, act3Local));
+  const alpha = sceneAlpha * smoothstep(0.04, 0.35, act3Vis) * edgeFade;
+
+  if (alpha < 0.008) {
+    scrollPoetryCard.style.opacity = '0';
+    scrollPoetryCard.style.visibility = 'hidden';
+    return;
+  }
+
+  if (nearest !== activePoetryIdx) {
+    activePoetryIdx = nearest;
+    const item = SCROLL_POETRY[nearest];
+    scrollPoetryCard.dataset.pos = item.pos;
+    scrollPoetryMain.textContent = item.verse;
+    scrollPoetrySub.textContent = item.verse2;
+  }
+
+  const inv = 1 - alpha;
+  scrollPoetryCard.style.visibility = 'visible';
+  scrollPoetryCard.style.opacity = alpha.toFixed(3);
+  scrollPoetryCard.style.filter = inv > 0.02 ? `blur(${(inv * 10).toFixed(2)}px)` : 'none';
+  scrollPoetryCard.style.transform = `translate3d(0, ${(inv * 16).toFixed(2)}px, 0)`;
+}
+
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastTime) * 0.001);
@@ -843,6 +930,9 @@ function animate(now) {
   if (state.idxB >= 0 && state.blend > 0.001) {
     ACTS[state.idxB].render(renderer, rtB, dt, elapsed, state.localB, ptrSmooth);
   }
+
+  // Update Act 3 Calligraphic Poetry Overlay (synced directly to live scroll camera!)
+  updateScrollPoetry(state);
 
   // Master Compositor Pass to Screen
   renderer.setRenderTarget(null);

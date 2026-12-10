@@ -224,14 +224,14 @@ export class PortalSanctuaryAct {
     this.stageGroup = new THREE.Group();
     this.scene.add(this.stageGroup);
 
-    // 1. Clean Fixed Background (Fig 10 / s07_bg_clean) with subtle animated river-ripple shimmer!
+    // 1. Clean Fixed Background (Fig 10 / s07_bg_clean) with smooth dusk darkening so glowing silk lines shine!
     const bgTex = loadTexPromise(texLoader, './assets/tableau/s07_bg_clean.webp', maxAniso, this.loadPromises);
     this.bgMat = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: bgTex }, uTime: { value: 0 } },
+      uniforms: { uMap: { value: bgTex }, uTime: { value: 0 }, uDarken: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `
         uniform sampler2D uMap;
-        uniform float uTime;
+        uniform float uTime, uDarken;
         varying vec2 vUv;
         void main() {
           vec2 uv = vUv;
@@ -242,7 +242,13 @@ export class PortalSanctuaryAct {
 
           vec3 col = texture2D(uMap, clamp(uv, 0.001, 0.999)).rgb;
           float glint = pow(max(0.0, sin(uv.x * 58.0 + uTime * 1.4) * cos(uv.y * 46.0 - uTime * 0.9)), 8.0) * pondMask;
-          col += vec3(0.98, 0.90, 0.66) * glint * 0.14;
+          col += vec3(0.98, 0.90, 0.66) * glint * mix(0.14, 0.06, uDarken);
+
+          // Nocturnal dusk museum dimming: gently lower backdrop luminosity & add soft vignette so silk lines gleam!
+          float figFocus = length((vUv - vec2(0.56, 0.50)) * vec2(1.12, 0.96));
+          float dim = mix(1.0, mix(0.45, 0.28, smoothstep(0.16, 0.72, figFocus)), uDarken);
+          vec3 duskTint = mix(vec3(1.0), vec3(0.78, 0.82, 0.95), uDarken * 0.48);
+          col = col * dim * duskTint;
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -258,7 +264,7 @@ export class PortalSanctuaryAct {
     const craneBTex = loadTexPromise(texLoader, './assets/tableau/crane_b.webp', maxAniso, this.loadPromises);
     const makeCrane = (tex, x, y, w, h, ph) => {
       const mat = new THREE.ShaderMaterial({
-        uniforms: { uMap: { value: tex }, uTime: { value: 0 }, uPhase: { value: ph } },
+        uniforms: { uMap: { value: tex }, uTime: { value: 0 }, uPhase: { value: ph }, uDarken: { value: 0 } },
         vertexShader: `
           uniform float uTime, uPhase;
           varying vec2 vUv;
@@ -273,10 +279,12 @@ export class PortalSanctuaryAct {
         `,
         fragmentShader: `
           uniform sampler2D uMap;
+          uniform float uDarken;
           varying vec2 vUv;
           void main() {
             vec4 c = texture2D(uMap, vUv);
             if (c.a < 0.04) discard;
+            c.rgb *= mix(1.0, 0.42, uDarken) * mix(vec3(1.0), vec3(0.84, 0.88, 0.98), uDarken * 0.4);
             gl_FragColor = c;
           }
         `,
@@ -312,7 +320,7 @@ export class PortalSanctuaryAct {
     // 4. Mid Layer: Luoshen + Left Maid + Right Maid + Canopy + Cresting Waves (64x48 Living 2D Mesh!)
     const midTex = loadTexPromise(texLoader, '../luoshen-scroll/art/v3/s07_mid.webp', maxAniso, this.loadPromises);
     this.midMat = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: midTex }, uTime: { value: 0 } },
+      uniforms: { uMap: { value: midTex }, uTime: { value: 0 }, uDarken: { value: 0 } },
       vertexShader: `
         uniform float uTime;
         varying vec2 vUv;
@@ -325,10 +333,13 @@ export class PortalSanctuaryAct {
       `,
       fragmentShader: `
         uniform sampler2D uMap;
+        uniform float uDarken;
         varying vec2 vUv;
         void main() {
           vec4 tx = texture2D(uMap, vUv);
           if (tx.a < 0.015) discard;
+          // Soft twilight dim on characters so fine luminous silk lines stand out cleanly!
+          tx.rgb *= mix(1.0, 0.54, uDarken) * mix(vec3(1.0), vec3(0.86, 0.88, 0.96), uDarken * 0.35);
           gl_FragColor = tx;
         }
       `,
@@ -343,7 +354,7 @@ export class PortalSanctuaryAct {
     // 5. Foreground Layer: Cao Zhi + Red Attendant + Floral Bank (64x48 Living 2D Mesh!)
     const fgTex = loadTexPromise(texLoader, '../luoshen-scroll/art/v3/s07_fg.webp', maxAniso, this.loadPromises);
     this.fgMat = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: fgTex }, uTime: { value: 0 } },
+      uniforms: { uMap: { value: fgTex }, uTime: { value: 0 }, uDarken: { value: 0 } },
       vertexShader: `
         uniform float uTime;
         varying vec2 vUv;
@@ -356,10 +367,12 @@ export class PortalSanctuaryAct {
       `,
       fragmentShader: `
         uniform sampler2D uMap;
+        uniform float uDarken;
         varying vec2 vUv;
         void main() {
           vec4 tx = texture2D(uMap, vUv);
           if (tx.a < 0.015) discard;
+          tx.rgb *= mix(1.0, 0.56, uDarken) * mix(vec3(1.0), vec3(0.88, 0.89, 0.96), uDarken * 0.32);
           gl_FragColor = tx;
         }
       `,
@@ -371,11 +384,13 @@ export class PortalSanctuaryAct {
     this.fgMesh.renderOrder = 20;
     this.stageGroup.add(this.fgMesh);
 
-    // 6. HERO FEATURE: Restrained, Classical Single-Pass Pure-GPU 「高古游丝描」 Across ALL 5 Characters!
+    // 6. HERO FEATURE: Luminous Fine Continuous 「高古游丝描」 Glowing Over Dusk-Darkened Painting!
+    // Unbroken slender golden-ivory silk threads with gentle smooth shimmer (zero chunky blobs!)
     const makeSilkMat = (isMid) => new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uSilkK: { value: 0 },
+        uDarken: { value: 0 },
       },
       vertexShader: `
         attribute float aU;
@@ -396,47 +411,42 @@ export class PortalSanctuaryAct {
         }
       `,
       fragmentShader: `
-        uniform float uTime, uSilkK;
+        uniform float uTime, uSilkK, uDarken;
         varying float vU, vAcross, vPathId;
 
         void main() {
-          float stagger = mod(vPathId, 11.0) * 0.024;
-          float drawLimit = clamp(uSilkK * 1.42 - stagger, 0.14, 1.05);
+          float stagger = mod(vPathId, 11.0) * 0.022;
+          float drawLimit = clamp(uSilkK * 1.44 - stagger, 0.16, 1.06);
           float reveal = 1.0 - smoothstep(drawLimit - 0.08, drawLimit, vU);
           if (reveal < 0.01) discard;
 
-          // Gentle, understated continuous silkworm sheen (zero gaudy bright blobs!)
-          float spd = 0.28 + mod(vPathId, 7.0) * 0.035;
-          float head = mod(uTime * spd + vPathId * 0.19, 1.42) - 0.18;
-          float dHead = head - vU;
-          float trail = smoothstep(0.42, 0.0, dHead) * smoothstep(-0.04, 0.02, dHead);
-          float pulse = sin(clamp(1.0 - dHead / 0.42, 0.0, 1.0) * 3.14159) * step(0.0, dHead) * step(dHead, 0.42);
+          // Smooth continuous flowing sheen along the unbroken fine curve (zero sharp arrowhead blobs!)
+          float spd = 1.65 + mod(vPathId, 6.0) * 0.24;
+          float flow = 0.5 + 0.5 * sin(vU * 7.8 - uTime * spd + vPathId * 1.37);
+          float sheen = pow(flow, 1.6);
 
           float absA = abs(vAcross);
-          float core = exp(-(absA * absA) * 15.0);
-          float rim = exp(-(absA * absA) * 4.8);
-          float aura = exp(-(absA * absA) * 2.6) * 0.48;
+          float core = exp(-(absA * absA) * 19.0);
+          float halo = exp(-(absA * absA) * 3.8) * 0.42;
 
-          vec3 deepAmber = vec3(0.64, 0.36, 0.07);
-          vec3 liquidGold = vec3(0.94, 0.72, 0.24);
-          vec3 jadeAccent = vec3(0.18, 0.64, 0.54);
-          vec3 strokeBase = mix(liquidGold, jadeAccent, step(0.78, fract(vPathId * 0.37)) * 0.42);
-          vec3 hotHead = vec3(1.00, 0.95, 0.78);
+          vec3 warmGold = vec3(1.00, 0.80, 0.32);
+          vec3 jadeSilk = vec3(0.42, 0.94, 0.80);
+          vec3 baseCol = mix(warmGold, jadeSilk, step(0.80, fract(vPathId * 0.37)) * 0.42);
+          vec3 ivoryCore = vec3(1.00, 0.97, 0.84);
 
-          vec3 col = mix(deepAmber, strokeBase, clamp(rim * 0.85, 0.0, 1.0));
-          col = mix(col, hotHead, clamp(core * 0.42 + pulse * 0.72, 0.0, 1.0));
-
-          float intensity = (0.48 + 0.78 * pulse) * core + (0.34 + 0.48 * trail) * aura;
+          vec3 col = mix(baseCol, ivoryCore, clamp(core * 0.62 + sheen * 0.32, 0.0, 1.0));
+          float lift = mix(0.88, 1.35, uDarken);
+          float intensity = ((0.58 + 0.54 * sheen) * core + (0.32 + 0.36 * sheen) * halo) * lift;
           float endFade = smoothstep(0.0, 0.04, vU) * smoothstep(1.0, 0.96, vU);
-          float alpha = clamp(intensity * reveal * endFade, 0.0, 0.92);
+          float alpha = clamp(intensity * reveal * endFade, 0.0, 0.96);
           if (alpha < 0.01) discard;
 
-          gl_FragColor = vec4(col, alpha);
+          gl_FragColor = vec4(col * alpha, alpha);
         }
       `,
       transparent: true,
       depthWrite: false,
-      blending: THREE.NormalBlending,
+      blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
     });
 
@@ -451,14 +461,14 @@ export class PortalSanctuaryAct {
           const midPaths = all.filter((x) => x.layer === 'mid').map((x) => x.pts);
           const fgPaths = all.filter((x) => x.layer === 'fg').map((x) => x.pts);
 
-          const midRibbon = this._buildGPUSilkRibbons(midPaths, this.W, this.H, this.midSilkMat, 0.030);
+          const midRibbon = this._buildGPUSilkRibbons(midPaths, this.W, this.H, this.midSilkMat, 0.038);
           if (midRibbon) {
             midRibbon.position.set(0, 0, 0.141);
             midRibbon.renderOrder = 15;
             this.stageGroup.add(midRibbon);
           }
 
-          const fgRibbon = this._buildGPUSilkRibbons(fgPaths, this.W, this.H, this.fgSilkMat, 0.030);
+          const fgRibbon = this._buildGPUSilkRibbons(fgPaths, this.W, this.H, this.fgSilkMat, 0.038);
           if (fgRibbon) {
             fgRibbon.position.set(0, 0, 0.341);
             fgRibbon.renderOrder = 25;
@@ -641,13 +651,22 @@ export class PortalSanctuaryAct {
     this.camera.position.set(ptr.x * 0.22, -ptr.y * 0.14, camZ);
     this.camera.lookAt(ptr.x * 0.06, -ptr.y * 0.04, 0);
 
-    // Update all 2D living elements
+    // Smooth twilight darkening across the painting so luminous silk threads glow vividly!
+    const darken = smoothstep(0.03, 0.30, localP);
     this.bgMat.uniforms.uTime.value = elapsed;
+    this.bgMat.uniforms.uDarken.value = darken;
     this.midMat.uniforms.uTime.value = elapsed;
+    this.midMat.uniforms.uDarken.value = darken;
     this.fgMat.uniforms.uTime.value = elapsed;
+    this.fgMat.uniforms.uDarken.value = darken;
     this.moteMat.uniforms.uTime.value = elapsed;
 
-    // Gentle living cloud & wave drift (eca1fc80 style)
+    // Gentle living cloud & wave drift dimmed harmoniously into dusk
+    const duskShade = lerp(1.0, 0.38, darken);
+    this.cloudMat.color.setRGB(duskShade * 0.88, duskShade * 0.91, duskShade);
+    this.cloudMat.opacity = lerp(0.42, 0.24, darken);
+    this.waveMat.color.setRGB(duskShade * 0.88, duskShade * 0.91, duskShade);
+    this.waveMat.opacity = lerp(0.36, 0.22, darken);
     this.cloudMesh.position.x = 0.4 + Math.sin(elapsed * 0.28) * 0.42;
     this.cloudMesh.position.y = 0.55 + Math.cos(elapsed * 0.22) * 0.10;
     this.waveMesh.position.x = Math.sin(elapsed * 0.85) * 0.32;
@@ -656,22 +675,30 @@ export class PortalSanctuaryAct {
     // Graceful gliding paired cranes across the upper pond sky
     for (const c of this.cranes) {
       c.mat.uniforms.uTime.value = elapsed;
+      c.mat.uniforms.uDarken.value = darken;
       c.mesh.position.x = c.bx + Math.sin(elapsed * 0.42 + c.ph) * 0.48;
       c.mesh.position.y = c.by + Math.cos(elapsed * 0.65 + c.ph) * 0.14;
       c.mesh.rotation.z = Math.sin(elapsed * 0.55 + c.ph) * 0.045;
     }
 
-    // Restrained single-pass pure-GPU high-archaic silk lines across all 5 characters
-    const silkK = smoothstep(0.05, 0.72, localP);
+    // Luminous continuous pure-GPU high-archaic silk lines glowing over the darkened painting
+    const silkK = smoothstep(0.04, 0.66, localP);
     this.midSilkMat.uniforms.uTime.value = elapsed;
     this.midSilkMat.uniforms.uSilkK.value = silkK;
+    this.midSilkMat.uniforms.uDarken.value = darken;
     this.fgSilkMat.uniforms.uTime.value = elapsed;
     this.fgSilkMat.uniforms.uSilkK.value = silkK;
+    this.fgSilkMat.uniforms.uDarken.value = darken;
     this.jadeArcMat.uniforms.uTime.value = elapsed;
     this.jadeArcMat.uniforms.uSilkK.value = silkK;
 
     renderer.setRenderTarget(targetRT);
-    renderer.setClearColor(0xe5d7be, 1);
+    const cr = lerp(0.90, 0.14, darken);
+    const cg = lerp(0.84, 0.16, darken);
+    const cb = lerp(0.75, 0.22, darken);
+    this._clearCol = this._clearCol || new THREE.Color();
+    this._clearCol.setRGB(cr, cg, cb);
+    renderer.setClearColor(this._clearCol, 1);
     renderer.clear(true, true, true);
     renderer.render(this.scene, this.camera);
   }
@@ -894,8 +921,9 @@ export class StarrySilkLineAct {
     const tipPt = this.curve.getPointAt(drawP);
     this.tipSprite.position.copy(tipPt);
 
-    // Strictly smooth linear camera glide across all 10 paintings
-    const camX = lerp(-1.5, 89.5, navP);
+    // Strictly smooth linear camera glide across all 10 paintings + gentle exit carry into Act 8 (never freezes!)
+    const exitCarry = smoothstep(0.86, 1.0, localP) * 4.2;
+    const camX = lerp(-1.5, 89.5, navP) + exitCarry;
     const camY = Math.sin(navP * Math.PI * 4.5) * 0.58 - ptr.y * 0.48;
     this.camera.position.set(camX + ptr.x * 0.65, camY, 10.2 + Math.max(0, 1.5 - this.camera.aspect) * 3.0);
     this.camera.lookAt(camX + 0.9, camY * 0.42, 0);
@@ -951,20 +979,25 @@ export class RollerFinaleAct {
       uniforms: {
         tArt: { value: artTex },
         uPhase: { value: 0.0 },
+        uEnter: { value: 1.0 },
         uTime: { value: 0 },
         uAspect: { value: 16 / 9 },
       },
       vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`,
       fragmentShader: `
         uniform sampler2D tArt;
-        uniform float uPhase, uTime, uAspect;
+        uniform float uPhase, uEnter, uTime, uAspect;
         varying vec2 vUv;
 
         void main() {
+          // Subtle silky settle scale on entry so the scroll floats gently into place (zero sudden jump!)
+          float enterZoom = mix(1.036, 1.0, uEnter);
+          vec2 sUv = 0.5 + (vUv - 0.5) * enterZoom;
+
           // Warm Raw Silk Art-Book Backdrop (#F4EBD7) with delicate cobalt museum hairline
           vec3 paper = vec3(0.957, 0.922, 0.843);
-          float px = abs(vUv.x - 0.5);
-          float py = abs(vUv.y - 0.5);
+          float px = abs(sUv.x - 0.5);
+          float py = abs(sUv.y - 0.5);
 
           // Exact 1:1 Aspect-Locked Scroll Framing (ZERO stretch/squeeze on 4:3, 16:9, 21:9, or 32:9 screens!)
           // Our panoramic character scroll texture is 3600x480 -> natural full aspect ratio = 7.50:1!
@@ -975,14 +1008,14 @@ export class RollerFinaleAct {
           vec2 boxMin = vec2(0.5 - boxW * 0.5, 0.5 - boxH * 0.5);
           vec2 boxMax = vec2(0.5 + boxW * 0.5, 0.5 + boxH * 0.5);
 
-          if (vUv.x < boxMin.x || vUv.x > boxMax.x || vUv.y < boxMin.y || vUv.y > boxMax.y) {
+          if (sUv.x < boxMin.x || sUv.x > boxMax.x || sUv.y < boxMin.y || sUv.y > boxMax.y) {
             float border = smoothstep(0.0032, 0.0, abs(max(px - (boxW * 0.5 + 0.016), py - (boxH * 0.5 + 0.020))));
             vec3 outCol = mix(paper, vec3(0.07, 0.26, 0.54), border * 0.20);
             gl_FragColor = vec4(outCol, 1.0);
             return;
           }
 
-          vec2 uv = (vUv - boxMin) / (boxMax - boxMin);
+          vec2 uv = (sUv - boxMin) / (boxMax - boxMin);
           float p = clamp(uPhase, 0.0, 1.0);
 
           // Compute exact 1:1 undistorted horizontal texture window matching the viewport's inner pixel aspect!
@@ -1061,9 +1094,24 @@ export class RollerFinaleAct {
   }
 
   render(renderer, targetRT, dt, elapsed, localP) {
-    // STRICTLY LINEAR CONSTANT-SPEED UNROLL FROM RIGHT TO LEFT (Zero ease-stop!)
-    // Holds cleanly at right edge during Act 7->8 overlap (localP < 0.18), then unrolls 100% by localP = 0.96!
-    this.mat.uniforms.uPhase.value = clamp((localP - 0.18) / 0.78, 0, 1);
+    // C1-continuous silky wake-up (localP 0.04->0.18 gently accelerates into motion, eliminating the hard freeze kink!)
+    // followed by strict uniform constant-velocity unroll (0.18->0.96) from right to left!
+    const t0 = 0.04;
+    const tLin = 0.18;
+    const tEnd = 0.96;
+    const slope = 1.0 / (tEnd - tLin + 0.5 * (tLin - t0));
+    let phase;
+    if (localP <= t0) {
+      phase = 0.0;
+    } else if (localP < tLin) {
+      const u = (localP - t0) / (tLin - t0);
+      phase = 0.5 * slope * (tLin - t0) * u * u;
+    } else {
+      phase = clamp(0.5 * slope * (tLin - t0) + slope * (localP - tLin), 0, 1);
+    }
+
+    this.mat.uniforms.uPhase.value = phase;
+    this.mat.uniforms.uEnter.value = smoothstep(0.0, 0.24, localP);
     this.mat.uniforms.uTime.value = elapsed;
 
     renderer.setRenderTarget(targetRT);

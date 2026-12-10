@@ -977,6 +977,8 @@ export class LayeredScrollAct {
 
     const a0 = SCROLL_ACTS[i0];
     const a1 = SCROLL_ACTS[i1];
+    // Expose exact continuous camera scene index (0..11) for calligraphy verse synchronization
+    this.activeSceneFloat = clamp((82.5 - camX) / 165.0, 0, 1) * (SCROLL_ACTS.length - 1);
     const camY = lerp(a0.y, a1.y, s);
     const camZ = lerp(a0.camZ, a1.camZ, s) + Math.max(0, 1.65 - this.camera.aspect) * 2.1;
 
@@ -1193,12 +1195,24 @@ export class FourRingsAct {
 
     this.bgRings.rotation.z = elapsed * 0.08;
 
+    // Sculptural sequential zoom-in & zoom-out wave across all 4 rings during Act 4's ~8s window!
+    const ringPeaks = [0.16, 0.39, 0.62, 0.84];
     for (const e of this.entries) {
       this.boosts[e.idx] = Math.max(0, this.boosts[e.idx] - dt * 1.15);
       const b = this.boosts[e.idx];
-      e.spin.rotation.y += dt * e.spec.spinSpeed * (1.0 + b * 6.5);
-      const sc = 1.0 + Math.sin(b * Math.PI) * 0.12;
+      const dPeak = (localP - ringPeaks[e.idx]) / 0.145;
+      const zoomWave = Math.exp(-dPeak * dPeak);
+      const breathe = Math.sin(elapsed * 2.1 + e.idx * 1.57) * 0.045;
+
+      // Clearly visible smooth scale swell (0.86 -> 1.34 -> 0.86) + subtle sculptural forward pop & spin flourish
+      const sc = 0.86 + zoomWave * 0.48 + breathe + Math.sin(b * Math.PI) * 0.14;
       e.pivot.scale.setScalar(sc);
+      e.pivot.position.set(
+        e.spec.pos[0] * (1.0 + zoomWave * 0.10),
+        e.spec.pos[1] * (1.0 + zoomWave * 0.10),
+        e.spec.pos[2] + zoomWave * 0.65
+      );
+      e.spin.rotation.y += dt * e.spec.spinSpeed * (1.0 + zoomWave * 1.45 + b * 6.5);
     }
 
     renderer.setRenderTarget(targetRT);

@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#081124" />
   <title>洛神赋图 · 沉浸视效长卷 / QILULU</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23C43A2C'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23F4EBD7' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23E2B352'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=20261211f" />
+  <link rel="preload" href="../luoshen-scroll/fonts/FZZhaoMengFu.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="styles.css?v=20261211g" />
   <script type="importmap">
     {
       "imports": {
@@ -25,6 +26,14 @@
 
   <!-- Dry-Chalk Cursor Trail (Active smoothly in Act 1 Media Room) -->
   <canvas id="chalkCanvas" class="chalk-canvas" aria-hidden="true"></canvas>
+
+  <!-- Act 3 Calligraphic Poetry Overlay (Pure FZZhaoMengFu Calligraphy, Zero Red Seals) -->
+  <div id="scrollPoetry" class="scroll-poetry" aria-hidden="true">
+    <div id="scrollPoetryCard" class="scroll-poetry__card" data-pos="top-left">
+      <p id="scrollPoetryMain" class="scroll-poetry__main"></p>
+      <p id="scrollPoetrySub" class="scroll-poetry__sub"></p>
+    </div>
+  </div>
 
   <!-- Custom Desktop Trailing Cursor -->
   <div id="cursor" class="custom-cursor" aria-hidden="true"></div>
@@ -96,7 +105,7 @@
         <circle cx="11" cy="17" r="2.2" fill="currentColor" />
       </svg>
     </button>
-    <button id="autoBtn" class="hud-icon-btn glass-chip" type="button" aria-label="自动展卷 · 3分钟完整版 (Space)" title="自动展卷 · 3分钟完整版 (Space)">
+    <button id="autoBtn" class="hud-icon-btn glass-chip" type="button" aria-label="自动展卷 · 2分14秒完整版 (Space)" title="自动展卷 · 2分14秒完整版 (Space)">
       <svg id="autoIcon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
         <polygon points="8,5 19,12 8,19" fill="currentColor" />
       </svg>
@@ -115,7 +124,7 @@
     <div class="pace-panel__head">
       <div class="pace-panel__head-left">
         <span class="pace-panel__title">展卷节奏调控</span>
-        <span id="paceTotalBadge" class="pace-panel__badge">3:00</span>
+        <span id="paceTotalBadge" class="pace-panel__badge">总长 2:14</span>
       </div>
       <button id="paceClose" class="pace-panel__close" type="button" aria-label="关闭面板">×</button>
     </div>
@@ -123,9 +132,9 @@
     <label class="pace-toggle">
       <span class="pace-toggle__label">
         <strong>自动播放缓停</strong>
-        <small id="easeStopHint">当前：严格匀速连播</small>
+        <small id="easeStopHint">当前：各幕节点轻缓停呼吸</small>
       </span>
-      <input id="easeStopToggle" type="checkbox" />
+      <input id="easeStopToggle" type="checkbox" checked />
       <span class="pace-switch" aria-hidden="true"></span>
     </label>
 
@@ -151,6 +160,6 @@
     </svg>
   </button>
 
-  <script type="module" src="js/master-engine.js?v=20261211f"></script>
+  <script type="module" src="js/master-engine.js?v=20261211g"></script>
 </body>
 </html>

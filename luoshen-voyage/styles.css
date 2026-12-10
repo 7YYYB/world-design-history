@@ -2,6 +2,16 @@
 /* 《洛神赋图》纯视觉无断点滚动长卷 · Liquid Frosted-Glass Whisper Chrome     */
 /* ========================================================================== */
 
+@font-face {
+  font-family: "FZZhaoMengFu";
+  src:
+    url("../luoshen-scroll/fonts/FZZhaoMengFu.woff2") format("woff2"),
+    url("../luoshen-scroll/fonts/FZZhaoMengFu.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --silk: #F4EBD7;
   --indigo: #0C1A33;
@@ -85,6 +95,114 @@ body.is-locked {
   height: 100vh;
   pointer-events: none;
   z-index: 15;
+}
+
+/* ========================================================================== */
+/* ACT 3 CALLIGRAPHIC POETRY LAYER (Pure FZZhaoMengFu Brushwork, Zero Seals)  */
+/* ========================================================================== */
+.scroll-poetry {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.scroll-poetry__card {
+  position: fixed;
+  max-width: 78vw;
+  opacity: 0;
+  visibility: hidden;
+  filter: blur(12px);
+  transform: translate3d(0, 18px, 0);
+  will-change: opacity, filter, transform;
+  color: #fffcf5;
+}
+
+.scroll-poetry__card::before {
+  content: "";
+  position: absolute;
+  inset: -48px -68px;
+  background: radial-gradient(ellipse at center, rgba(22, 13, 6, 0.36), rgba(22, 13, 6, 0.14) 50%, rgba(22, 13, 6, 0) 76%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.scroll-poetry__card[data-pos="top-left"] {
+  top: 7vh;
+  left: 4.8vw;
+  text-align: left;
+}
+
+.scroll-poetry__card[data-pos="top-right"] {
+  top: 7vh;
+  right: 4.8vw;
+  text-align: right;
+}
+
+.scroll-poetry__card[data-pos="bottom-left"] {
+  bottom: 11.5vh;
+  left: 4.8vw;
+  text-align: left;
+}
+
+.scroll-poetry__card[data-pos="bottom-right"] {
+  bottom: 11.5vh;
+  right: 4.8vw;
+  text-align: right;
+}
+
+.scroll-poetry__card[data-pos="vertical-left"] {
+  top: 8vh;
+  left: 4.2vw;
+  writing-mode: vertical-rl;
+  text-align: left;
+  max-height: 80vh;
+}
+
+.scroll-poetry__card[data-pos="vertical-right"] {
+  top: 8vh;
+  right: 4.2vw;
+  writing-mode: vertical-rl;
+  text-align: left;
+  max-height: 80vh;
+}
+
+.scroll-poetry__main {
+  font-family: "FZZhaoMengFu", "STXingkai", "KaiTi", "STKaiti", serif;
+  font-size: clamp(38px, 4.1vw, 68px);
+  line-height: 1.22;
+  letter-spacing: 0.12em;
+  font-weight: 400;
+  white-space: nowrap;
+  color: #ffffff;
+  text-shadow:
+    0 3px 22px rgba(22, 13, 6, 0.78),
+    0 1px 6px rgba(18, 10, 4, 0.64),
+    0 0 40px rgba(24, 15, 8, 0.42);
+}
+
+.scroll-poetry__card[data-pos^="vertical-"] .scroll-poetry__main {
+  font-size: clamp(32px, 3.2vw, 50px);
+  letter-spacing: 0.08em;
+}
+
+.scroll-poetry__sub {
+  font-family: "FZZhaoMengFu", "STXingkai", "KaiTi", "STKaiti", serif;
+  font-size: clamp(21px, 2.0vw, 31px);
+  line-height: 1.5;
+  letter-spacing: 0.14em;
+  color: rgba(255, 252, 245, 0.94);
+  margin-top: 10px;
+  text-shadow:
+    0 2px 16px rgba(20, 12, 6, 0.76),
+    0 1px 5px rgba(18, 10, 4, 0.58);
+}
+
+.scroll-poetry__card[data-pos^="vertical-"] .scroll-poetry__sub {
+  margin-top: 0;
+  margin-right: 16px;
+  font-size: clamp(19px, 1.75vw, 26px);
 }
 
 /* Custom Trailing Cursor */
